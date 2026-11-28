@@ -6,7 +6,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from communities import build_guides, local_key
+from communities import build_guides, display_words, listing_contacts, local_key, phone_link, place_page
 from refresh import ns
 
 
@@ -77,3 +77,46 @@ class CommunityTests(unittest.TestCase):
             self.assertNotIn("Nova Scotia", (stage / "records/index.html").read_text())
             self.assertIn("New Brunswick", (stage / "records/index.html").read_text())
             self.assertEqual(len(ElementTree.parse(stage / "sitemap.xml").getroot()), 2)
+
+
+    def test_bilingual_localities_and_contacts(self):
+        self.assertEqual(local_key("Montréal, QC"), "montreal")
+        self.assertEqual(local_key("Trois–Rivières"), local_key("Trois-Rivières"))
+        self.assertEqual(local_key("L’Assomption"), local_key("L'Assomption"))
+        self.assertNotEqual(local_key("Montréal"), local_key("Montréal-Nord"))
+        self.assertEqual(display_words("YMCA CHILD CENTRE", {"CHILD": "Child", "CENTRE": "Centre"}), "YMCA Child Centre")
+        self.assertEqual(display_words("KÍL'ÁW CHILD-CARE", {"CHILD": "Child"}), "KÍL'ÁW CHILD-CARE")
+        self.assertEqual(phone_link("1 (418) 629-5363, poste 6"),
+                         '<a href="tel:+14186295363;ext=6">(418) 629-5363 ext. 6</a>')
+        self.assertEqual(phone_link("office"), "office")
+        links = listing_contacts({"phone": "", "email": "info@example.ca", "coordinates": [-71.2, 46.8]})
+        self.assertIn('href="mailto:info@example.ca"', links)
+        self.assertIn("mlat=46.8&amp;mlon=-71.2", links)
+
+    def test_new_province_guides_show_the_source_specific_actions(self):
+        source = {"name": "Province dataset", "url": "https://example.ca/data",
+                  "licence": "Provincial licence", "licence_url": "https://example.ca/terms"}
+        official = {"url": "https://example.ca/lookup"}
+        base = {"id": "001", "name": "CHILD CARE", "phone": "", "address": "30 CHURCH ST, OTTAWA, ON, K1A0B1",
+                "ages": {}, "programs": {}, "operating": {}}
+        on = dict(base, province="ON", type="Home child care agency (office)", languages="French, English, Other",
+                  programs={"full_day": True}, operating={"weekend": True})
+        _, _, page = place_page("ON", "Ottawa", [on], {**source, "province_name": "Ontario"}, "2026-11-28", [],
+                                {"CHILD": "Child", "CARE": "Care", "ST": "St"}, official)
+        for visible in ("Home child care agency", "agency office", "Provider listings", "Child Care",
+                        "Ottawa, ON, K1A 0B1", "no phone numbers", "https://example.ca/lookup", "Age groups are unavailable",
+                        "language=bilingual", "program=full_day", "hours=weekend"):
+            self.assertIn(visible, page)
+        self.assertNotIn("tel:", page)
+        _, _, page = place_page("AB", "Edmonton", [dict(base, province="AB", type="Facility-based program",
+                                   phone="7805550100", programs={"preschool": True})],
+                                {**source, "province_name": "Alberta"}, "2026-11-28", [], {}, official)
+        self.assertIn("program=preschool", page)
+        self.assertNotIn("age=preschool", page)
+        self.assertIn("(780) 555-0100", page)
+        _, _, page = place_page("QC", "Montréal", [dict(base, province="QC", type="Garderie", ages={"infant": True})],
+                                {**source, "province_name": "Québec"}, "2026-11-28", [], {}, official)
+        self.assertIn("under 18 months", page)
+        self.assertIn("community=Montr%C3%A9al&amp;age=infant", page)
+        self.assertIn("family home", page)
+        self.assertNotIn("total number of open", page)

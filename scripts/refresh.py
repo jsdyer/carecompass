@@ -2,14 +2,24 @@
 """Collect complete public child-care directories; publish only after all sources validate."""
 from datetime import datetime, timezone
 from pathlib import Path
-import json, re, urllib.request, urllib.parse, time
+import json, re, urllib.request, urllib.parse, urllib.error, time
 ROOT = Path(__file__).resolve().parents[1]
 
 def get(url, params=None):
     if params: url += '?' + urllib.parse.urlencode(params)
     req=urllib.request.Request(url, headers={'User-Agent':'CoolCode CareCompass/1.0 (+https://coolcode.ca/carecompass/)'})
-    with urllib.request.urlopen(req,timeout=60) as r:
-        raw=r.read(25_000_001)
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as response:
+                raw = response.read(25_000_001)
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (429, 500, 502, 503, 504) or attempt == 2:
+                raise
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == 2:
+                raise
+        time.sleep(2 ** (attempt + 1))
     if len(raw)>25_000_000: raise ValueError('Source exceeds response budget')
     result=json.loads(raw)
     if isinstance(result,dict) and 'error' in result: raise ValueError('Source returned an API error')
@@ -32,15 +42,89 @@ def coordinates(lon,lat):
     except (ValueError,TypeError):pass
     return None
 
+def bc_any_flag(values):
+    """Combine overlapping source categories without turning unknown into false."""
+    if True in values:
+        return True
+    return False if all(value is False for value in values) else None
+
+
+def bc_vacancy_date(value):
+    """The feed uses YYYYMMDDhhmmss+00:00 and a literal Unknown sentinel."""
+    value = clean(value)
+    if re.fullmatch(r'\d{14}(?:[+-]\d{2}:?\d{2}|Z)?', value):
+        pattern = '%Y%m%d%H%M%S%z' if len(value) > 14 else '%Y%m%d%H%M%S'
+    elif re.fullmatch(r'\d{4}-\d{2}-\d{2}', value):
+        pattern = '%Y-%m-%d'
+    else:
+        return None
+    try:
+        return datetime.strptime(value, pattern).date().isoformat()
+    except ValueError:
+        return None
+
+
 def bc(row):
-    ages={'under36':flag(row.get('SRVC_UNDER36_IND')),'preschool':flag(row.get('SRVC_30MOS_5YRS_IND')),'school':any(flag(row.get(k)) is True for k in ['SRVC_OOS_KINDER_IND','SRVC_OOS_GR1_AGE12_IND'])}
-    # All-N defaults plus "None" service description do not establish that a provider offers no care.
-    if not any(ages.values()) and row.get('DESC_PROGRAMS_PROVIDED') in (None,'None',''):ages={k:None for k in ages}
-    operating={k:flag(row.get(f)) for k,f in {'weekday':'OP_WEEKDAY_IND','weekend':'OP_WEEKEND_IND','overnight':'OP_OVERNIGHT_IND','early':'OP_EXT_WEEKDAY_BEFORE6AM_IND','late':'OP_EXT_WEEKDAY_AFTER7PM_IND'}.items()}
-    if not any(operating.values()) and row.get('DESC_HOURS_OF_OPERATION') in (None,'No opening hours',''):operating={k:None for k in operating}
-    vd=clean(row.get('VACANCY_LAST_UPDATE_DATE'))
-    vd=vd[:4]+'-'+vd[4:6]+'-'+vd[6:8] if re.match(r'^\d{14}',vd) else vd or None
-    return {'id':'bc-'+str(row['FACILITY_ID']), 'province':'BC','name':clean(row['OCCUPANT_NAME']),'type':clean(row.get('SERVICE_TYPE_DESC')),'address':clean(row.get('DESC_FULL_ADDRESS')),'city':clean(row.get('LOCALITY')),'postal':clean(row.get('POSTAL_CODE')),'phone':clean(row.get('CONTACT_PHONE')),'email':clean(row.get('CONTACT_EMAIL')),'website':url(row.get('WEBSITE_URL')),'inspection_url':url(row.get('HA_FAC_INSPEC_RPTS_URL')),'coordinates':coordinates(row.get('LONGITUDE'),row.get('LATITUDE')),'ages':ages,'programs':{'preschool':flag(row.get('SRVC_LICPRE_IND')),'full_day':None,'part_day':None,'school':ages['school']},'operating':operating,'hours':clean(row.get('DESC_HOURS_OF_OPERATION')) if any(operating.values()) else 'Not supplied','languages':clean(row.get('DESC_ADDITIONAL_LANGUAGES')),'vacancy':flag(row.get('VACANCY_IND')),'vacancy_updated':vd,'vacancy_by_age':{k:flag(row.get(f)) for k,f in {'under36':'VACANCY_SRVC_UNDER36_IND','preschool':'VACANCY_SRVC_30MOS_5YRS_IND','school':'VACANCY_SRVC_OOS_GR1_AGE12_IND'}.items()},'capacity':None,'inspection_dates':[],'source':'bc'}
+    services = {
+        key: flag(row.get(field)) for key, field in {
+            'under36': 'SRVC_UNDER36_IND', 'group_preschool': 'SRVC_30MOS_5YRS_IND',
+            'preschool': 'SRVC_LICPRE_IND', 'school_kindergarten': 'SRVC_OOS_KINDER_IND',
+            'school_grades': 'SRVC_OOS_GR1_AGE12_IND',
+        }.items()
+    }
+    # BC uses all-N defaults even where it supplies no program information.
+    if not any(services.values()) and clean(row.get('DESC_PROGRAMS_PROVIDED')).casefold() in ('', 'none', 'unknown'):
+        services = dict.fromkeys(services)
+    ages = {
+        'under36': services['under36'],
+        'preschool': bc_any_flag([services['group_preschool'], services['preschool']]),
+        'school': bc_any_flag([services['school_kindergarten'], services['school_grades']]),
+    }
+    operating = {
+        key: flag(row.get(field)) for key, field in {
+            'weekday': 'OP_WEEKDAY_IND', 'weekend': 'OP_WEEKEND_IND',
+            'overnight': 'OP_OVERNIGHT_IND', 'early': 'OP_EXT_WEEKDAY_BEFORE6AM_IND',
+            'late': 'OP_EXT_WEEKDAY_AFTER7PM_IND',
+        }.items()
+    }
+    if not any(operating.values()) and clean(row.get('DESC_HOURS_OF_OPERATION')).casefold() in ('', 'no opening hours', 'unknown'):
+        operating = dict.fromkeys(operating)
+    vacancy = flag(row.get('VACANCY_IND'))
+    languages = clean(row.get('DESC_ADDITIONAL_LANGUAGES'))
+    record = {
+        'id': 'bc-' + str(row['FACILITY_ID']), 'province': 'BC', 'source': 'bc',
+        'name': clean(row['OCCUPANT_NAME']), 'type': clean(row.get('SERVICE_TYPE_DESC')),
+        'address': clean(row.get('DESC_FULL_ADDRESS')), 'city': clean(row.get('LOCALITY')),
+        'postal': clean(row.get('POSTAL_CODE')), 'phone': clean(row.get('CONTACT_PHONE')),
+        'email': clean(row.get('CONTACT_EMAIL')), 'website': url(row.get('WEBSITE_URL')),
+        'inspection_url': url(row.get('HA_FAC_INSPEC_RPTS_URL')), 'inspection_dates': [],
+        'coordinates': coordinates(row.get('LONGITUDE'), row.get('LATITUDE')),
+        'ages': ages, 'programs': {
+            'preschool': services['preschool'], 'full_day': None, 'part_day': None,
+            'school': ages['school'], 'school_kindergarten': services['school_kindergarten'],
+            'school_grades': services['school_grades'],
+        },
+        'operating': operating,
+        'hours': clean(row.get('DESC_HOURS_OF_OPERATION')) if any(operating.values()) else 'Not supplied',
+        'languages': '' if languages.casefold() in ('none', 'unknown') else languages,
+        'vacancy': vacancy,
+        'vacancy_updated': bc_vacancy_date(row.get('VACANCY_LAST_UPDATE_DATE')) if vacancy is not None else None,
+        'vacancy_by_age': {
+            key: flag(row.get(field)) for key, field in {
+                'under36': 'VACANCY_SRVC_UNDER36_IND', 'preschool': 'VACANCY_SRVC_30MOS_5YRS_IND',
+                'licensed_preschool': 'VACANCY_SRVC_LICPRE_IND', 'school': 'VACANCY_SRVC_OOS_GR1_AGE12_IND',
+            }.items()
+        },
+        'capacity': None,
+    }
+    # Community spelling and identity verified against its own facility page.
+    if (record['id'] == 'bc-1036' and record['name'] == "?AQ'AMNIK DAYCARE"
+            and record['city'].casefold() == 'cranbrook'):
+        record['source_name'] = row['OCCUPANT_NAME']
+        record['name'] = 'ʔaq̓amnik̓ Daycare'
+        record['name_source_url'] = 'https://www2.aqam.net/services/%CA%94aq%CC%93amnik%CC%93-daycare/'
+    return record
+
 
 def combined_under_three(row):
     flags = [flag(row.get(key)) for key in ("age_infant", "age_toddler")]
@@ -106,9 +190,16 @@ def nb(row, sites):
     }
 
 
+def socrata_metadata(metadata_url, licence_id):
+    meta = get(metadata_url)
+    if meta.get('licenseId') != licence_id:
+        raise ValueError('Unrecognized reuse licence at ' + metadata_url)
+    return meta
+
+
 def nb_source_rows(endpoint, metadata_url, minimum):
     # Snapshot metadata before and after paging so the join uses identified editions.
-    stamp = get(metadata_url)['rowsUpdatedAt']
+    stamp = socrata_metadata(metadata_url, 'NBOGL')['rowsUpdatedAt']
     count = int(get(endpoint, {'$select': 'count(*)'})[0]['count'])
     if count < minimum:
         raise ValueError('Incomplete NB source inventory')
@@ -119,7 +210,7 @@ def nb_source_rows(endpoint, metadata_url, minimum):
     ids = {r.get('portal_row_id') for r in rows}
     if len(rows) != count or len(ids) != count or None in ids or '' in ids:
         raise ValueError('Incomplete or overlapping NB source pages')
-    if get(metadata_url)['rowsUpdatedAt'] != stamp:
+    if socrata_metadata(metadata_url, 'NBOGL')['rowsUpdatedAt'] != stamp:
         raise ValueError('NB directory changed during collection')
     return rows, datetime.fromtimestamp(stamp, timezone.utc).isoformat()
 
@@ -142,7 +233,12 @@ def collect_nb(source):
 def collect(config):
     sources=[];records=[]
     for source in config['sources']:
+        print('Checking', source['id'].upper(), 'child-care source', flush=True)
         if source['id']=='bc':
+            catalogue = get(source['licence_metadata']).get('result', {})
+            if (catalogue.get('license_id') != '2'
+                    or catalogue.get('license_title') != 'Open Government Licence - British Columbia'):
+                raise ValueError('Unrecognized BC reuse licence')
             endpoint=source['endpoint']; ids=get(endpoint,{'where':'1=1','returnIdsOnly':'true','f':'json'})['objectIds']
             if not ids or len(ids)!=len(set(ids)):raise ValueError('BC ID inventory invalid')
             rows=[]
@@ -154,7 +250,9 @@ def collect(config):
             normalized=[bc(r) for r in rows]
             detail={**source,'record_count':len(rows),'source_updated':None,'coverage_date':None}
         elif source['id']=='ns':
-            endpoint=source['endpoint'];meta=get(source['metadata']);count=int(get(endpoint,{'$select':'count(*)'})[0]['count'])
+            endpoint = source['endpoint']
+            meta = socrata_metadata(source['metadata'], 'OGL_NOVA_SCOTIA')
+            count = int(get(endpoint, {'$select':'count(*)'})[0]['count'])
             rows=[]
             for start in range(0,count,1000):rows+=get(endpoint,{'$limit':1000,'$offset':start,'$order':'facility_identifier'})
             if len(rows)!=count:raise ValueError('Incomplete NS collection')
@@ -162,6 +260,12 @@ def collect(config):
             detail={**source,'record_count':len(rows),'source_updated':datetime.fromtimestamp(meta['rowsUpdatedAt'],timezone.utc).isoformat(),'coverage_date':meta['metadata']['custom_fields']['Detailed Metadata'].get('Usage Considerations','Not supplied')}
         elif source['id'] == 'nb':
             normalized, detail = collect_nb(source)
+        elif source['id'] in ('on', 'ab'):
+            from west_central import collect_source
+            normalized, detail = collect_source(source)
+        elif source['id'] == 'qc':
+            from quebec import collect_source
+            normalized, detail = collect_source(source)
         else:raise ValueError('No reviewed adapter for '+source['id'])
         if len(normalized)<source['minimum_records'] or any(not r['id'] or not r['name'] for r in normalized):raise ValueError('Invalid source records')
         records+=normalized;sources.append(detail)

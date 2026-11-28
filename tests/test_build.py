@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 import shutil
 import sys
@@ -33,6 +34,26 @@ class BuildTests(unittest.TestCase):
         self.assertRegex(page, r'href="\./style\.css\?v=[a-f0-9]{16}"')
         self.assertFalse((self.root / "dist/private.txt").exists())
         self.assertTrue((self.root / "dist/.nojekyll").exists())
+
+    def test_older_capture_only_lists_its_actual_datasets_and_separates_official_lookups(self):
+        data = self.root / "web/data/latest.json"
+        capture = json.loads(data.read_text())
+        capture["sources"] = [source for source in capture["sources"] if source["id"] == "ns"]
+        capture["facilities"] = [facility for facility in capture["facilities"] if facility["source"] == "ns"]
+        data.write_text(json.dumps(capture))
+        build(self.root)
+        page = (self.root / "dist/index.html").read_text()
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page)[1])["@graph"]
+        datasets = [item for item in graph if item["@type"] == "Dataset"]
+        self.assertEqual(len(datasets), 1)
+        self.assertEqual(datasets[0]["spatialCoverage"], "Nova Scotia, Canada")
+        self.assertEqual(datasets[0]["url"], capture["sources"][0]["url"])
+        lookup = page.split('id="official-directories"', 1)[1].split("</details>", 1)[0]
+        self.assertEqual(lookup.count('<li>'), 13)
+        independent, covered = lookup.split("Confirm a listing with the province")
+        self.assertIn("Nunavut", independent)
+        self.assertNotIn("Nova Scotia", independent)
+        self.assertIn("Nova Scotia", covered)
 
     def test_reporting_is_scoped_to_initialized_coolcode_tools(self):
         for owner, slug, enabled in [

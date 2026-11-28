@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 from html import escape
 from itertools import groupby
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from xml.etree import ElementTree as ET
 import json
 import re
@@ -12,14 +12,14 @@ import unicodedata
 LEGACY_NAMES = {"BC": "British Columbia", "NS": "Nova Scotia"}
 AGE_LABELS = {"under36": "Under 3", "preschool": "Preschool age", "school": "School age"}
 DETAILED_AGE_LABELS = {"infant": "Infant", "toddler": "Toddler", "preschool": "Preschool age", "school": "School age"}
-PROGRAM_LABELS = {"full_day": "Full day", "part_day": "Part day", "school": "School-age program"}
+PROGRAM_LABELS = {"full_day": "Full day", "part_day": "Part day", "preschool": "Preschool program", "school": "School-age program"}
 HOUR_LABELS = {"weekend": "Weekends", "early": "Before 6 a.m.", "late": "After 7 p.m.", "overnight": "Overnight"}
 
 
 def local_key(value):
     """Match published locality variants while retaining separate named communities."""
     value = re.sub(r",\s*(?:(?:AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT)\.?)?\s*$", "", value.strip(), flags=re.I)
-    folded = unicodedata.normalize("NFKD", value.casefold()).encode("ascii", "ignore").decode()
+    folded = "".join(c for c in unicodedata.normalize("NFKD", value.casefold()) if not unicodedata.combining(c))
     return re.sub(r"[^a-z0-9]+", "-", folded).strip("-")
 
 
@@ -72,23 +72,84 @@ def facts(rows, field, labels, base):
     return '<ul class="facts">' + "".join(parts) + "</ul>"
 
 
-def providers(rows, age_labels, *, always_flat=False):
+def display_words(text, words):
+    # Only recase reviewed, unambiguous words in strings supplied in all capitals.
+    if not text or text != text.upper():
+        return text
+    return re.sub(r"[^\W\d_]+(?:[’'ʼ-][^\W\d_]+)*", lambda m: words.get(m[0], m[0]), text)
+
+
+def phone_link(raw):
+    phone = str(raw or "").strip()
+    match = re.fullmatch(
+        r"(?:\+?1[\s.()-]*)?\(?([2-9]\d{2})\)?[ .-]*([2-9]\d{2})[ .-]*(\d{4})"
+        r"(?:\s*[,;]?\s*(?:ext(?:ension)?\.?|x|poste|#|ext=)\s*(\d{1,9}))?", phone, re.I)
+    if not match:
+        return escape(phone)
+    area, prefix, number, extension = match.groups()
+    label = f"({area}) {prefix}-{number}"
+    href = "tel:+1" + area + prefix + number
+    if extension:
+        label += " ext. " + extension
+        href += ";ext=" + extension
+    return anchor(href, label)
+
+
+def listing_contacts(row):
+    links = []
+    if phone := phone_link(row.get("phone")):
+        links.append(phone)
+    email = row.get("email", "")
+    if email and re.fullmatch(r"[^\s<>@?]+@[^\s<>@?]+\.[^\s<>@?]+", email):
+        links.append(anchor("mailto:" + email, email))
+    if row.get("website") and urlsplit(row["website"]).scheme in ("https", "http"):
+        links.append(anchor(row["website"], "Provider website"))
+    has_contact = bool(links)
+    coords = row.get("coordinates")
+    if coords and len(coords) == 2 and all(isinstance(n, (float, int)) for n in coords):
+        lon, lat = coords
+        links.append(anchor(f"https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=17/{lat}/{lon}", "View map"))
+    if not has_contact:
+        links.insert(0, "Phone not supplied")
+    return "<span>" + "<br>".join(links) + "</span>"
+
+
+def listing_sort_key(name):
+    start = next((i for i, char in enumerate(name) if char.isalnum()), len(name))
+    return "".join(c for c in unicodedata.normalize("NFKD", name[start:].casefold())
+                   if not unicodedata.combining(c))
+
+
+def providers(rows, age_labels, words, city, *, always_flat=False):
     result = []
-    sorted_rows = sorted(rows, key=lambda r: (r["name"].casefold(), r["id"]))
+    def by_name(row):
+        key = listing_sort_key(row["name"])
+        tokens = tuple((1, int(token)) if token.isascii() and token.isdigit() else (0, token)
+                       for token in re.split(r"([0-9]+)", key))
+        return tokens, row["id"]
+    sorted_rows = sorted(rows, key=by_name)
     for r in sorted_rows:
         tags = [label for k, label in age_labels.items() if r["ages"].get(k)]
-        if r["province"] == "NS":
+        if r.get("type"):
+            tags.insert(0, r["type"])
+        if r.get("province") == "NS":
             tags.extend(label for k, label in PROGRAM_LABELS.items() if r["programs"].get(k))
-        else:
-            tags = ([r["type"]] if r.get("type") else []) + tags
-        if r["province"] == "NB" and r.get("languages"):
+        if r.get("languages") and r["province"] in ("NB", "ON"):
             tags.append(r["languages"])
-        phone = str(r.get("phone") or "").strip()
-        digits = re.fullmatch(r"(?:\+?1[\s.()-]*)?(\d{3})[\s.()-]*(\d{3})[\s.-]*(\d{4})", phone.lstrip("("))
-        contact = anchor("tel:+1" + "".join(digits.groups()), phone) if digits else escape(phone or "Phone not supplied")
-        name = escape(r["name"])
-        detail = escape(" · ".join(tags))
-        result.append((r["name"][:1].upper(), f"<li><span>{name}<small>{detail}</small></span>{contact}</li>"))
+        name = display_words(r["name"], words)
+        detail = "<small>" + escape(" · ".join(tags)) + "</small>" if tags else ""
+        if r.get("name_source_url") and urlsplit(r["name_source_url"]).scheme in {"http", "https"}:
+            detail += "<small>" + anchor(r["name_source_url"], "Provider’s published name") + "</small>"
+        address = r.get("address", "")
+        if address:
+            parts = [city if local_key(part) == local_key(city) and part == part.upper() else display_words(part, words)
+                     for part in (part.strip() for part in address.split(","))]
+            address = re.sub(r"\b([A-Z]\d[A-Z])\s?(\d[A-Z]\d)\b", lambda m: f"{m[1]} {m[2]}".upper(), ", ".join(parts), flags=re.I)
+            detail += "<small>" + escape(address) + "</small>"
+        key = listing_sort_key(name)
+        initial = key[:1].upper() or "#"
+        html = f"<li><span>{escape(name)}{detail}</span>{listing_contacts(r)}</li>"
+        result.append((initial, html))
     if len(rows) <= 20 or always_flat:
         return '<ul class="provider-list">' + "".join(x[1] for x in result) + "</ul>"
     output = ""
@@ -105,7 +166,7 @@ def place_links(places, prefix):
         for slug, city, rows in places) + "</ul>"
 
 
-def place_page(province, city, rows, source, checked, others):
+def place_page(province, city, rows, source, checked, others, words, official):
     name = province_name(province, source)
     title = f"Licensed child care in {city}, {province}"
     query = "../../?" + urlencode({"province": province, "community": city})
@@ -118,20 +179,28 @@ def place_page(province, city, rows, source, checked, others):
         types = Counter(r.get("type") for r in rows)
         summary += (f'<p>The directory identifies {types["Licensed Group"]:,} licensed group and '
                     f'{types["Licensed Family"]:,} licensed family care listings here. It covers providers receiving provincial funding.</p>')
-    elif any(r["programs"].get("full_day") is not None for r in rows):
-        summary += (f'<p>{sum(r["programs"].get("full_day") is True for r in rows)} list a full-day program. '
+    elif province == "NS" and any(r["programs"].get("full_day") is not None for r in rows):
+        summary += (f'<p>{sum(r["programs"].get("full_day") is True for r in rows):,} list a full-day program. '
                     'Check which ages that program serves with the provider.</p>')
-    elif source.get("coverage"):
+    elif province not in {"AB", "ON", "QC"} and source.get("coverage"):
         summary += f'<p>{escape(source["coverage"])}</p>'
-    if province == "NB":
+    if province in {"NB", "AB", "ON", "QC"}:
         types = Counter(r["type"] for r in rows if r.get("type"))
         if types:
             breakdown = joined_names(f"{kind} ({number:,})" for kind, number in sorted(types.items()))
-            summary += f"<p>Facility types in this community: {escape(breakdown)}.</p>"
+            summary += f"<p>Published listing types in this community include {escape(breakdown)}.</p>"
+    if province in {"AB", "ON"} and any("home" in r.get("type", "").casefold() for r in rows):
+        summary += ("<p>Home child-care listings can refer to an agency office. Contact the agency to ask "
+                    "which homes it oversees near you and where care would take place.</p>")
+    if province == "QC":
+        summary += ("<p>This directory covers centres de la petite enfance (CPE) and garderies en installation. "
+                    "To look for care in a family home, use the provincial directory below.</p>")
     if (province, city) == ("BC", "Langley"):
         summary += "<p>The source uses Langley addresses for both the City and the Township. Check the address when planning your trip.</p>"
     elif (province, city) == ("NS", "Halifax"):
         summary += "<p>Dartmouth, Bedford and other separately named communities in Halifax Regional Municipality have their own listings.</p>"
+    elif (province, city) in {("QC", "Montréal"), ("ON", "Toronto"), ("ON", "Ottawa")}:
+        summary += "<p>The province lists some neighbourhoods under their own locality names. The number above covers this address locality only.</p>"
     body = summary + '<p class="guide-actions">' + anchor(query, f"Build a {city} contact shortlist", "guide-primary") + anchor("#providers", "Browse provider listings") + "</p>"
     split_ages = any(r["ages"].get(k) is not None for r in rows for k in ("infant", "toddler"))
     age_labels = DETAILED_AGE_LABELS if split_ages else AGE_LABELS
@@ -142,6 +211,9 @@ def place_page(province, city, rows, source, checked, others):
         explain = ("The province reports licensed capacity for infants, preschoolers and school-age children. "
                    "Each count below is the number of facilities with licensed places for that age group. "
                    "Contact the provider about openings and age cutoffs.")
+    if province == "QC":
+        explain = ("Infant care counts centre listings with licensed places for poupons (children under 18 months). "
+                   "Contact the centre about your child’s age and current availability.")
     if province == "NS" and not split_ages:
         explain += " This edition does not distinguish infant and toddler listings."
     missing = sum(all(r["ages"].get(k) is None for k in age_labels) for r in rows)
@@ -154,45 +226,62 @@ def place_page(province, city, rows, source, checked, others):
         body += "</section>"
     else:
         body += "<p>Age groups are unavailable for these listings. Ask providers which ages they serve.</p>"
-    if province == "BC":
-        known = sum(any(v is not None for v in r["operating"].values()) for r in rows)
-        body += (f"<section><h2>Who lists care outside regular weekday hours?</h2><p>{known:,} of {count:,} listings supply an operating pattern. "
-                 "The figures count providers that explicitly report each schedule. Ask about the days and times you need.</p>"
+    if any(r["operating"].get(key) is not None for r in rows for key in HOUR_LABELS):
+        known = sum(any(r["operating"].get(key) is not None for key in HOUR_LABELS) for r in rows)
+        body += (f"<section><h2>Who lists care outside regular weekday hours?</h2><p>{known:,} of {count:,} listings supply "
+                 "information about those operating patterns. Ask about the days and times you need.</p>"
                  + facts(rows, "operating", HOUR_LABELS, query) + "</section>")
-    elif any(r["programs"].get(key) is not None for r in rows for key in PROGRAM_LABELS):
+    if province != "BC" and any(r["programs"].get(key) is not None for r in rows for key in PROGRAM_LABELS):
         body += ("<section><h2>Published care programs</h2><p>Choose a program to see matching providers. "
                  "For school-age care, ask which schools the provider serves and whether it offers pickup.</p>"
                  + facts(rows, "programs", PROGRAM_LABELS, query) + "</section>")
-    if province == "NB":
-        languages = Counter(r.get("languages") for r in rows)
+    if province in {"NB", "ON"}:
+        languages = Counter()
+        for r in rows:
+            tokens = {v.strip().lower() for v in (r.get("languages") or "").split(",")}
+            english = bool(tokens & {"english", "bilingual"})
+            french = bool(tokens & {"french", "bilingual"})
+            languages.update(label for label, match in (("English", english), ("French", french),
+                                                         ("Bilingual", english and french)) if match)
         links = []
-        for label in ("English", "French", "Bilingual"):
-            total = languages[label] + (languages["Bilingual"] if label != "Bilingual" else 0)
+        for label, total in languages.items():
             if total:
-                link = anchor(query + "&language=" + label.lower(), label if label != "Bilingual" else "Bilingual only")
+                link = anchor(query + "&language=" + label.lower(), label if label != "Bilingual" else "Both English and French")
                 links.append(f"<li><b>{total:,}</b>{link}</li>")
         if links:
-            body += ("<section><h2>Language of service</h2><p>English and French each include providers listed as bilingual.</p>"
+            body += ("<section><h2>Language of service</h2><p>A listing that names both languages appears in the English and French counts.</p>"
                      '<ul class="facts">' + "".join(links) + "</ul></section>")
     if split_ages:
         infant_rows = [r for r in rows if r["ages"].get("infant") is True]
         if infant_rows:
             body += (f'<section id="infant-care"><h2>Infant care in {escape(city)}</h2>'
-                     f'<details><summary>Show {len(infant_rows)} infant-care listings and contact numbers</summary>'
-                     + providers(infant_rows, age_labels, always_flat=True) + '</details></section>')
-    body += ('<section id="providers"><h2>Providers to call</h2><p>These are directory listings. Contact a provider to confirm fees, '
-             'hours and available spaces or join its waitlist.</p>' + providers(rows, age_labels) + "</section>")
+                     f'<details><summary>Show {len(infant_rows):,} infant-care listings</summary>'
+                     + providers(infant_rows, age_labels, words, city, always_flat=True) + '</details></section>')
+    supplied_phone = any(r.get("phone") for r in rows)
+    heading = "Providers to call" if supplied_phone else "Provider listings"
+    body += f'<section id="providers"><h2>{heading}</h2>'
+    if not supplied_phone:
+        body += "<p>This directory supplies no phone numbers for these listings. Use a provider’s name and address to find its contact details.</p>"
+    if official and official.get("url"):
+        body += "<p>" + anchor(official["url"], f"Open the official {name} child-care lookup") + "</p>"
+    if province != "BC":
+        body += "<p>The directory does not report current openings. Ask about available places, fees, schedules and waitlists.</p>"
+    else:
+        body += "<p>Contact providers to confirm fees, hours and available places.</p>"
+    body += providers(rows, age_labels, words, city) + "</section>"
     if others:
         body += "<section><h2>Other communities to compare</h2>" + place_links(others, "../") + "</section>"
     if (province, city) == ("NS", "Halifax"):
         body += "<p>" + anchor("https://coolcode.ca/field-notes/comparing-halifax-rent-and-child-care/", "Compare Halifax rent and child care before a move") + "</p>"
     edition = source.get("coverage_date")
     date = source.get("source_updated")
-    timing = (f"{escape(edition)}. " if edition else "The province does not supply a whole-directory edition date. ")
+    timing = (f"Source coverage: {escape(edition)}. " if edition else "The province does not supply a whole-directory edition date. ")
     if date:
         timing += f"Source data updated {escape(date[:10])}. "
     body += (f'<section class="sources"><h2>Source and dates</h2><p>{anchor(source["url"], source["name"])}. '
              + timing + f'Directory checked {escape(checked[:10])}. Call to confirm current availability.</p>')
+    if source.get("coverage") and province in {"AB", "ON", "QC"}:
+        body += "<p>" + escape(source["coverage"]) + "</p>"
     if source.get("sites_url"):
         update = source.get("sites_source_updated")
         body += "<p>Contact and map details: " + anchor(source["sites_url"], source["sites_name"]) + ". "
@@ -205,7 +294,11 @@ def place_page(province, city, rows, source, checked, others):
 
 def build_guides(stage, tool, live):
     data = json.loads((stage / "data/latest.json").read_text())
-    groups = json.loads((stage / "config.json").read_text())["community_guides"]
+    config = json.loads((stage / "config.json").read_text())
+    groups = config["community_guides"]
+    official = {item["province"]: item for item in config.get("official_directories", [])}
+    display_file = stage / "display-words.json"
+    words = json.loads(display_file.read_text()) if display_file.exists() else {}
     base = "https://coolcode.ca" + tool["url"]
     sources = province_sources(data)
     rows = defaultdict(list)
@@ -231,7 +324,7 @@ def build_guides(stage, tool, live):
                     raise ValueError("Duplicate community slug: " + slug)
                 paths.append(path)
                 others = [place for place in places if place[0] != slug]
-                title, desc, body = place_page(province, city, records, sources[province], data["checked_at"], others)
+                title, desc, body = place_page(province, city, records, sources[province], data["checked_at"], others, words, official.get(province))
                 render(stage, base, path, title, desc, body, live)
                 province_options.append(f'<option data-province="{province}" value="{escape(slug)}">{escape(city)}</option>')
         if province_sections:

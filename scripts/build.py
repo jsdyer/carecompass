@@ -110,10 +110,31 @@ def build(root=ROOT):
         page = page.replace("{{PROVINCE_OPTIONS}}", "".join(
             f'<option value="{escape(code, quote=True)}">{escape(name)}</option>' for code, name in names.items()))
         page = page.replace("{{SOURCE_LINKS}}", "".join(
-            "<p>" + anchor(source["url"], source["name"]) + "</p>" for source in sources.values()))
+            "<p>" + anchor(source["url"], source["name"]) +
+            (". " + escape(source["coverage"]) if source.get("coverage") else "") + "</p>" for source in sources.values()))
+        config = json.loads((stage / "config.json").read_text(encoding="utf-8"))
+        lists = []
+        directories = config.get("official_directories", [])
+        for covered, label in [(False, "Look up child care directly"), (True, "Confirm a listing with the province")]:
+            items = [entry for entry in directories if (entry["province"] in sources) == covered]
+            if items:
+                links = "".join("<li>" + anchor(entry["url"], entry["name"]) +
+                                (" · " + escape(entry["note"]) if entry.get("note") else "") + "</li>" for entry in items)
+                lists.append("<h3>" + label + "</h3><ul>" + links + "</ul>")
+        page = page.replace("{{LOOKUP_LINKS}}", "".join(lists))
         if re.search(r"\{\{[A-Z_]+\}\}", page):
             raise ValueError("Unresolved template placeholder in web/index.html")
-        page = add_search_metadata(page, tool)
+        datasets = []
+        for code, source in sources.items():
+            dataset = {"@type": "Dataset", "@id": source["url"], "url": source["url"],
+                       "name": source["name"], "spatialCoverage": names[code] + ", Canada",
+                       "description": source.get("coverage", source["name"])}
+            if source.get("licence_url"):
+                dataset["license"] = source["licence_url"]
+            if source.get("source_updated"):
+                dataset["dateModified"] = source["source_updated"][:10]
+            datasets.append(dataset)
+        page = add_search_metadata(page, tool, datasets=datasets)
         index.write_text(page, encoding="utf-8")
         version_assets(stage)
         (stage / ".nojekyll").touch()

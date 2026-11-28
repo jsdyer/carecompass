@@ -1,14 +1,17 @@
 {
   "id": "carecompass",
   "title": "Care Compass",
-  "description": "Find licensed child care in British Columbia, New Brunswick and Nova Scotia. Compare published services and save a private contact shortlist.",
+  "description": "Find child care by community or postal code in Alberta, British Columbia, New Brunswick, Nova Scotia, Ontario and Québec. Save a private shortlist or open your province or territory’s official finder.",
   "category": "places",
   "tags": [
     "child care",
-    "BC",
+    "family",
+    "Alberta",
+    "British Columbia",
     "New Brunswick",
     "Nova Scotia",
-    "family"
+    "Ontario",
+    "Québec"
   ],
   "icon": "hand-heart",
   "url": "/carecompass/",
@@ -17,7 +20,7 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Three provincial directories provide locations and services. Vacancy flags are available only where British Columbia reports them.",
+    "detail": "Open provincial directories supply child-care contacts and services in six provinces. British Columbia includes dated vacancy indicators. Families elsewhere can use their official finder.",
     "cadence": "Daily"
   },
   "result_directory": {

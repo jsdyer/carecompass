@@ -77,7 +77,7 @@ class NewBrunswickTests(unittest.TestCase):
                                  (2, [{'portal_row_id':'a'}], 1),
                                  (2, [{'portal_row_id':'a'}]*2, 1)):
             with self.subTest(count=count, rows=rows, end=end), patch('refresh.get', side_effect=[
-                {'rowsUpdatedAt':1}, [{'count':str(count)}], rows, {'rowsUpdatedAt':end}
+                {'rowsUpdatedAt':1,'licenseId':'NBOGL'}, [{'count':str(count)}], rows, {'rowsUpdatedAt':end,'licenseId':'NBOGL'}
             ]):
                 with self.assertRaises(ValueError):
                     nb_source_rows('rows', 'meta', 1)

@@ -1,7 +1,7 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {matches,loadSaved,saveEntries,csv,safeURL,vacancyLabel} from '../web/model.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {presentText,presentAddress,compareProviders,phoneContact,phoneParts,matches,loadSaved,saveEntries,csv,safeURL,vacancyLabel} from '../web/model.mjs';
 const row={id:'ns-123',province:'NS',name:'A New Provider',address:'15 Main Street',city:'Halifax',postal:'B3J 1A1',phone:'902',ages:{under36:true,preschool:null},programs:{full_day:true},operating:{weekend:null},vacancy:null};
 test('arbitrary provider and postal input are searched without a preset whitelist',()=>{assert.ok(matches(row,{q:'new provider'}));assert.ok(matches(row,{q:'b3j1a1'}));assert.ok(!matches(row,{q:'elsewhere'}));});
-test('unknown service and vacancy never pass a positive filter',()=>{assert.ok(matches(row,{age:'under36'}));assert.ok(!matches(row,{age:'preschool'}));assert.ok(!matches(row,{hours:'weekend'}));assert.ok(matches(row,{vacancy:'unknown'}));assert.ok(!matches(row,{vacancy:'reported'}));assert.equal(vacancyLabel(row),'Vacancy not supplied');});
+test('unknown service and vacancy never pass a positive filter',()=>{assert.ok(matches(row,{age:'under36'}));assert.ok(!matches(row,{age:'preschool'}));assert.ok(!matches(row,{hours:'weekend'}));assert.ok(matches(row,{vacancy:'unknown'}));assert.ok(!matches(row,{vacancy:'reported'}));assert.equal(vacancyLabel(row),'');});
 test('shortlist persists explicitly, rejects invalid structures and reports quota failures',()=>{let value;const s={getItem:()=>value,setItem:(k,v)=>value=v};assert.deepEqual(loadSaved(s),{});const saved={'ns-123':{status:'Waitlisted',note:'Call Tuesday'}};assert.ok(saveEntries(s,saved));assert.equal(loadSaved(s)['ns-123'].note,'Call Tuesday');assert.equal(saveEntries({setItem(){throw Error('quota');}},saved),false);assert.deepEqual(loadSaved(null),{});value='[]';assert.deepEqual(loadSaved(s),{});});
 test('safe external URLs and exported notes cannot become script/formula content',()=>{assert.equal(safeURL('javascript:alert(1)'),'');assert.equal(safeURL('https://user:password@example.com'),'');assert.equal(safeURL('https://example.com'),'https://example.com/');assert.match(csv([row],{'ns-123':{status:'To contact',note:'=SUM(1,2)'}}),/"'=SUM\(1,2\)"/);});
 test('community links match source locality and province rather than address words',()=>{
@@ -28,4 +28,42 @@ test('language of service includes bilingual NB providers and excludes other sou
   assert.ok(!matches({...row,province:'BC',languages:'French'}, {language:'french'}));
   assert.ok(!matches(row, {language:'english'}));
   assert.ok(matches(row, {language:''}));
+});
+
+test('published vacancy status distinguishes a negative indicator, an unknown and its source date', () => {
+  assert.equal(vacancyLabel({...row,vacancy:null,vacancy_updated:'Unknown'}),'');
+  assert.equal(vacancyLabel({...row,vacancy:false,vacancy_updated:'Unknown'}),'No opening marked in the provincial directory');
+  assert.match(vacancyLabel({...row,province:'BC',vacancy:true,vacancy_updated:'2026-08-07'}), /^Opening indicated in the B.C. directory · Vacancy information dated Aug\.? 7, 2026$/);
+  assert.equal(vacancyLabel({...row,province:'BC',vacancy:false,vacancy_updated:'2026-02-30'}),'No opening marked in the B.C. directory');
+  assert.ok(matches({...row,vacancy:false}, {vacancy:'unmarked'}));
+  assert.ok(!matches({...row,vacancy:null}, {vacancy:'unmarked'}));
+});
+test('Canadian phone presentation includes extension and keeps unsupported contacts as source text', () => {
+  assert.deepEqual(phoneContact('+1 (604) 555-0123 ext. 912'),{label:'(604) 555-0123 ext. 912',href:'tel:+16045550123;ext=912'});
+  assert.equal(phoneContact('1-902-555-0111').label,'(902) 555-0111');
+  assert.deepEqual(phoneParts('work 250-555-0111 ext: 42, cell 2505550112').map(part=>part.href || part.label),
+    ['work ','tel:+12505550111;ext=42',', cell ','tel:+12505550112']);
+  assert.equal(phoneContact('Call either 223-11 or 333-22').href,'');
+});
+test('sort ignores leading punctuation and presentation preserves acronyms, spelling and casing', () => {
+  const examples=['“Zulu”','ʔaq̓amnik̓ Daycare','"My Friends"','ABC'].map((name,i)=>({name,city:'Here',id:'bc-'+i}));
+  assert.ok(examples.sort(compareProviders).findIndex(row=>row.name==='"My Friends"') > examples.findIndex(row=>row.name==='ABC'));
+  const words={DAYCARE:'Daycare',CENTRE:'Centre',AVE:'Ave'};
+  assert.equal(presentText('CEFA DAYCARE CENTRE',words),'CEFA Daycare Centre');
+  assert.equal(presentText('ʔaq̓amnik̓ Daycare',words),'ʔaq̓amnik̓ Daycare');
+  assert.equal(presentText('ABC-DAYCARE',words),'ABC-DAYCARE');
+  assert.equal(presentAddress('5 CLARK AVE, SURREY, V3X4A5',new Map([['SURREY','Surrey']]),words),'5 CLARK Ave, Surrey, V3X 4A5');
+});
+test('Ontario language tokens preserve overlapping English and French without interpreting BC additional languages', () => {
+  const on={...row,province:'ON',languages:'English, French, Other, Spanish'};
+  assert.ok(matches(on, {language:'french'}));
+  assert.ok(matches(on, {language:'bilingual'}));
+  assert.ok(!matches({...on,languages:'French'}, {language:'bilingual'}));
+  assert.ok(!matches({...on,province:'BC'}, {language:'english'}));
+});
+
+test('accented Québec city names and alternate B.C. registry spelling remain searchable', () => {
+  assert.ok(matches({...row,city:'Montréal',name:'Étoile'}, {q:'Montreal'}));
+  assert.ok(matches({...row,name:"'CCAA' Infant and Toddler Child Care Centre"}, {q:'CCAA Infant'}));
+  assert.ok(matches({...row,name:'ʔaq̓amnik̓ Daycare',source_name:"'AQ'AMNIK DAYCARE"}, {q:"'AQ'AMNIK"}));
 });

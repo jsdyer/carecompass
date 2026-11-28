@@ -22,12 +22,19 @@ def main():
     page=browser.new_page(viewport={'width':1280,'height':1000});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     page.route('**/assets/tool-metrics.js',lambda route:route.fulfill(status=200,body=''))
     page.route('https://tile.openstreetmap.org/**',lambda route:route.abort())
-    page.goto(f'http://127.0.0.1:{server.server_port}/{ROOT.name}/');page.locator('.card').first.wait_for()
+    page.goto(f'http://127.0.0.1:{server.server_port}/{ROOT.name}/')
+    page.wait_for_function("document.querySelector('#status').textContent.includes('Search a community')")
+    assert page.locator('.card').count()==0 and page.locator('#show-map').is_hidden()
+    page.locator('#province').select_option('BC')
+    assert page.locator('.card').count()==0 and 'provincial funding' in page.locator('#scope-note').inner_text()
+    page.locator('#browse-province').click()
+    assert page.locator('.card').count()>0 and 'province=BC' in page.url
+    page.locator('#reset').click()
     page.locator('#query').fill('Halifax')
     page.locator('.card').first.get_by_role('button',name='Add to shortlist',exact=True).click()
     page.locator('.card').first.locator('textarea').fill('<img src=x onerror=alert(1)> Call Tuesday')
     page.locator('#query').click()
-    page.reload();page.locator('.card').first.wait_for();page.locator('#saved-only').check()
+    page.reload();page.wait_for_function("!document.querySelector('#status').textContent.startsWith('Loading')");page.locator('#saved-only').check()
     assert page.locator('.card').count()==1
     assert 'Call Tuesday' in page.locator('textarea').input_value()
     assert page.locator('#results img').count()==0
@@ -40,15 +47,19 @@ def main():
     page.locator('#open-capture').set_input_files({'name':'earlier.json','mimeType':'application/json','buffer':json.dumps(previous).encode()})
     page.wait_for_function("document.querySelector('#storage-status').textContent.includes('2025-01-01')")
     page.locator('#reset').click()
+    assert page.locator('.card').count()==0
+    page.locator('#province').select_option(previous['facilities'][0]['province']);page.locator('#browse-province').click()
     assert page.locator('.card').count()==1
     assert page.locator('#language-field').is_hidden()
     assert page.locator('#province option').count() == 2
     assert page.locator('#province option').last.get_attribute('value') == previous['facilities'][0]['province']
     assert '2025-01-01' in page.locator('#sources').inner_text()
-    page.locator('#show-map').click()
     page.route('**/data/latest.json*',lambda route:route.fulfill(status=503,body='temporarily unavailable'))
     page.reload();page.wait_for_function("document.querySelector('#status').textContent.includes('could not load')")
-    page.unroute('**/data/latest.json*');page.reload();page.locator('.card').first.wait_for()
+    page.unroute('**/data/latest.json*');page.reload()
+    page.wait_for_function("document.querySelector('#status').textContent.includes('matching facilities')")
+    page.locator('#reset').click()
+    page.wait_for_function("document.querySelector('#status').textContent.includes('Search a community')")
     page.screenshot(path=str(screenshots/'desktop.png'),full_page=True)
     page.set_viewport_size({'width':390,'height':844})
     assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
@@ -63,6 +74,7 @@ def main():
     assert page.locator('#status').inner_text().startswith(f'{expected:,} matching')
     correct=sum(r['ages'].get('infant') is True for r in current['facilities'] if r['province']=='NS' and local_key(r['city'])=='halifax')
     if correct:
+     page.locator('#filter-panel summary').click()
      page.locator('#age').select_option('infant')
      assert page.locator('#status').inner_text().startswith(f'{correct:,} matching')
      page.reload();page.locator('.card').first.wait_for()
@@ -87,8 +99,30 @@ def main():
       assert page.locator('#status').inner_text().startswith(f'{french:,} matching')
       page.locator('#province').select_option('BC')
       assert page.locator('#language-field').is_hidden() and 'language=' not in page.url
+    if {r['province'] for r in current['facilities']} >= {'ON', 'QC', 'AB'}:
+     page.goto(base);page.wait_for_function("document.querySelector('#status').textContent.includes('Search a community')")
+     page.locator('#official-directory-list summary').click()
+     assert page.locator('#official-directories a').count()==13
+     page.locator('#filter-panel summary').click();page.locator('#language').select_option('french')
+     count=sum(r['province'] in ('NB','ON') and ({v.strip().lower() for v in r['languages'].split(',')} & {'french','bilingual'}) != set() for r in current['facilities'])
+     assert page.locator('#status').inner_text().startswith(f'{count:,} matching')
+     page.goto(base+'?province=QC&community=Montr%C3%A9al');page.locator('.card').first.wait_for()
+     assert page.locator('#community').input_value()=='qc-montreal' and page.locator('#results .vacancy').count()==0
+     page.locator('#reset').click();page.locator('#query').fill('Montreal');page.locator('.card').first.wait_for()
+     assert page.locator('#results a[href^="tel:"]').count()>0
+     on=next(r for r in current['facilities'] if r['province']=='ON' and 'agency' in r['type'].lower())
+     page.goto(base+'?province=ON');page.locator('.card').first.wait_for();page.locator('#query').fill(on['name'])
+     assert 'Agency office.' in page.locator('#results').inner_text()
+     ab=next(r for r in current['facilities'] if r['province']=='AB' and 'home' in r['type'].lower())
+     page.goto(base+'?province=AB');page.locator('.card').first.wait_for();page.locator('#query').fill(ab['name'])
+     assert 'may be an agency office' in page.locator('#results').inner_text()
     offline=browser.new_page(java_script_enabled=False,viewport={'width':320,'height':640})
-    offline.goto(base+'records/'); offline.get_by_role('link',name='Halifax',exact=True).click()
+    offline.goto(base)
+    assert offline.locator('#query').is_hidden() and offline.locator('#status').is_hidden()
+    offline.locator('#official-directory-list summary').click()
+    assert offline.locator('#official-directories a').count()==13
+    offline.get_by_role('link', name='Browse child-care community guides').click()
+    offline.get_by_role('link',name='Halifax',exact=True).click()
     assert offline.get_by_role('heading',name='Providers to call').count()==1
     assert offline.locator('#providers .provider-list li').count()==expected
     if correct: assert offline.locator('#infant-care .provider-list li').count()==correct
