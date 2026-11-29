@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {presentText,presentAddress,compareProviders,phoneContact,phoneParts,matches,loadSaved,saveEntries,csv,safeURL,vacancyLabel} from '../web/model.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {localityKey,presentText,presentAddress,compareProviders,phoneContact,phoneParts,matches,loadSaved,saveEntries,csv,safeURL,vacancyLabel} from '../web/model.mjs';
 const row={id:'ns-123',province:'NS',name:'A New Provider',address:'15 Main Street',city:'Halifax',postal:'B3J 1A1',phone:'902',ages:{under36:true,preschool:null},programs:{full_day:true},operating:{weekend:null},vacancy:null};
 test('arbitrary provider and postal input are searched without a preset whitelist',()=>{assert.ok(matches(row,{q:'new provider'}));assert.ok(matches(row,{q:'b3j1a1'}));assert.ok(!matches(row,{q:'elsewhere'}));});
 test('unknown service and vacancy never pass a positive filter',()=>{assert.ok(matches(row,{age:'under36'}));assert.ok(!matches(row,{age:'preschool'}));assert.ok(!matches(row,{hours:'weekend'}));assert.ok(matches(row,{vacancy:'unknown'}));assert.ok(!matches(row,{vacancy:'reported'}));assert.equal(vacancyLabel(row),'');});
@@ -68,4 +68,12 @@ test('accented Québec city names and alternate B.C. registry spelling remain se
   assert.ok(matches({...row,city:'Montréal',name:'Étoile'}, {q:'Montreal'}));
   assert.ok(matches({...row,name:"'CCAA' Infant and Toddler Child Care Centre"}, {q:'CCAA Infant'}));
   assert.ok(matches({...row,name:'ʔaq̓amnik̓ Daycare',source_name:"'AQ'AMNIK DAYCARE"}, {q:"'AQ'AMNIK"}));
+});
+test('territorial names accept unaccented searches and old captures retain unknown fields', () => {
+  const row = {id:'nt-example', province:'NT', name:'Example', city:'Délı̨ne', address:'Délı̨ne, NT',
+    postal:'', ages:{}, programs:{}, operating:{}, vacancy:null};
+  assert.equal(localityKey('Délı̨ne'), 'deline');
+  assert.equal(matches(row, {q:'Deline', province:'NT', community:'nt-deline'}), true);
+  assert.equal(matches(row, {q:'Deline', age:'infant'}), false);
+  assert.equal(matches(row, {q:'Deline', vacancy:'reported'}), false);
 });

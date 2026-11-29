@@ -151,6 +151,26 @@ def main():
      assert 'Operating Grant Program:' in page.locator('.card').inner_text()
      assert page.get_by_role('link',name='Official provider listing',exact=True).count() == 1
      page.screenshot(path=str(screenshots/'newfoundland-shortlist.png'),full_page=True)
+    for code, city, slug in [('YT','Whitehorse','whitehorse'), ('NT','Yellowknife','yellowknife'), ('NU','Iqaluit','iqaluit')]:
+     territorial = [r for r in current['facilities'] if r['province'] == code]
+     if not territorial: continue
+     page.goto(base+'?province='+code);page.locator('.card').first.wait_for()
+     assert page.locator('#status').inner_text().startswith(f'{len(territorial):,} matching')
+     assert page.locator('#show-map').is_hidden()
+     assert 'Province or territory' in page.locator('label').filter(has=page.locator('#province')).inner_text()
+     if code in ('NT','NU'): assert page.locator('#age').is_disabled()
+     page.goto(base+'records/'+code.lower()+'-'+slug+'/')
+     page.get_by_role('link', name='Build a '+city+' contact shortlist').click()
+     page.locator('.card').first.wait_for()
+     assert page.locator('#province').input_value() == code
+     assert page.locator('#community').input_value() == code.lower()+'-'+slug
+     count = sum(r['city'] == city for r in territorial)
+     assert page.locator('#status').inner_text().startswith(f'{count:,} matching')
+     if code == 'NU':
+      assert '06-17-2026 (as printed)' in page.locator('.card').first.inner_text()
+      assert page.locator('.card a[href^="tel:+1867"]').count() > 0
+     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+     page.screenshot(path=str(screenshots/(code.lower()+'-community.png')),full_page=True)
     offline=browser.new_page(java_script_enabled=False,viewport={'width':320,'height':640})
     offline.goto(base)
     assert offline.locator('#query').is_hidden() and offline.locator('#status').is_hidden()
@@ -168,6 +188,13 @@ def main():
      assert offline.locator('#providers .provider-list li').count()==sum(r['city']=='Happy Valley-Goose Bay' for r in nl)
      assert offline.get_by_role('link',name='Official listing',exact=True).count()>0
      assert 'Ages ' in offline.locator('#providers').inner_text()
+     assert offline.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    if any(r['province']=='NU' for r in current['facilities']):
+     offline.goto(base+'records/nu-rankin-inlet/')
+     assert offline.locator('#providers .provider-list li').count() == sum(r['province']=='NU' and r['city']=='Rankin Inlet' for r in current['facilities'])
+     assert 'Mailing address' in offline.locator('#providers').inner_text()
+     assert '04-02-2026 (as printed)' in offline.locator('#providers').inner_text()
+     assert 'Copyright © Government of Nunavut' in offline.locator('body').inner_text()
      assert offline.evaluate('document.documentElement.scrollWidth<=innerWidth')
     offline.close()
     assert not errors,errors;browser.close()

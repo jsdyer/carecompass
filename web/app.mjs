@@ -26,7 +26,7 @@ function updateCaptureCoverage() {
     const code = source.id.toUpperCase();
     return [code, source.province_name || publishedNames.get(code) || code];
   });
-  $('province').replaceChildren(new Option('Choose a province', ''), ...names.map(([code, name]) => new Option(name, code)));
+  $('province').replaceChildren(new Option('Choose a province or territory', ''), ...names.map(([code, name]) => new Option(name, code)));
   selectValue('province', selected);
   $('coverage-names').textContent = new Intl.ListFormat('en-CA').format(names.map(([, name]) => name));
   directoryRows = [...data.facilities].sort(compareProviders);
@@ -105,6 +105,8 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
     ? [['infant','Infant'],['toddler','Toddler']] : [['under36','Under 3']];
   for(const [k,label] of [...youngAges,['preschool','Preschool'],['school','School age']])if(row.ages[k]===true)badges.append(el('span',label));if(!badges.children.length)badges.append(el('span',row.age_range?'See age range below':Object.values(row.ages).some(value=>value != null)?'No age group confirmed':'Ages not supplied'));node.append(badges);
   if(row.age_range || (row.hours && row.hours !== 'Not supplied')) node.append(el('p',row.age_range || row.hours));
+  if (row.address_kind) node.append(el('p',row.address_kind+'; confirm the care location with the provider.','small'));
+  if (row.source_edition) node.append(el('p',row.source_region+' directory edition: '+row.source_edition,'small'));
   const opening = vacancyLabel(row);
   if (opening) node.append(el('p',opening,'vacancy'));
   if (row.province === 'ON' && /agency/i.test(row.type)) {
@@ -118,6 +120,10 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
   }
   const details = el('details');
   details.append(el('summary','Directory details'));
+  if (row.province === 'NT' && row.ccfr) {
+    details.append(el('p','Child Care Fee Reduction (CCFR) subsidy: '+row.ccfr+' in the territorial listing. Confirm current participation and fees with the provider.'));
+  }
+  if (row.ccfr_note) details.append(el('p',row.ccfr_note));
   if (row.province === 'NL' && typeof row.operating_grant === 'boolean') {
     details.append(el('p','Operating Grant Program: '+(row.operating_grant?'Yes':'No')+' in the provincial listing. Confirm current participation and fees with the centre.'));
   }
@@ -177,12 +183,15 @@ function render() {
     ON:'Ontario includes child-care centres and home child care agency offices. Contact an agency for participating homes.',
     AB:'Home-based program addresses can be agency offices. Ask the program for participating homes.',
     QC:'Québec covers centre-based CPEs and garderies. Use the provincial portal to look for home-based care.',
-    NL:'Newfoundland and Labrador covers named child-care centres. Search by community, street or centre name. Use the provincial finder for family-home care and current licensing details.'
+    NL:'Newfoundland and Labrador covers named child-care centres. Search by community, street or centre name. Use the provincial finder for family-home care and current licensing details.',
+    YT:'Yukon lists centres and family day homes. Whitehorse includes its neighbourhoods. Age filters match groups explicitly named in each listing; read the exact age wording. Licensed capacity is not current availability.',
+    NT:'Northwest Territories listings are marked Open in the official directory. This is a licensing status, not a vacancy. Some home providers publish only their name and community; use the official profile for current details.',
+    NU:'Nunavut contacts come from dated regional PDFs. Ages and vacancies are not supplied. Postal boxes are mailing contacts; confirm the care location. Local seven-digit phone numbers use area code 867.'
   };
   scope.hidden = !messages[province];
   scope.textContent = messages[province] || '';
   $('results').replaceChildren(...filtered.slice(0,limit).map(card));
-  $('show-map').hidden = !active || !filtered.length;
+  $('show-map').hidden = !active || !filtered.some(row => row.coordinates);
   $('more').hidden = filtered.length <= limit;
   if (!active) {
     $('status').textContent = province ? 'Search a community or browse all listings in '+name+'.' : 'Search a community, postal code or provider name to see matching facilities.';
@@ -260,6 +269,11 @@ function renderSources() {
       section.append(sites);
     }
     if (source.attribution) section.append(el('p',source.attribution,'small'));
+    for (const doc of source.documents || []) {
+      const edition = el('p');
+      edition.append(link(doc.region+' contact list',doc.url),document.createTextNode(' · Edition '+doc.edition));
+      section.append(edition);
+    }
     $('sources').append(section);
   }
   $('sources').append(el('p','Complete directory check: '+data.checked_at+'. This check date is not a vacancy update.','small'));

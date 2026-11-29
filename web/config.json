@@ -113,6 +113,45 @@
       "licence": "Government of Newfoundland and Labrador copyright permission",
       "licence_url": "https://www.gov.nl.ca/disclaimer/",
       "attribution": "Source: Government of Newfoundland and Labrador, Early Learning and Child Care Directory. Provincial information is provided for information purposes; this is an independent directory."
+    },
+    {
+      "id": "yt",
+      "province_name": "Yukon",
+      "name": "Yukon early learning and child care directory",
+      "url": "https://yukon.ca/en/find-child-care",
+      "endpoint": "https://yukon.ca/en/find-child-care",
+      "minimum_records": 60,
+      "coverage": "Listed licensed centres and family day homes. Whitehorse neighbourhoods are grouped under Whitehorse. Published age wording and licensed capacity are retained; only explicitly named age groups are searchable. Mailing addresses are labelled. No vacancy information is supplied.",
+      "frequency": "Daily check of the territorial directory",
+      "licence": "Non-commercial government copyright permission",
+      "licence_url": "https://yukon.ca/en/copyright",
+      "attribution": "© Government of Yukon 2026. Independent reproduction; not an official version."
+    },
+    {
+      "id": "nt",
+      "province_name": "Northwest Territories",
+      "name": "Northwest Territories licensed child-care directory",
+      "url": "https://www.ece.gov.nt.ca/en/childcare",
+      "endpoint": "https://www.ece.gov.nt.ca/en/childcare",
+      "minimum_records": 90,
+      "coverage": "Providers marked Open in the complete territorial directory, with public contact details and CCFR participation from the official profile. Open is a licensing status, not a vacancy. Unpublished home addresses and contacts remain absent. Ages, capacity and vacancies are not supplied.",
+      "frequency": "Daily check of the territorial directory",
+      "licence": "Non-commercial government copyright permission",
+      "licence_url": "https://www.gov.nt.ca/terms",
+      "attribution": "© Government of the Northwest Territories. Independent reproduction; not an official version."
+    },
+    {
+      "id": "nu",
+      "province_name": "Nunavut",
+      "name": "Nunavut licensed child-care regional contact lists",
+      "url": "https://www.gov.nu.ca/en/education-and-schools/licensed-child-care-centres",
+      "endpoint": "https://www.gov.nu.ca/en/education-and-schools/licensed-child-care-centres",
+      "minimum_records": 40,
+      "coverage": "Providers in the four official regional contact PDFs. Source editions are retained as printed. Regional postal-box addresses are mailing contacts, not map locations. Ages, capacity, operating status and vacancies are not supplied. Verify current details with the provider.",
+      "frequency": "Daily source check; changed PDF editions require visual review",
+      "licence": "Non-commercial government copyright permission",
+      "licence_url": "https://www.gov.nu.ca/en/copyright",
+      "attribution": "Copyright © Government of Nunavut. Independent reproduction; not an official version."
     }
   ],
   "community_guides": {
@@ -348,6 +387,84 @@
         "Hopedale",
         "Nain"
       ]
+    },
+    "YT": {
+      "Whitehorse": [
+        "Whitehorse"
+      ],
+      "Other Yukon communities": [
+        "Burwash Landing",
+        "Carcross",
+        "Carmacks",
+        "Dawson City",
+        "Faro",
+        "Haines Junction",
+        "Mayo",
+        "Old Crow",
+        "Pelly Crossing",
+        "Ross River",
+        "Teslin",
+        "Watson Lake"
+      ]
+    },
+    "NT": {
+      "Northwest Territories communities": [
+        "Aklavik",
+        "Behchoko",
+        "Dettah",
+        "Délı̨ne",
+        "Fort Liard",
+        "Fort McPherson",
+        "Fort Providence",
+        "Fort Resolution",
+        "Fort Simpson",
+        "Fort Smith",
+        "Gameti",
+        "Hay River",
+        "Inuvik",
+        "K'atlodeeche First Nation Reserve",
+        "Ndilǫ",
+        "Paulatuk",
+        "Sachs Harbour",
+        "Tsiigehtchic",
+        "Tuktoyaktuk",
+        "Tulita",
+        "Ulukhaktok",
+        "Whati",
+        "Yellowknife"
+      ]
+    },
+    "NU": {
+      "Kivalliq": [
+        "Arviat",
+        "Baker Lake",
+        "Chesterfield Inlet",
+        "Coral Harbour",
+        "Naujaat",
+        "Rankin Inlet",
+        "Whale Cove"
+      ],
+      "Kitikmeot": [
+        "Cambridge Bay",
+        "Gjoa Haven",
+        "Kugaaruk",
+        "Kugluktuk",
+        "Taloyoak"
+      ],
+      "Qikiqtani": [
+        "Arctic Bay",
+        "Clyde River",
+        "Igloolik",
+        "Kimmirut",
+        "Kinngait",
+        "Pangnirtung",
+        "Pond Inlet",
+        "Qikiqtarjuaq",
+        "Sanikiluaq"
+      ],
+      "Iqaluit": [
+        "Iqaluit"
+      ]
     }
   },
   "official_directories": [
@@ -426,7 +543,7 @@
     {
       "province": "YT",
       "name": "Yukon",
-      "url": "https://yukon.ca/en/education-and-schools/early-childhood-learning-and-programs/find-early-learning-and-child-care-yukoners",
+      "url": "https://yukon.ca/en/find-child-care",
       "note": "Browse the territory’s early learning and child care listings, including centres and family day homes."
     }
   ]

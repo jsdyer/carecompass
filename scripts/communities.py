@@ -20,6 +20,7 @@ def local_key(value):
     """Match published locality variants while retaining separate named communities."""
     value = re.sub(r",\s*(?:(?:AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT)\.?)?\s*$", "", value.strip(), flags=re.I)
     folded = "".join(c for c in unicodedata.normalize("NFKD", value.casefold()) if not unicodedata.combining(c))
+    folded = folded.replace("ı", "i")
     return re.sub(r"[^a-z0-9]+", "-", folded).strip("-")
 
 
@@ -85,6 +86,9 @@ def phone_link(raw):
         r"(?:\+?1[\s.()-]*)?\(?([2-9]\d{2})\)?[ .-]*([2-9]\d{2})[ .-]*(\d{4})"
         r"(?:\s*[,;]?\s*(?:ext(?:ension)?\.?|x|poste|#|ext=)\s*(\d{1,9}))?", phone, re.I)
     if not match:
+        parts = re.split(r"(\s+(?:/|or)\s+)", phone)
+        if len(parts) > 1:
+            return "".join(escape(part) if index % 2 else phone_link(part) for index, part in enumerate(parts))
         return escape(phone)
     area, prefix, number, extension = match.groups()
     label = f"({area}) {prefix}-{number}"
@@ -134,12 +138,20 @@ def providers(rows, age_labels, words, city, *, always_flat=False):
         tags = [label for k, label in age_labels.items() if r["ages"].get(k)]
         if r.get("type"):
             tags.insert(0, r["type"])
-        if r.get("province") == "NL" and r.get("age_range"):
+        if r.get("province") in {"NL", "YT"} and r.get("age_range"):
             tags.append(r["age_range"])
         if r.get("province") == "NS":
             tags.extend(label for k, label in PROGRAM_LABELS.items() if r["programs"].get(k))
         if r.get("languages") and r["province"] in ("NB", "ON", "MB"):
             tags.append(r["languages"])
+        if r.get("address_kind"):
+            tags.append(r["address_kind"] + "; confirm the care location")
+        if r.get("source_edition"):
+            tags.append("Source edition: " + r["source_edition"])
+        if r.get("ccfr"):
+            tags.append("CCFR subsidy: " + r["ccfr"] + "; confirm current fees")
+        if r.get("ccfr_note"):
+            tags.append(r["ccfr_note"])
         name = display_words(r["name"], words)
         detail = "<small>" + escape(" · ".join(tags)) + "</small>" if tags else ""
         if r.get("name_source_url") and urlsplit(r["name_source_url"]).scheme in {"http", "https"}:
@@ -175,7 +187,7 @@ def place_page(province, city, rows, source, checked, others, words, official):
     title = f"Licensed child care in {city}, {province}"
     query = "../../?" + urlencode({"province": province, "community": city})
     desc = (f"Explore {len(rows):,} child-care facility listings in {city}, {province}. "
-            "Find providers in the provincial directory and build a contact shortlist.")
+            "Find providers in the official directory and build a contact shortlist.")
     count = len(rows)
     summary = (f'<p>{count:,} facility listing{"s" if count != 1 else ""} in the {escape(name)} directory '
                f'use{"s" if count == 1 else ""} {escape(city)} as the address locality.</p>')
@@ -225,6 +237,9 @@ def place_page(province, city, rows, source, checked, others, words, official):
         explain = ("Under 3 counts centres whose published minimum age is below 36 months. "
                    "It does not mean every age under 3 is accepted. Each provider listing below retains the exact age range. "
                    "The source does not publish separate infant, toddler, preschool or school-age flags.")
+    if province == "YT":
+        explain = ("Counts match age groups explicitly named by Yukon. A phrase such as ‘infants and older’ "
+                   "does not establish every older age group. Read the provider’s exact wording and confirm age limits.")
     if province == "NS" and not split_ages:
         explain += " This edition does not distinguish infant and toddler listings."
     missing = sum(all(r["ages"].get(k) is None for k in age_labels) for r in rows)
@@ -284,9 +299,13 @@ def place_page(province, city, rows, source, checked, others, words, official):
         body += "<section><h2>Other communities to compare</h2>" + place_links(others, "../") + "</section>"
     if (province, city) == ("NS", "Halifax"):
         body += "<p>" + anchor("https://coolcode.ca/field-notes/comparing-halifax-rent-and-child-care/", "Compare Halifax rent and child care before a move") + "</p>"
+    if province in {"YT", "NT", "NU"}:
+        body += ("<p>" + anchor("https://coolcode.ca/topics/moving-and-settling-in-canada/", "Plan a move within Canada")
+                 + " · " + anchor("https://coolcode.ca/movebench/", "Compare your moving budget")
+                 + " · " + anchor("https://coolcode.ca/field-notes/finding-child-care-in-canadas-territories/", "Read the territorial child-care field note") + "</p>")
     edition = source.get("coverage_date")
     date = source.get("source_updated")
-    timing = (f"Source coverage: {escape(edition)}. " if edition else "The province does not supply a whole-directory edition date. ")
+    timing = (f"Source coverage: {escape(edition)}. " if edition else "The source does not supply a whole-directory edition date. ")
     if date:
         timing += f"Source data updated {escape(date[:10])}. "
     body += (f'<section class="sources"><h2>Source and dates</h2><p>{anchor(source["url"], source["name"])}. '
@@ -301,6 +320,10 @@ def place_page(province, city, rows, source, checked, others, words, official):
         body += "</p>"
     if source.get("attribution"):
         body += "<p>" + escape(source["attribution"]) + "</p>"
+    used_documents = {r.get("official_url") for r in rows}
+    for doc in source.get("documents", []):
+        if doc["url"] in used_documents:
+            body += "<p>" + anchor(doc["url"], doc["region"] + " contact list") + ": edition " + escape(doc["edition"]) + ".</p>"
     body += "<p>" + anchor(source["licence_url"], source["licence"]) + "</p></section>"
     return title, desc, body
 
@@ -348,7 +371,7 @@ def build_guides(stage, tool, live):
             "The full directory also includes smaller communities beyond these guides.</p>"
             '<p class="guide-actions">' + "".join(navigation) + anchor("../", "Search all facilities") + '</p>' + "".join(sections))
     render(stage, base, "records/", "Find licensed child care by community",
-           "Explore provincial child-care directories by community. Find local providers, check which details are published and prepare a contact shortlist.", body, live)
+           "Explore provincial and territorial child-care directories by community. Find local providers, check which details are published and prepare a contact shortlist.", body, live)
     if live:
         sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
         for path in sorted(paths):

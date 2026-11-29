@@ -117,7 +117,7 @@ def build(root=ROOT):
         config = json.loads((stage / "config.json").read_text(encoding="utf-8"))
         lists = []
         directories = config.get("official_directories", [])
-        for covered, label in [(False, "Look up child care directly"), (True, "Confirm a listing with the province")]:
+        for covered, label in [(False, "Look up child care directly"), (True, "Confirm a listing with the province or territory")]:
             items = [entry for entry in directories if (entry["province"] in sources) == covered]
             if items:
                 links = "".join("<li>" + anchor(entry["url"], entry["name"]) +

@@ -1,7 +1,7 @@
 {
   "id": "carecompass",
   "title": "Care Compass",
-  "description": "Find child care by community or provider name in Alberta, British Columbia, Manitoba, New Brunswick, Newfoundland and Labrador, Nova Scotia, Ontario and Québec. Save a private shortlist or open your province or territory’s official finder.",
+  "description": "Find child care by community or provider name across eight provinces and all three territories. Browse provider contacts and dated local guides, then save a private shortlist.",
   "category": "places",
   "tags": [
     "child care",
@@ -13,7 +13,10 @@
     "Newfoundland and Labrador",
     "Nova Scotia",
     "Ontario",
-    "Québec"
+    "Québec",
+    "Yukon",
+    "Northwest Territories",
+    "Nunavut"
   ],
   "icon": "hand-heart",
   "url": "/carecompass/",
@@ -22,7 +25,7 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Provincial directories supply child-care contacts and services in eight provinces. BC includes dated vacancy indicators; Manitoba preserves privacy choices; Newfoundland and Labrador lists centres with exact age ranges. Official finders cover other jurisdictions.",
+    "detail": "Official child-care directories cover eight provinces and all three territories. Ages, capacity and contacts vary by source. Nunavut uses reviewed regional PDF editions; BC includes dated vacancy indicators. Official finders cover other jurisdictions.",
     "cadence": "Daily"
   },
   "result_directory": {

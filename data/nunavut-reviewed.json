@@ -1,0 +1,482 @@
+{
+  "reviewed_on": "2026-11-29",
+  "method": "English contact tables visually checked against all four source PDFs. Dates are retained as printed because the files use inconsistent date formats. Translated pages repeat the same providers.",
+  "documents": [
+    {
+      "region": "Kivalliq",
+      "url": "https://www.gov.nu.ca/sites/default/files/documents/2026-02/Kivalliq_04-02-2026.pdf",
+      "edition": "04-02-2026 (as printed)",
+      "sha256": "1a91c306573ff0a103dece92381bedaf221bb28ea597a59d93df0cb66d2abb69",
+      "reviewed_rows": 11,
+      "providers": [
+        {
+          "name": "Ajajaa Pairivik",
+          "street": "Box 868",
+          "city": "Rankin Inlet",
+          "postal": "X0C 0G0",
+          "phone": "645-2502",
+          "email": "ajajaapairivik@gmail.com"
+        },
+        {
+          "name": "Amauti Daycare",
+          "street": "Box 120",
+          "city": "Whale Cove",
+          "postal": "X0C 0J0",
+          "phone": "896-9400",
+          "email": "amauti.daycare@outlook.com"
+        },
+        {
+          "name": "Atiqtait Aboriginal Head Start",
+          "street": "Box 175",
+          "city": "Coral Harbour",
+          "postal": "X0C 0C0",
+          "phone": "925-8144",
+          "email": "atiqtait@qiniq.com"
+        },
+        {
+          "name": "Baker Lake Daycare",
+          "street": "Box 7",
+          "city": "Baker Lake",
+          "postal": "X0C 0A0",
+          "phone": "793-2935",
+          "email": "BLDaycare2018@outlook.com"
+        },
+        {
+          "name": "Iglu Tots Daycare",
+          "street": "Box 76",
+          "city": "Chesterfield Inlet",
+          "postal": "X0C 0B0",
+          "phone": "898-9703",
+          "email": "iglutots@gmail.com"
+        },
+        {
+          "name": "Ivvavik Daycare",
+          "street": "Box 886",
+          "city": "Rankin Inlet",
+          "postal": "X0A 0G0",
+          "phone": "645-2562",
+          "email": "ivvavikdirector2017@gmail.com"
+        },
+        {
+          "name": "Kataujaq Society Daycare",
+          "street": "Box 344",
+          "city": "Rankin Inlet",
+          "postal": "X0C 0G0",
+          "phone": "645-2451",
+          "email": "daycarekataujaq@gmail.com"
+        },
+        {
+          "name": "Naujaat Daycare",
+          "street": "Box 130",
+          "city": "Naujaat",
+          "postal": "X0C 0H0",
+          "phone": "431-323-7888",
+          "email": "naujaatdaycare@hotmail.com"
+        },
+        {
+          "name": "Shared Care Aboriginal Head Start, Preschool, & Afterschool",
+          "street": "Box 260",
+          "city": "Arviat",
+          "postal": "X0C 0E0",
+          "phone": "857-2378",
+          "email": "sccc@qiniq.com"
+        },
+        {
+          "name": "Shared Care Daycare",
+          "street": "Box 260",
+          "city": "Arviat",
+          "postal": "X0C 0E0",
+          "phone": "857-2735",
+          "email": "sccc@qiniq.com"
+        },
+        {
+          "name": "Sivuniksavut Daycare",
+          "street": "Box 169",
+          "city": "Coral Harbour",
+          "postal": "X0C 0C0",
+          "phone": "925-8036",
+          "email": "salliqdaycare@gmail.com"
+        }
+      ]
+    },
+    {
+      "region": "Kitikmeot",
+      "url": "https://www.gov.nu.ca/sites/default/files/documents/2026-02/Kitikmeot_04-02-2026.pdf",
+      "edition": "04-02-2026 (as printed)",
+      "sha256": "533cdfc0ee572b692439c38b3ccba6e585f2e5a2effa35f731f7b6eea36661bd",
+      "reviewed_rows": 10,
+      "providers": [
+        {
+          "name": "Arctic Willow Child Development Centre",
+          "street": "Bag 200 Block 62",
+          "city": "Cambridge Bay",
+          "postal": "X0B 0C0",
+          "phone": "983-4117",
+          "email": "awcdc_manager@kitikmeotfs.ca"
+        },
+        {
+          "name": "Cambridge Bay Childcare Centre Daycare",
+          "street": "P.O. Box 1154",
+          "city": "Cambridge Bay",
+          "postal": "X0B 0C0",
+          "phone": "983-3211",
+          "email": "admin@cbchildcare.ca"
+        },
+        {
+          "name": "Omingmak Preschool",
+          "street": "P.O. Box 16",
+          "city": "Cambridge Bay",
+          "postal": "X0B 0C0",
+          "phone": "983-2121",
+          "email": "preschool@cambridgebay.ca"
+        },
+        {
+          "name": "Gjoa Haven Child Care Centre",
+          "street": "P.O. Box 220",
+          "city": "Gjoa Haven",
+          "postal": "X0B 1J0",
+          "phone": "360-7640",
+          "email": "Daycare@gjoahaven.ca"
+        },
+        {
+          "name": "Gjoa Haven Aboriginal Head Start",
+          "street": "P.O. Box 200",
+          "city": "Gjoa Haven",
+          "postal": "X0B 1J0",
+          "phone": "360-6149",
+          "email": "GjoaAHS@outlook.com"
+        },
+        {
+          "name": "Illaliuvik Daycare",
+          "street": "P.O. Box 205",
+          "city": "Kugaaruk",
+          "postal": "X0B 1K0",
+          "phone": "769-6133",
+          "email": "illaliuvik_day@qiniq.com"
+        },
+        {
+          "name": "Innitait Society Daycare",
+          "street": "P.O. Box 21",
+          "city": "Taloyoak",
+          "postal": "X0B 1B0",
+          "phone": "561-5683",
+          "email": "inniitait@qiniq.com"
+        },
+        {
+          "name": "Natsiaq Aboriginal Head Start",
+          "street": "P.O. Box 9",
+          "city": "Taloyoak",
+          "postal": "X0B 1B0",
+          "phone": "561-5501",
+          "email": "TaloyoakAHS@outlook.com"
+        },
+        {
+          "name": "Kakayak Daycare",
+          "street": "P.O. Box 310",
+          "city": "Kugluktuk",
+          "postal": "X0B 0E0",
+          "phone": "982-3530",
+          "email": "kakayakdaycare@gmail.com"
+        },
+        {
+          "name": "Kugluktuk Aboriginal Head Start",
+          "street": "P.O. Box 148",
+          "city": "Kugluktuk",
+          "postal": "X0B 0E0",
+          "phone": "982-4312",
+          "email": "kugluktuk.ahs@gmail.com"
+        }
+      ]
+    },
+    {
+      "region": "Qikiqtani",
+      "url": "https://www.gov.nu.ca/sites/default/files/documents/2026-02/Qikiqtani_04-02-2026.pdf",
+      "edition": "04-02-2026 (as printed)",
+      "sha256": "dc57d6371d308da2a68898209149f8716f80219eaad2fe3a6fe8152945619cf9",
+      "reviewed_rows": 15,
+      "providers": [
+        {
+          "name": "Amaaqtuarvik Daycare",
+          "street": "Box 4",
+          "city": "Qikiqtarjuaq",
+          "postal": "X0A 0B0",
+          "phone": "225-0708",
+          "email": "qikdaycare@gmail.com"
+        },
+        {
+          "name": "Arctic Bay Aboriginal Head Start",
+          "street": "Box 189",
+          "city": "Arctic Bay",
+          "postal": "X0A 0A0",
+          "phone": "439-8511",
+          "email": "arcticbayheadstart@gmail.com"
+        },
+        {
+          "name": "Attagoyuk Ilisavik Daycare",
+          "street": "Box 605",
+          "city": "Pangnirtung",
+          "postal": "X0A 0R0",
+          "phone": "473-8372",
+          "email": "attagoyukdaycare@outlook.com"
+        },
+        {
+          "name": "Igloolik Aboriginal Head Start",
+          "street": "Box 150",
+          "city": "Igloolik",
+          "postal": "X0A 0L0",
+          "phone": "934-8465",
+          "email": "igloolikheadstart8465@gmail.com"
+        },
+        {
+          "name": "Iglulik High School Daycare",
+          "street": "Box 150",
+          "city": "Igloolik",
+          "postal": "X0A 0L0",
+          "phone": "934-4422",
+          "email": "iglulikhighschooldaycare@gmail.com"
+        },
+        {
+          "name": "Ilisaqsivik Afterschool Program",
+          "street": "Box 150",
+          "city": "Clyde River",
+          "postal": "X0A 0E0",
+          "phone": "924-6565",
+          "email": "Mimie.Natanine@ilisaqsivik.ca"
+        },
+        {
+          "name": "Kimmirut Pairivik",
+          "street": "Box 63",
+          "city": "Kimmirut",
+          "postal": "X0A 0N0",
+          "phone": "523-0147",
+          "email": "kimmirutpairivik@outlook.com"
+        },
+        {
+          "name": "Mianiqsivik Pairivik",
+          "street": "Box 429",
+          "city": "Pangnirtung",
+          "postal": "X0A 0R0",
+          "phone": "473-8889",
+          "email": "pairivikdaycare@qiniq.com"
+        },
+        {
+          "name": "Naurainnuk Daycare",
+          "street": "Box 339",
+          "city": "Pond Inlet",
+          "postal": "X0A 0S0",
+          "phone": "899-8200",
+          "email": "naurainnuk@qiniq.com"
+        },
+        {
+          "name": "Nasivvik High School Daycare",
+          "street": "Box 520",
+          "city": "Pond Inlet",
+          "postal": "X0A 0S0",
+          "phone": "899-6074",
+          "email": "nasivvikdaycare@outlook.com"
+        },
+        {
+          "name": "Piruqsiaq Daycare",
+          "street": "Box 305",
+          "city": "Igloolik",
+          "postal": "X0A 0L0",
+          "phone": "934-4329",
+          "email": "piruqsiaqdaycare@gmail.com"
+        },
+        {
+          "name": "Pirurvik Preschool Society",
+          "street": "Box 431",
+          "city": "Pond Inlet",
+          "postal": "X0A 0S0",
+          "phone": "899-8964",
+          "email": "pirurvikpreschool@hotmail.com"
+        },
+        {
+          "name": "Saipaaqivik Daycare",
+          "street": "Box 270",
+          "city": "Kinngait",
+          "postal": "X0A 0C0",
+          "phone": "897-8455",
+          "email": "saipaaqivik@qiniq.com"
+        },
+        {
+          "name": "Sanikiluaq Community Daycare",
+          "street": "Box 219",
+          "city": "Sanikiluaq",
+          "postal": "X0A 0W0",
+          "phone": "266-8414",
+          "email": "jkasper@gov.nu.ca"
+        },
+        {
+          "name": "Simiga Suvega Daycare",
+          "street": "Box 270",
+          "city": "Kinngait",
+          "postal": "X0A 0C0",
+          "phone": "897-8826 ext. 3028",
+          "email": "ssdc.kinngait@outlook.com"
+        }
+      ]
+    },
+    {
+      "region": "Iqaluit",
+      "url": "https://www.gov.nu.ca/sites/default/files/documents/2026-06/Iqaluit_06-17-2026.pdf",
+      "edition": "06-17-2026 (as printed)",
+      "sha256": "a8f4624cc392c7eb816db2b983de1893b25071bb51d85090810fed35ecc342fe",
+      "reviewed_rows": 19,
+      "providers": [
+        {
+          "name": "Aakuluk Daycare",
+          "street": "624 Queen Elizabeth Way",
+          "city": "Iqaluit",
+          "postal": "X0A 3H0",
+          "phone": "979-7766",
+          "email": "aakuluk@gmail.com"
+        },
+        {
+          "name": "Butterfly Daycare",
+          "street": "1661 Qimminnguat Crt.",
+          "city": "Iqaluit",
+          "postal": "X0A 3H0",
+          "phone": "979-2143",
+          "email": "bev_z29@yahoo.com"
+        },
+        {
+          "name": "Centre de la petite enfance les Petits Nanooks",
+          "street": "2802 Niaqunngusiariaq Road Unit B",
+          "city": "Iqaluit",
+          "postal": "X0A 3H0",
+          "phone": "975-2400",
+          "email": "petitsnanooks@gmail.com"
+        },
+        {
+          "name": "Ecole des Trois Soleils Afterschool",
+          "street": "203-507 Terrasse Astro Hill",
+          "city": "Iqaluit",
+          "postal": "X0A 2H0",
+          "phone": "979-5849 / 222-2408",
+          "email": "adminsdg@csfn.ca"
+        },
+        {
+          "name": "First Steps Daycare",
+          "street": "1040 Iglulik Drive",
+          "city": "Iqaluit",
+          "postal": "X0A 3H0",
+          "phone": "979-0505",
+          "email": "firststeps@qiniq.com"
+        },
+        {
+          "name": "Inuksuk Infant Development Centre",
+          "street": "503 Niaqunngusiariaq Road",
+          "city": "Iqaluit",
+          "postal": "X0A 2H0",
+          "phone": "979-3007",
+          "email": "inuksukdaycare@outlook.com"
+        },
+        {
+          "name": "Inuusirvik Daycare",
+          "street": "764 Fred Coman Street",
+          "city": "Iqaluit",
+          "postal": "X0A 3H0",
+          "phone": "979-6089",
+          "email": "inuusirvikdaycare@gmail.com"
+        },
+        {
+          "name": "Iqaluit Inuktitut Daycare - Tumikuluit Saipaaqivik",
+          "street": "3044 Jack Anawak St.",
+          "city": "Iqaluit",
+          "postal": "X0A 3H0",
+          "phone": "975-2483",
+          "email": "tumikuluit@gmail.com"
+        },
+        {
+          "name": "Joamie Afterschool Program",
+          "street": "2334 Joamie Court",
+          "city": "Iqaluit",
+          "postal": "X0A 2H0",
+          "phone": "222-3507 / 979-6206",
+          "email": "Joamieafterschool@hotmail.com"
+        },
+        {
+          "name": "Kids on the Beach Daycare 506 & 519",
+          "street": "519 Qulliq Court",
+          "city": "Iqaluit",
+          "postal": "X0A 2H0",
+          "phone": "979-0303",
+          "email": "kotb@qiniq.com"
+        },
+        {
+          "name": "Lala's Day Home",
+          "street": "5173 Qajisarvik Road",
+          "city": "Iqaluit",
+          "postal": "X0A 2H0",
+          "phone": "222-6579",
+          "email": "lalasdayhome2019@outlook.com"
+        },
+        {
+          "name": "Le Rocher Daycare",
+          "street": "604-352 Queen Elizabeth Way",
+          "city": "Iqaluit",
+          "postal": "X0A 2H0",
+          "phone": "581-999-3346 / 979-6972",
+          "email": "lerocherdaycare@gmail.com"
+        },
+        {
+          "name": "Little Lamb Childcare",
+          "street": "5074 Pingua St.",
+          "city": "Iqaluit",
+          "postal": "X0A 2H0",
+          "phone": "975-1442",
+          "email": "littlelamb1605@gmail.com"
+        },
+        {
+          "name": "Pairivik Childcare Society - Daycare and Afterschool programs",
+          "street": "601 Queen Elizabeth Way",
+          "city": "Iqaluit",
+          "postal": "X0A 3H0",
+          "phone": "979-6460",
+          "email": "pairivikiq@qiniq.com"
+        },
+        {
+          "name": "Piujuksugusik Day Care",
+          "street": "5020 Pingua St.",
+          "city": "Iqaluit",
+          "postal": "X0A 2H0",
+          "phone": "222-3718",
+          "email": "sahleyarctic@yahoo.ca"
+        },
+        {
+          "name": "Quvi’s Daycare",
+          "street": "117A Nipisa St.",
+          "city": "Iqaluit",
+          "postal": "X0A 2H0",
+          "phone": "222-6228",
+          "email": "quvidaycare@gmail.com"
+        },
+        {
+          "name": "Saimaa Wonderful Playcare Dayhome",
+          "street": "B-4004 Anuri St",
+          "city": "Iqaluit",
+          "postal": "X0A 2H0",
+          "phone": "979-2413",
+          "email": "reenasubba01@yahoo.com"
+        },
+        {
+          "name": "Tasiuqtigiit Hand in hand - Preschool and Afterschool programs",
+          "street": "107-2223 Niaqunngusiariaq St.",
+          "city": "Iqaluit",
+          "postal": "X0A 2H0",
+          "phone": "979-6089",
+          "email": "tasiuqtigiit@gmail.com"
+        },
+        {
+          "name": "Tundra Buddies Day Care",
+          "street": "2100 Joamie Crt",
+          "city": "Iqaluit",
+          "postal": "X0A 2H0",
+          "phone": "979-2834",
+          "email": "tundrabuddiesdaycare@gmail.com"
+        }
+      ]
+    }
+  ]
+}
