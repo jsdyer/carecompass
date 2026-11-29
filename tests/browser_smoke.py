@@ -157,6 +157,10 @@ def main():
      page.goto(base+'?province='+code);page.locator('.card').first.wait_for()
      assert page.locator('#status').inner_text().startswith(f'{len(territorial):,} matching')
      assert page.locator('#show-map').is_hidden()
+     source = next(s for s in current['sources'] if s['id'] == code.lower())
+     if source.get('check_status') == 'retained':
+      assert 'latest source check could not complete' in page.locator('#scope-note').inner_text()
+      assert source['checked_at'][:10] in page.locator('#scope-note').inner_text()
      assert 'Province or territory' in page.locator('label').filter(has=page.locator('#province')).inner_text()
      if code in ('NT','NU'): assert page.locator('#age').is_disabled()
      page.goto(base+'records/'+code.lower()+'-'+slug+'/')

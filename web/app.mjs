@@ -188,8 +188,10 @@ function render() {
     NT:'Northwest Territories listings are marked Open in the official directory. This is a licensing status, not a vacancy. Some home providers publish only their name and community; use the official profile for current details.',
     NU:'Nunavut contacts come from dated regional PDFs. Ages and vacancies are not supplied. Postal boxes are mailing contacts; confirm the care location. Local seven-digit phone numbers use area code 867.'
   };
-  scope.hidden = !messages[province];
-  scope.textContent = messages[province] || '';
+  const retained = data.sources.filter(s => s.check_status === 'retained' && (!province || s.id.toUpperCase() === province));
+  const warning = retained.map(s => (s.province_name || s.name) + ': the latest source check could not complete. Showing the directory verified '+s.checked_at.slice(0,10)+'. Confirm details on the official site.').join(' ');
+  scope.hidden = !messages[province] && !warning;
+  scope.textContent = [messages[province], warning].filter(Boolean).join(' ');
   $('results').replaceChildren(...filtered.slice(0,limit).map(card));
   $('show-map').hidden = !active || !filtered.some(row => row.coordinates);
   $('more').hidden = filtered.length <= limit;
@@ -268,6 +270,8 @@ function renderSources() {
       if (source.sites_source_updated) sites.append(document.createTextNode(' · Updated '+source.sites_source_updated.slice(0,10)));
       section.append(sites);
     }
+    section.append(el('p','Directory verified: '+(source.checked_at || data.checked_at)+'.','small'));
+    if (source.check_status === 'retained') section.append(el('p','The latest check could not complete; this is the last verified directory. Check the official source for changes.','notice'));
     if (source.attribution) section.append(el('p',source.attribution,'small'));
     for (const doc of source.documents || []) {
       const edition = el('p');
@@ -276,7 +280,7 @@ function renderSources() {
     }
     $('sources').append(section);
   }
-  $('sources').append(el('p','Complete directory check: '+data.checked_at+'. This check date is not a vacancy update.','small'));
+  $('sources').append(el('p','Oldest directory check in this capture: '+data.checked_at+'. This check date is not a vacancy update.','small'));
 }
 renderSources();
 render();

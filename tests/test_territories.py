@@ -151,13 +151,17 @@ class TerritoryTests(unittest.TestCase):
             rows, detail = nunavut({'endpoint': 'https://www.gov.nu.ca/list'}, reviewed)
         source = {**detail, 'id': 'nu', 'province_name': 'Nunavut', 'name': 'Nunavut directory',
                   'url': 'https://www.gov.nu.ca/list', 'licence': 'Permission', 'licence_url': 'https://www.gov.nu.ca/copyright',
-                  'attribution': 'Copyright © Government of Nunavut'}
+                  'attribution': 'Copyright © Government of Nunavut',
+                  'checked_at': '2026-11-20T00:00:00Z', 'check_status': 'retained'}
         with tempfile.TemporaryDirectory() as temp:
             stage = Path(temp); (stage/'data').mkdir()
             (stage/'config.json').write_text(json.dumps({'community_guides': {'NU': {'Region': ['Kivalliq', 'Empty']}}}))
             (stage/'data/latest.json').write_text(json.dumps({'sources': [source], 'facilities': rows, 'checked_at': '2026-11-29'}))
             build_guides(stage, {'url': '/carecompass/'}, True)
             page = (stage/'records/nu-kivalliq/index.html').read_text()
+            self.assertIn('Directory checked 2026-11-20', page)
+            self.assertIn('latest source check could not complete', page)
+            self.assertNotIn('Directory checked 2026-11-29', page)
             self.assertIn('Mailing address', page)
             self.assertIn('04-02-2026 (as printed)', page)
             self.assertIn('Copyright © Government of Nunavut', page)

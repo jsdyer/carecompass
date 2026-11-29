@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect complete public child-care directories; publish only after all sources validate."""
+"""Collect complete directories, retaining dated captures on transport failures."""
 from datetime import datetime, timezone
 from pathlib import Path
 import json, re, urllib.request, urllib.parse, urllib.error, time
@@ -230,63 +230,157 @@ def collect_nb(source):
     return records, detail
 
 
-def collect(config):
-    sources=[];records=[]
-    # Check the smaller territorial sources first; an access or PDF-edition
-    # failure should stop before the large provincial paginated collections.
-    for source in sorted(config['sources'], key=lambda s: {'yt': 0, 'nu': 1, 'nt': 2}.get(s['id'], 3)):
-        print('Checking', source['id'].upper(), 'child-care source', flush=True)
-        if source['id']=='bc':
-            catalogue = get(source['licence_metadata']).get('result', {})
-            if (catalogue.get('license_id') != '2'
-                    or catalogue.get('license_title') != 'Open Government Licence - British Columbia'):
-                raise ValueError('Unrecognized BC reuse licence')
-            endpoint=source['endpoint']; ids=get(endpoint,{'where':'1=1','returnIdsOnly':'true','f':'json'})['objectIds']
-            if not ids or len(ids)!=len(set(ids)):raise ValueError('BC ID inventory invalid')
-            rows=[]
-            for start in range(0,len(ids),300):
-                data=get(endpoint,{'objectIds':','.join(map(str,ids[start:start+300])),'outFields':'*','returnGeometry':'false','f':'json'})
-                if data.get('exceededTransferLimit'):raise ValueError('BC source truncated')
-                rows += [f['attributes'] for f in data['features']]
-            if {r['SEQUENCE_ID'] for r in rows}!=set(ids) or len(rows)!=len(ids):raise ValueError('Incomplete BC collection')
-            normalized=[bc(r) for r in rows]
-            detail={**source,'record_count':len(rows),'source_updated':None,'coverage_date':None}
-        elif source['id']=='ns':
-            endpoint = source['endpoint']
-            meta = socrata_metadata(source['metadata'], 'OGL_NOVA_SCOTIA')
-            count = int(get(endpoint, {'$select':'count(*)'})[0]['count'])
-            rows=[]
-            for start in range(0,count,1000):rows+=get(endpoint,{'$limit':1000,'$offset':start,'$order':'facility_identifier'})
-            if len(rows)!=count:raise ValueError('Incomplete NS collection')
-            normalized=[ns(r) for r in rows]
-            detail={**source,'record_count':len(rows),'source_updated':datetime.fromtimestamp(meta['rowsUpdatedAt'],timezone.utc).isoformat(),'coverage_date':meta['metadata']['custom_fields']['Detailed Metadata'].get('Usage Considerations','Not supplied')}
-        elif source['id'] == 'nb':
-            normalized, detail = collect_nb(source)
-        elif source['id'] in ('on', 'ab'):
-            from west_central import collect_source
-            normalized, detail = collect_source(source)
-        elif source['id'] == 'mb':
-            from manitoba import collect_source
-            normalized, detail = collect_source(source)
-        elif source['id'] == 'qc':
-            from quebec import collect_source
-            normalized, detail = collect_source(source)
-        elif source['id'] == 'nl':
-            from newfoundland import collect_source
-            normalized, detail = collect_source(source)
-        elif source['id'] in ('yt', 'nt', 'nu'):
-            from territories import collect_source
-            normalized, detail = collect_source(source)
-        else:raise ValueError('No reviewed adapter for '+source['id'])
-        if len(normalized)<source['minimum_records'] or any(not r['id'] or not r['name'] for r in normalized):raise ValueError('Invalid source records')
-        records+=normalized;sources.append(detail)
-    if len({r['id'] for r in records})!=len(records):raise ValueError('Duplicate facility identifiers')
-    return {'schema':1,'checked_at':datetime.now(timezone.utc).isoformat(),'record_count':len(records),'sources':sources,'facilities':sorted(records,key=lambda r:(r['province'],r['name'].lower(),r['id']))}
+def collect_one(source):
+    if source['id']=='bc':
+        catalogue = get(source['licence_metadata']).get('result', {})
+        if (catalogue.get('license_id') != '2'
+                or catalogue.get('license_title') != 'Open Government Licence - British Columbia'):
+            raise ValueError('Unrecognized BC reuse licence')
+        endpoint=source['endpoint']; ids=get(endpoint,{'where':'1=1','returnIdsOnly':'true','f':'json'})['objectIds']
+        if not ids or len(ids)!=len(set(ids)):raise ValueError('BC ID inventory invalid')
+        rows=[]
+        for start in range(0,len(ids),300):
+            data=get(endpoint,{'objectIds':','.join(map(str,ids[start:start+300])),'outFields':'*','returnGeometry':'false','f':'json'})
+            if data.get('exceededTransferLimit'):raise ValueError('BC source truncated')
+            rows += [f['attributes'] for f in data['features']]
+        if {r['SEQUENCE_ID'] for r in rows}!=set(ids) or len(rows)!=len(ids):raise ValueError('Incomplete BC collection')
+        normalized=[bc(r) for r in rows]
+        detail={**source,'record_count':len(rows),'source_updated':None,'coverage_date':None}
+    elif source['id']=='ns':
+        endpoint = source['endpoint']
+        meta = socrata_metadata(source['metadata'], 'OGL_NOVA_SCOTIA')
+        count = int(get(endpoint, {'$select':'count(*)'})[0]['count'])
+        rows=[]
+        for start in range(0,count,1000):rows+=get(endpoint,{'$limit':1000,'$offset':start,'$order':'facility_identifier'})
+        if len(rows)!=count:raise ValueError('Incomplete NS collection')
+        normalized=[ns(r) for r in rows]
+        detail={**source,'record_count':len(rows),'source_updated':datetime.fromtimestamp(meta['rowsUpdatedAt'],timezone.utc).isoformat(),'coverage_date':meta['metadata']['custom_fields']['Detailed Metadata'].get('Usage Considerations','Not supplied')}
+    elif source['id'] == 'nb':
+        normalized, detail = collect_nb(source)
+    elif source['id'] in ('on', 'ab'):
+        from west_central import collect_source
+        normalized, detail = collect_source(source)
+    elif source['id'] == 'mb':
+        from manitoba import collect_source
+        normalized, detail = collect_source(source)
+    elif source['id'] == 'qc':
+        from quebec import collect_source
+        normalized, detail = collect_source(source)
+    elif source['id'] == 'nl':
+        from newfoundland import collect_source
+        normalized, detail = collect_source(source)
+    elif source['id'] in ('yt', 'nt', 'nu'):
+        from territories import collect_source
+        normalized, detail = collect_source(source)
+    else:raise ValueError('No reviewed adapter for '+source['id'])
+    return normalized, detail
 
-if __name__=='__main__':
-    data=collect(json.loads((ROOT/'web/config.json').read_text()))
-    target=ROOT/'web/data/latest.json';target.parent.mkdir(exist_ok=True)
-    # A failure above leaves the previous publication and its real date untouched.
-    temporary=target.with_suffix('.tmp');temporary.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n');temporary.replace(target)
-    (ROOT/'web/data/status.json').write_text(json.dumps({k:data[k] for k in ['schema','checked_at','record_count']},indent=2)+'\n')
-    print('Collected',data['record_count'],'facilities from',len(data['sources']),'complete sources')
+
+def checked_time(value):
+    stamp = datetime.fromisoformat(value.replace('Z', '+00:00'))
+    if stamp.tzinfo is None or stamp > datetime.now(timezone.utc):
+        raise ValueError('Invalid source check date')
+    return stamp
+
+
+def validate_records(rows, source):
+    if len({r['id'] for r in rows}) != len(rows):
+        raise ValueError('Duplicate facility identifiers')
+    if (len(rows) < source['minimum_records']
+            or any(not r.get('id') or not r.get('name') or r.get('source') != source['id'] for r in rows)):
+        raise ValueError('Invalid or duplicate source records')
+
+
+def retained_source(source, previous, error, attempted):
+    old = next((s for s in (previous or {}).get('sources', []) if s['id'] == source['id']), None)
+    if old is None or any(old.get(k) != source.get(k) for k in ('endpoint', 'licence_url')):
+        raise error
+    rows = [r for r in previous['facilities'] if r.get('source') == source['id']]
+    validate_records(rows, source)
+    if len(rows) != old['record_count']:
+        raise ValueError('Retained source count mismatch')
+    checked = old.get('checked_at', previous.get('checked_at'))
+    checked_time(checked)
+    detail = {**old, 'checked_at': checked, 'check_status': 'retained',
+              'last_attempt_at': attempted, 'check_error': str(error)}
+    print(f"::warning::{source['id'].upper()} source unavailable; retaining complete capture checked {checked}: {error}", flush=True)
+    return rows, detail
+
+
+def capture(records, sources, attempted):
+    if len({r['id'] for r in records}) != len(records):
+        raise ValueError('Duplicate facility identifiers')
+    # The watchdog must never interpret a partial retry as a full fresh check.
+    oldest = min((s['checked_at'] for s in sources), key=checked_time)
+    return {'schema': 1, 'checked_at': oldest, 'last_attempt_at': attempted,
+            'record_count': len(records), 'sources': sources,
+            'retained_sources': [s['id'] for s in sources if s.get('check_status') == 'retained'],
+            'facilities': sorted(records, key=lambda r: (r['province'], r['name'].lower(), r['id']))}
+
+
+def collect(config, previous=None, only=None):
+    from territories import SourceUnavailable
+    sources, records = [], []
+    attempted = datetime.now(timezone.utc).isoformat()
+    ids = {s['id'] for s in config['sources']}
+    if only and only not in ids: raise ValueError('Unknown source: ' + only)
+    for source in sorted(config['sources'], key=lambda s: {'yt': 0, 'nu': 1, 'nt': 2}.get(s['id'], 3)):
+        if only and source['id'] != only:
+            old = next((s for s in (previous or {}).get('sources', []) if s['id'] == source['id']), None)
+            if old is None: raise ValueError('A single-source recovery requires a complete prior capture')
+            normalized = [r for r in previous['facilities'] if r.get('source') == source['id']]
+            detail = {**old, 'checked_at': old.get('checked_at') or previous.get('checked_at')}
+        else:
+            print('Checking', source['id'].upper(), 'child-care source', flush=True)
+            try:
+                normalized, detail = collect_one(source)
+                detail.update(checked_at=datetime.now(timezone.utc).isoformat(), check_status='verified', last_attempt_at=attempted)
+            except (SourceUnavailable, urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as error:
+                # Schema, licence, changed-PDF and completeness errors are never caught.
+                normalized, detail = retained_source(source, previous, error, attempted)
+        validate_records(normalized, source)
+        records.extend(normalized); sources.append(detail)
+    return capture(records, sources, attempted)
+
+
+def seed_new_territories(previous, config):
+    """Use reviewed dated captures only when introducing a previously absent source."""
+    seed = json.loads((ROOT / 'data/initial-territorial-capture.json').read_text())
+    prior = dict(previous or {})
+    prior['sources'] = list(prior.get('sources', []))
+    prior['facilities'] = list(prior.get('facilities', []))
+    present = {s['id'] for s in prior['sources']}
+    configured = {s['id']: s for s in config['sources']}
+    for source in seed['sources']:
+        if source['id'] in present or source['id'] not in configured: continue
+        rows = [r for r in seed['facilities'] if r['source'] == source['id']]
+        validate_records(rows, configured[source['id']])
+        checked_time(source['checked_at'])
+        if len(rows) != source['record_count']: raise ValueError('Initial territorial count mismatch')
+        prior['sources'].append(source); prior['facilities'].extend(rows)
+    return prior
+
+
+def write_capture(data):
+    target = ROOT / 'web/data/latest.json'; target.parent.mkdir(exist_ok=True)
+    temporary = target.with_suffix('.tmp')
+    temporary.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n')
+    temporary.replace(target)
+    status = {k: data[k] for k in ('schema', 'checked_at', 'last_attempt_at', 'record_count', 'retained_sources')}
+    status['sources'] = [{k: s[k] for k in ('id', 'checked_at', 'check_status', 'last_attempt_at') if k in s} for s in data['sources']]
+    (ROOT / 'web/data/status.json').write_text(json.dumps(status, indent=2) + '\n')
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--source', help='Recheck one configured source; preserve all other check dates')
+    args = parser.parse_args()
+    target = ROOT / 'web/data/latest.json'
+    previous = json.loads(target.read_text()) if target.exists() else None
+    config = json.loads((ROOT / 'web/config.json').read_text())
+    previous = seed_new_territories(previous, config)
+    data = collect(config, previous, args.source)
+    write_capture(data)
+    print('Published', data['record_count'], 'facilities from', len(data['sources']), 'complete captures;',
+          len(data['retained_sources']), 'source checks failed and retained their previous dates')

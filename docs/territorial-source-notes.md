@@ -99,6 +99,20 @@ the publisher's permission, not a replacement licence applied by this repository
 The existing daily collector, manual dispatch, schedule guard, 36-hour freshness
 probe, Cloudflare tool ID and private-shortlist storage namespace are unchanged.
 No new API keys, hosting services, browser requests to territorial providers or
-runtime dependencies are introduced. Missing-source or validation failures preserve
-the previous complete publication and its real check date. The same validated
+runtime dependencies are introduced. Transport failures retain the affected source’s complete previous capture and real
+check date, log a warning, and publish `check_status: retained` plus the failed
+attempt separately. Search and community guides show the retained-data warning.
+Schema, permission, changed-PDF and completeness failures still stop publication.
+The top-level freshness date is the oldest successful source check, keeping the
+existing watchdog sensitive to a source that cannot update. Yukon returned HTTP
+403 to GitHub Actions during rollout but could be collected directly from the
+review machine; its initial complete capture retains that successful check date.
+`python3 scripts/refresh.py --source yt` supports a reviewed recovery without
+advancing any other directory’s date. The same validated
 capture supplies both search results and generated community pages/sitemap.
+
+The complete initial territorial captures are retained in
+`data/initial-territorial-capture.json` with their actual successful check times.
+They seed only sources absent from an older capture during the first deployment.
+Once a territorial source exists in `web/data/latest.json`, its latest validated
+capture takes precedence and the initial file cannot roll it back.

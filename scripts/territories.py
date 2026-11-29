@@ -25,6 +25,10 @@ PERMISSIONS = {
 }
 
 
+class SourceUnavailable(RuntimeError):
+    """A transport failure, distinct from a changed or invalid directory."""
+
+
 def download(url):
     for attempt in range(3):
         try:
@@ -40,10 +44,10 @@ def download(url):
             return content
         except HTTPError as exc:
             if exc.code not in (429, 500, 502, 503, 504) or attempt == 2:
-                raise ValueError(f'Territorial source download failed: {url} ({exc})') from exc
+                raise SourceUnavailable(f'Territorial source download failed: {url} ({exc})') from exc
         except (URLError, TimeoutError) as exc:
             if attempt == 2:
-                raise ValueError(f'Territorial source download failed: {url} ({exc})') from exc
+                raise SourceUnavailable(f'Territorial source download failed: {url} ({exc})') from exc
         time.sleep(2 ** (attempt + 1))
 
 

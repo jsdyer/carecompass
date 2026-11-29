@@ -310,6 +310,8 @@ def place_page(province, city, rows, source, checked, others, words, official):
         timing += f"Source data updated {escape(date[:10])}. "
     body += (f'<section class="sources"><h2>Source and dates</h2><p>{anchor(source["url"], source["name"])}. '
              + timing + f'Directory checked {escape(checked[:10])}. Call to confirm current availability.</p>')
+    if source.get("check_status") == "retained":
+        body += "<p>The latest source check could not complete. These listings retain their last verified date; check the official directory for changes.</p>"
     if source.get("coverage") and province in {"AB", "ON", "QC"}:
         body += "<p>" + escape(source["coverage"]) + "</p>"
     if source.get("sites_url"):
@@ -360,7 +362,7 @@ def build_guides(stage, tool, live):
                     raise ValueError("Duplicate community slug: " + slug)
                 paths.append(path)
                 others = [place for place in places if place[0] != slug]
-                title, desc, body = place_page(province, city, records, sources[province], data["checked_at"], others, words, official.get(province))
+                title, desc, body = place_page(province, city, records, sources[province], source.get("checked_at", data["checked_at"]), others, words, official.get(province))
                 render(stage, base, path, title, desc, body, live)
                 province_options.append(f'<option data-province="{province}" value="{escape(slug)}">{escape(city)}</option>')
         if province_sections:
