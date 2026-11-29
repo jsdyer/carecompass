@@ -227,6 +227,7 @@ def main():
      offline.goto(base+'records/pe-charlottetown/')
      assert offline.locator('#providers .provider-list li').count()==sum(r['province']=='PE' and r['city']=='CHARLOTTETOWN' for r in current['facilities'])
      assert 'browser-reviewed capture' in offline.locator('body').inner_text()
+     if offline.locator('#providers summary').count(): offline.locator('#providers summary').first.click()
      assert offline.get_by_role('link',name='Official listing',exact=True).count()>0
      assert offline.evaluate('document.documentElement.scrollWidth<=innerWidth')
     offline.close()
