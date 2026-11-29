@@ -232,7 +232,9 @@ def collect_nb(source):
 
 def collect(config):
     sources=[];records=[]
-    for source in config['sources']:
+    # Check the smaller territorial sources first; an access or PDF-edition
+    # failure should stop before the large provincial paginated collections.
+    for source in sorted(config['sources'], key=lambda s: {'yt': 0, 'nu': 1, 'nt': 2}.get(s['id'], 3)):
         print('Checking', source['id'].upper(), 'child-care source', flush=True)
         if source['id']=='bc':
             catalogue = get(source['licence_metadata']).get('result', {})

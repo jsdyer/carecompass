@@ -28,7 +28,11 @@ PERMISSIONS = {
 def download(url):
     for attempt in range(3):
         try:
-            req = Request(url, headers={'User-Agent': 'CoolCode CareCompass/1.0 (+https://coolcode.ca/carecompass/)'})
+            req = Request(url, headers={
+                'User-Agent': 'Mozilla/5.0 (compatible; CoolCode CareCompass/1.0; +https://coolcode.ca/carecompass/)',
+                'Accept': 'text/html,application/pdf;q=0.9,*/*;q=0.8',
+                'Accept-Language': 'en-CA,en;q=0.9',
+            })
             with urlopen(req, timeout=60) as response:
                 content = response.read(5_000_001)
             if len(content) > 5_000_000:
