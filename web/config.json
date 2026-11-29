@@ -152,6 +152,33 @@
       "licence": "Non-commercial government copyright permission",
       "licence_url": "https://www.gov.nu.ca/en/copyright",
       "attribution": "Copyright © Government of Nunavut. Independent reproduction; not an official version."
+    },
+    {
+      "id": "sk",
+      "province_name": "Saskatchewan",
+      "name": "Saskatchewan regulated child-care centre directory",
+      "endpoint": "https://www.saskatchewan.ca/residents/family-and-social-support/child-care/find-a-child-care-provider-in-my-community",
+      "url": "https://www.saskatchewan.ca/residents/family-and-social-support/child-care/find-a-child-care-provider-in-my-community",
+      "minimum_records": 300,
+      "coverage": "Centre listings from the provincial finder. Family and group homes and entries without a confirmed centre category remain in the official finder. Infant labels are positive indications only; an absent label does not mean a provider refuses that age. Capacity, fees and vacancies are not supplied.",
+      "frequency": "Daily source check",
+      "licence": "Government of Saskatchewan non-commercial reproduction terms",
+      "licence_url": "https://www.saskatchewan.ca/copyright"
+    },
+    {
+      "id": "pe",
+      "province_name": "Prince Edward Island",
+      "name": "PEI Early Learning and Child Care Registry — centre index",
+      "endpoint": "https://peichildcareregistry.com/search.php",
+      "url": "https://peichildcareregistry.com/search.php",
+      "minimum_records": 90,
+      "coverage": "A dated browser review of public centre listings in the PEI registry. Family home centres remain in the official registry. Published ages and hours describe provider profiles, not openings. Postal codes, coordinates, fees, capacity and waitlist positions are not supplied. This capture is reviewed manually, not refreshed daily.",
+      "frequency": "Browser-reviewed capture; manual refresh",
+      "refresh_method": "browser_review",
+      "licence": "Registry source and privacy policy; no open-data licence stated",
+      "licence_url": "https://peichildcareregistry.com/privacy.php",
+      "open_licence": false,
+      "attribution": "Public centre facts from the PEI Early Learning and Child Care Registry, operated by the Early Childhood Development Association of PEI. Independent index; no affiliation or endorsement. Provider narratives, photographs, staff names and home-provider details are excluded."
     }
   ],
   "community_guides": {
@@ -464,6 +491,64 @@
       ],
       "Iqaluit": [
         "Iqaluit"
+      ]
+    },
+    "PE": {
+      "Prince Edward Island communities": [
+        "Charlottetown",
+        "Summerside",
+        "Stratford",
+        "Cornwall",
+        "Montague",
+        "Kensington",
+        "Hunter River",
+        "Kinkora",
+        "Slemon Park",
+        "Tignish",
+        "Wellington",
+        "Rollo Bay",
+        "Rustico",
+        "Souris",
+        "North Rustico",
+        "Morell",
+        "Murray River",
+        "Tyne Valley",
+        "Central Bedeque",
+        "Grand Tracadie"
+      ]
+    },
+    "SK": {
+      "Saskatchewan communities": [
+        "Saskatoon",
+        "Regina",
+        "Prince Albert",
+        "Moose Jaw",
+        "Swift Current",
+        "North Battleford",
+        "Yorkton",
+        "Warman",
+        "Weyburn",
+        "Martensville",
+        "Nipawin",
+        "Humboldt",
+        "Melfort",
+        "Kindersley",
+        "Tisdale",
+        "Meadow Lake",
+        "Estevan",
+        "Vanscoy",
+        "Emerald Park",
+        "Gravelbourg",
+        "Canora",
+        "Hudson Bay",
+        "La Ronge",
+        "Esterhazy",
+        "Kipling",
+        "Pinehouse",
+        "Moosomin",
+        "La Loche",
+        "Lloydminster",
+        "Fort Qu’Appelle"
       ]
     }
   },

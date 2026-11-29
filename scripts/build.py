@@ -131,7 +131,7 @@ def build(root=ROOT):
             dataset = {"@type": "Dataset", "@id": source["url"], "url": source["url"],
                        "name": source["name"], "spatialCoverage": names[code] + ", Canada",
                        "description": source.get("coverage", source["name"])}
-            if source.get("licence_url"):
+            if source.get("licence_url") and source.get("open_licence") is not False:
                 dataset["license"] = source["licence_url"]
             if source.get("source_updated"):
                 dataset["dateModified"] = source["source_updated"][:10]

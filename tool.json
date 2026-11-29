@@ -1,7 +1,7 @@
 {
   "id": "carecompass",
   "title": "Care Compass",
-  "description": "Find child care by community or provider name across eight provinces and all three territories. Browse provider contacts and dated local guides, then save a private shortlist.",
+  "description": "Find child care by community or provider name across all ten provinces and three territories. Browse dated provider contacts and local guides, then save a private shortlist.",
   "category": "places",
   "tags": [
     "child care",
@@ -16,7 +16,9 @@
     "Québec",
     "Yukon",
     "Northwest Territories",
-    "Nunavut"
+    "Nunavut",
+    "Prince Edward Island",
+    "Saskatchewan"
   ],
   "icon": "hand-heart",
   "url": "/carecompass/",
@@ -25,8 +27,8 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Official child-care directories cover eight provinces and all three territories. Ages, capacity and contacts vary by source. Nunavut uses reviewed regional PDF editions; BC includes dated vacancy indicators. Official finders cover other jurisdictions.",
-    "cadence": "Daily"
+    "detail": "Official directories and a dated PEI registry centre index cover all provinces and territories. Provider coverage varies. PEI is manually reviewed; other sources are checked daily. Openings require confirmation.",
+    "cadence": "Daily checks; PEI manual review"
   },
   "result_directory": {
     "path": "records/",

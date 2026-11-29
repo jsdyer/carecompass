@@ -104,7 +104,7 @@ def main():
      page.locator('#official-directory-list summary').click()
      assert page.locator('#official-directories a').count()==13
      page.locator('#filter-panel summary').click();page.locator('#language').select_option('french')
-     count=sum(r['province'] in ('NB','ON','MB') and ({v.strip().lower() for v in r['languages'].split(',')} & {'french','bilingual'}) != set() for r in current['facilities'])
+     count=sum(r['province'] in ('NB','ON','MB','PE','SK') and bool({v.strip().lower() for v in r['languages'].split(',')} & {'french','bilingual'}) for r in current['facilities'])
      assert page.locator('#status').inner_text().startswith(f'{count:,} matching')
      page.goto(base+'?province=QC&community=Montr%C3%A9al');page.locator('.card').first.wait_for()
      assert page.locator('#community').input_value()=='qc-montreal' and page.locator('#results .vacancy').count()==0
@@ -175,6 +175,29 @@ def main():
       assert page.locator('.card a[href^="tel:+1867"]').count() > 0
      assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
      page.screenshot(path=str(screenshots/(code.lower()+'-community.png')),full_page=True)
+    for code, city in [('SK','Saskatoon'), ('PE','Charlottetown')]:
+     rows = [r for r in current['facilities'] if r['province'] == code]
+     if not rows: continue
+     page.goto(base+'?province='+code);page.locator('.card').first.wait_for()
+     assert page.locator('#status').inner_text().startswith(f'{len(rows):,} matching')
+     assert page.locator('#show-map').is_hidden()
+     assert page.get_by_role('link',name='Official provider listing',exact=True).count() > 0
+     assert 'Family' in page.locator('#scope-note').inner_text()
+     if code == 'PE':
+      source = next(s for s in current['sources'] if s['id']=='pe')
+      assert source['checked_at'][:10] in page.locator('#scope-note').inner_text()
+      assert 'reviewed manually' in page.locator('#scope-note').inner_text()
+      assert page.locator('#hours').is_disabled()
+     page.goto(base+'records/'+code.lower()+'-'+city.lower()+'/')
+     page.get_by_role('link',name='Build a '+city+' contact shortlist').click()
+     page.locator('.card').first.wait_for()
+     assert page.locator('#province').input_value() == code
+     count = sum(local_key(r['city']) == local_key(city) for r in rows)
+     assert page.locator('#status').inner_text().startswith(f'{count:,} matching')
+     page.get_by_role('button',name='Add to shortlist',exact=True).first.click()
+     page.reload();page.locator('.card').first.wait_for();page.locator('#saved-only').check()
+     assert page.locator('.card').count() == 1
+     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     offline=browser.new_page(java_script_enabled=False,viewport={'width':320,'height':640})
     offline.goto(base)
     assert offline.locator('#query').is_hidden() and offline.locator('#status').is_hidden()
@@ -199,6 +222,12 @@ def main():
      assert 'Mailing address' in offline.locator('#providers').inner_text()
      assert '04-02-2026 (as printed)' in offline.locator('#providers').inner_text()
      assert 'Copyright © Government of Nunavut' in offline.locator('body').inner_text()
+     assert offline.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    if any(r['province']=='PE' for r in current['facilities']):
+     offline.goto(base+'records/pe-charlottetown/')
+     assert offline.locator('#providers .provider-list li').count()==sum(r['province']=='PE' and r['city']=='CHARLOTTETOWN' for r in current['facilities'])
+     assert 'browser-reviewed capture' in offline.locator('body').inner_text()
+     assert offline.get_by_role('link',name='Official listing',exact=True).count()>0
      assert offline.evaluate('document.documentElement.scrollWidth<=innerWidth')
     offline.close()
     assert not errors,errors;browser.close()

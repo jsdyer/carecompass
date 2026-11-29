@@ -138,12 +138,14 @@ def providers(rows, age_labels, words, city, *, always_flat=False):
         tags = [label for k, label in age_labels.items() if r["ages"].get(k)]
         if r.get("type"):
             tags.insert(0, r["type"])
-        if r.get("province") in {"NL", "YT"} and r.get("age_range"):
+        if r.get("province") in {"NL", "YT", "PE", "SK"} and r.get("age_range"):
             tags.append(r["age_range"])
         if r.get("province") == "NS":
             tags.extend(label for k, label in PROGRAM_LABELS.items() if r["programs"].get(k))
-        if r.get("languages") and r["province"] in ("NB", "ON", "MB"):
+        if r.get("languages") and r["province"] in ("NB", "ON", "MB", "PE", "SK"):
             tags.append(r["languages"])
+        if r.get("contact_note"):
+            tags.append(r["contact_note"])
         if r.get("address_kind"):
             tags.append(r["address_kind"] + "; confirm the care location")
         if r.get("source_edition"):
@@ -261,7 +263,7 @@ def place_page(province, city, rows, source, checked, others, words, official):
         body += ("<section><h2>Published care programs</h2><p>Choose a program to see matching providers. "
                  "For school-age care, ask which schools the provider serves and whether it offers pickup.</p>"
                  + facts(rows, "programs", PROGRAM_LABELS, query) + "</section>")
-    if province in {"NB", "ON", "MB"}:
+    if province in {"NB", "ON", "MB", "PE", "SK"}:
         languages = Counter()
         for r in rows:
             tokens = {v.strip().lower() for v in (r.get("languages") or "").split(",")}
@@ -303,6 +305,10 @@ def place_page(province, city, rows, source, checked, others, words, official):
         body += ("<p>" + anchor("https://coolcode.ca/topics/moving-and-settling-in-canada/", "Plan a move within Canada")
                  + " · " + anchor("https://coolcode.ca/movebench/", "Compare your moving budget")
                  + " · " + anchor("https://coolcode.ca/field-notes/finding-child-care-in-canadas-territories/", "Read the territorial child-care field note") + "</p>")
+    if province in {"PE", "SK"}:
+        body += ("<p>" + anchor("https://coolcode.ca/topics/moving-and-settling-in-canada/", "Plan a move within Canada")
+                 + " · " + anchor("https://coolcode.ca/movebench/", "Compare your moving budget")
+                 + " · " + anchor("https://coolcode.ca/field-notes/finding-child-care-in-pei-and-saskatchewan/", "Read the PEI and Saskatchewan child-care field note") + "</p>")
     edition = source.get("coverage_date")
     date = source.get("source_updated")
     timing = (f"Source coverage: {escape(edition)}. " if edition else "The source does not supply a whole-directory edition date. ")
@@ -312,6 +318,8 @@ def place_page(province, city, rows, source, checked, others, words, official):
              + timing + f'Directory checked {escape(checked[:10])}. Call to confirm current availability.</p>')
     if source.get("check_status") == "retained":
         body += "<p>The latest source check could not complete. These listings retain their last verified date; check the official directory for changes.</p>"
+    if source.get("refresh_method") == "browser_review":
+        body += "<p>This is a browser-reviewed capture, not a daily registry feed. Later builds preserve its review date. Open the official centre profile for changes and waiting-list registration.</p>"
     if source.get("coverage") and province in {"AB", "ON", "QC"}:
         body += "<p>" + escape(source["coverage"]) + "</p>"
     if source.get("sites_url"):

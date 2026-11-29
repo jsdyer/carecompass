@@ -272,6 +272,12 @@ def collect_one(source):
     elif source['id'] in ('yt', 'nt', 'nu'):
         from territories import collect_source
         normalized, detail = collect_source(source)
+    elif source['id'] == 'sk':
+        from saskatchewan import collect_source
+        normalized, detail = collect_source(source)
+    elif source['id'] == 'pe':
+        from pei import collect_source
+        normalized, detail = collect_source(source)
     else:raise ValueError('No reviewed adapter for '+source['id'])
     return normalized, detail
 
@@ -334,7 +340,12 @@ def collect(config, previous=None, only=None):
             print('Checking', source['id'].upper(), 'child-care source', flush=True)
             try:
                 normalized, detail = collect_one(source)
-                detail.update(checked_at=datetime.now(timezone.utc).isoformat(), check_status='verified', last_attempt_at=attempted)
+                if source.get('refresh_method') == 'browser_review':
+                    # Loading a reviewed local file is not another check of the website.
+                    checked_time(detail['checked_at'])
+                    if detail.get('check_status') != 'reviewed': raise ValueError('Missing browser review status')
+                else:
+                    detail.update(checked_at=datetime.now(timezone.utc).isoformat(), check_status='verified', last_attempt_at=attempted)
             except (SourceUnavailable, urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as error:
                 # Schema, licence, changed-PDF and completeness errors are never caught.
                 normalized, detail = retained_source(source, previous, error, attempted)
@@ -367,6 +378,9 @@ def write_capture(data):
     temporary.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n')
     temporary.replace(target)
     status = {k: data[k] for k in ('schema', 'checked_at', 'last_attempt_at', 'record_count', 'retained_sources')}
+    automated = [s for s in data['sources'] if s.get('refresh_method') != 'browser_review']
+    status['automated_checked_at'] = min((s['checked_at'] for s in automated), key=checked_time, default=None)
+    status['reviewed_sources'] = {s['id']: s['checked_at'] for s in data['sources'] if s.get('refresh_method') == 'browser_review'}
     status['sources'] = [{k: s[k] for k in ('id', 'checked_at', 'check_status', 'last_attempt_at') if k in s} for s in data['sources']]
     (ROOT / 'web/data/status.json').write_text(json.dumps(status, indent=2) + '\n')
 

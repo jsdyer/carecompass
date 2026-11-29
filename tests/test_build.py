@@ -69,6 +69,17 @@ class BuildTests(unittest.TestCase):
                 self.assertEqual(f'https://coolcode.ca/report/?tool={slug}' in page, enabled)
                 self.assertNotIn("{{", page)
 
+    def test_source_privacy_page_is_not_misrepresented_as_dataset_licence(self):
+        build(self.root)
+        page = (self.root / 'dist/index.html').read_text()
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page)[1])['@graph']
+        pei = next(item for item in graph if item.get('spatialCoverage') == 'Prince Edward Island, Canada')
+        self.assertNotIn('license', pei)
+        self.assertNotIn('dateModified', pei)
+        guide = (self.root / 'dist/records/pe-charlottetown/index.html').read_text()
+        self.assertIn('browser-reviewed capture', guide)
+        self.assertIn('finding-child-care-in-pei-and-saskatchewan', guide)
+
     def test_url_matches_tool_id(self):
         self.edit(url="/different/")
         with self.assertRaises(ValueError): metadata(self.root)

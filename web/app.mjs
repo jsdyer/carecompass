@@ -105,6 +105,7 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
     ? [['infant','Infant'],['toddler','Toddler']] : [['under36','Under 3']];
   for(const [k,label] of [...youngAges,['preschool','Preschool'],['school','School age']])if(row.ages[k]===true)badges.append(el('span',label));if(!badges.children.length)badges.append(el('span',row.age_range?'See age range below':Object.values(row.ages).some(value=>value != null)?'No age group confirmed':'Ages not supplied'));node.append(badges);
   if(row.age_range || (row.hours && row.hours !== 'Not supplied')) node.append(el('p',row.age_range || row.hours));
+  if (row.contact_note) node.append(el('p',row.contact_note,'small'));
   if (row.address_kind) node.append(el('p',row.address_kind+'; confirm the care location with the provider.','small'));
   if (row.source_edition) node.append(el('p',row.source_region+' directory edition: '+row.source_edition,'small'));
   const opening = vacancyLabel(row);
@@ -186,10 +187,14 @@ function render() {
     NL:'Newfoundland and Labrador covers named child-care centres. Search by community, street or centre name. Use the provincial finder for family-home care and current licensing details.',
     YT:'Yukon lists centres and family day homes. Whitehorse includes its neighbourhoods. Age filters match groups explicitly named in each listing; read the exact age wording. Licensed capacity is not current availability.',
     NT:'Northwest Territories listings are marked Open in the official directory. This is a licensing status, not a vacancy. Some home providers publish only their name and community; use the official profile for current details.',
-    NU:'Nunavut contacts come from dated regional PDFs. Ages and vacancies are not supplied. Postal boxes are mailing contacts; confirm the care location. Local seven-digit phone numbers use area code 867.'
+    NU:'Nunavut contacts come from dated regional PDFs. Ages and vacancies are not supplied. Postal boxes are mailing contacts; confirm the care location. Local seven-digit phone numbers use area code 867.',
+    SK:'Saskatchewan covers centre listings. Family and group homes and unclassified entries remain in the official provincial finder. A missing infant label means unknown. Ask centres about current openings.',
+    PE:'PEI covers a dated review of public centre profiles, including school-age programs. Family homes remain in the official registry. Under 3 matches an explicit under-two or two-year age group. This capture is reviewed manually; check the official profile for changes.'
   };
   const retained = data.sources.filter(s => s.check_status === 'retained' && (!province || s.id.toUpperCase() === province));
-  const warning = retained.map(s => (s.province_name || s.name) + ': the latest source check could not complete. Showing the directory verified '+s.checked_at.slice(0,10)+'. Confirm details on the official site.').join(' ');
+  const reviewed = data.sources.filter(s => s.refresh_method === 'browser_review' && (!province || s.id.toUpperCase() === province));
+  const warning = [...retained.map(s => (s.province_name || s.name) + ': the latest source check could not complete. Showing the directory verified '+s.checked_at.slice(0,10)+'. Confirm details on the official site.'),
+    ...reviewed.map(s => (s.province_name || s.name) + ': browser-reviewed '+s.checked_at.slice(0,10)+'. Later site builds do not update this review date.')].join(' ');
   scope.hidden = !messages[province] && !warning;
   scope.textContent = [messages[province], warning].filter(Boolean).join(' ');
   $('results').replaceChildren(...filtered.slice(0,limit).map(card));
@@ -272,6 +277,7 @@ function renderSources() {
     }
     section.append(el('p','Directory verified: '+(source.checked_at || data.checked_at)+'.','small'));
     if (source.check_status === 'retained') section.append(el('p','The latest check could not complete; this is the last verified directory. Check the official source for changes.','notice'));
+    if (source.refresh_method === 'browser_review') section.append(el('p','Browser-reviewed capture. Automatic builds preserve this review date; check the official registry for subsequent changes.','notice'));
     if (source.attribution) section.append(el('p',source.attribution,'small'));
     for (const doc of source.documents || []) {
       const edition = el('p');

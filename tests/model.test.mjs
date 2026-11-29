@@ -77,3 +77,11 @@ test('territorial names accept unaccented searches and old captures retain unkno
   assert.equal(matches(row, {q:'Deline', age:'infant'}), false);
   assert.equal(matches(row, {q:'Deline', vacancy:'reported'}), false);
 });
+
+test('PEI and Saskatchewan francophone categories do not imply English service', () => {
+  for (const province of ['PE','SK']) {
+    assert.ok(matches({...row,province,languages:'French'}, {language:'french'}));
+    assert.ok(!matches({...row,province,languages:'French'}, {language:'bilingual'}));
+    assert.ok(!matches({...row,province,languages:''}, {language:'english'}));
+  }
+});
