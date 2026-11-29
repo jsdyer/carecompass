@@ -120,3 +120,19 @@ class CommunityTests(unittest.TestCase):
         self.assertIn("community=Montr%C3%A9al&amp;age=infant", page)
         self.assertIn("family home", page)
         self.assertNotIn("total number of open", page)
+
+    def test_nl_guide_uses_exact_age_ranges_without_inventing_infant_groups(self):
+        from test_newfoundland import SOURCE, centre, listing, mapped
+        row = centre(mapped(), listing(), SOURCE)
+        source = {**SOURCE, 'name': 'NL directory', 'province_name': 'Newfoundland and Labrador',
+                  'url': SOURCE['endpoint'], 'licence': 'Government copyright permission',
+                  'licence_url': SOURCE['licence_metadata']}
+        _, _, page = place_page('NL', "St. John's", [row], source, '2026-11-28', [], {},
+                                {'url': SOURCE['endpoint']})
+        self.assertIn('Ages 2 years, 6 months to 12 years, 11 months', page)
+        self.assertIn('age=under36', page)
+        self.assertIn('minimum age is below 36 months', page)
+        self.assertIn('details?id=10', page)
+        self.assertNotIn('id="infant-care"', page)
+        self.assertNotIn('age=toddler', page)
+        self.assertNotIn('Private contact name', page)

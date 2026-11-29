@@ -134,6 +134,8 @@ def providers(rows, age_labels, words, city, *, always_flat=False):
         tags = [label for k, label in age_labels.items() if r["ages"].get(k)]
         if r.get("type"):
             tags.insert(0, r["type"])
+        if r.get("province") == "NL" and r.get("age_range"):
+            tags.append(r["age_range"])
         if r.get("province") == "NS":
             tags.extend(label for k, label in PROGRAM_LABELS.items() if r["programs"].get(k))
         if r.get("languages") and r["province"] in ("NB", "ON", "MB"):
@@ -219,6 +221,10 @@ def place_page(province, city, rows, source, checked, others, words, official):
     if province == "QC":
         explain = ("Infant care counts centre listings with licensed places for poupons (children under 18 months). "
                    "Contact the centre about your child’s age and current availability.")
+    if province == "NL":
+        explain = ("Under 3 counts centres whose published minimum age is below 36 months. "
+                   "It does not mean every age under 3 is accepted. Each provider listing below retains the exact age range. "
+                   "The source does not publish separate infant, toddler, preschool or school-age flags.")
     if province == "NS" and not split_ages:
         explain += " This edition does not distinguish infant and toddler listings."
     missing = sum(all(r["ages"].get(k) is None for k in age_labels) for r in rows)

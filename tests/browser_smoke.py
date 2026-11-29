@@ -128,6 +128,29 @@ def main():
      page.get_by_role('button',name='Add to shortlist',exact=True).first.click()
      page.reload();page.locator('.card').first.wait_for();page.locator('#saved-only').check()
      assert page.locator('.card').count() == 1
+    nl = [r for r in current['facilities'] if r['province'] == 'NL']
+    if nl:
+     page.goto(base+'?province=NL');page.locator('.card').first.wait_for()
+     assert page.locator('#status').inner_text().startswith(f'{len(nl):,} matching')
+     assert 'named child-care centres' in page.locator('#scope-note').inner_text()
+     assert page.locator('#hours').is_disabled() and page.locator('#program').is_disabled()
+     assert page.locator('#age option[value="infant"]').evaluate('option => option.disabled && option.hidden')
+     page.locator('#filter-panel summary').click();page.locator('#age').select_option('under36')
+     count = sum(r['age_months']['minimum'] < 36 for r in nl)
+     assert page.locator('#status').inner_text().startswith(f'{count:,} matching')
+     assert 'exact age range' in page.locator('#age-coverage').inner_text()
+     page.goto(base+'records/nl-st-john-s/')
+     page.get_by_role('link',name="Build a St. John's contact shortlist").click()
+     page.locator('.card').first.wait_for()
+     assert page.locator('#community').input_value() == 'nl-st-john-s'
+     assert page.locator('#province').input_value() == 'NL'
+     page.get_by_role('button',name='Add to shortlist',exact=True).first.click()
+     page.reload();page.locator('.card').first.wait_for();page.locator('#saved-only').check()
+     assert page.locator('.card').count() == 1
+     page.locator('.card details summary').first.click()
+     assert 'Operating Grant Program:' in page.locator('.card').inner_text()
+     assert page.get_by_role('link',name='Official provider listing',exact=True).count() == 1
+     page.screenshot(path=str(screenshots/'newfoundland-shortlist.png'),full_page=True)
     offline=browser.new_page(java_script_enabled=False,viewport={'width':320,'height':640})
     offline.goto(base)
     assert offline.locator('#query').is_hidden() and offline.locator('#status').is_hidden()
@@ -139,6 +162,13 @@ def main():
     assert offline.locator('#providers .provider-list li').count()==expected
     if correct: assert offline.locator('#infant-care .provider-list li').count()==correct
     assert offline.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    if nl:
+     offline.goto(base+'records/nl-happy-valley-goose-bay/')
+     assert offline.get_by_role('heading',name='Providers to call').count()==1
+     assert offline.locator('#providers .provider-list li').count()==sum(r['city']=='Happy Valley-Goose Bay' for r in nl)
+     assert offline.get_by_role('link',name='Official listing',exact=True).count()>0
+     assert 'Ages ' in offline.locator('#providers').inner_text()
+     assert offline.evaluate('document.documentElement.scrollWidth<=innerWidth')
     offline.close()
     assert not errors,errors;browser.close()
    print('Browser task, persistence, safe text, source failures and mobile layout passed')

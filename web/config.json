@@ -98,6 +98,21 @@
       "licence": "OpenMB Information and Data Use License",
       "licence_url": "https://www.gov.mb.ca/asset_library/en/legal/OpenMB-Information-Data-Use-Licence.pdf",
       "attribution": "Contains information from the Government of Manitoba, licensed under the OpenMB Information and Data Use License (Manitoba.ca/OpenMB)."
+    },
+    {
+      "id": "nl",
+      "province_name": "Newfoundland and Labrador",
+      "name": "Newfoundland and Labrador Early Learning and Child Care Directory",
+      "url": "https://www.gov.nl.ca/education/childcare/registry/",
+      "endpoint": "https://childcare.gov.nl.ca/public/ccr/search",
+      "listing_url": "https://childcare.gov.nl.ca/public/ccr/childcare?apply_table_filters=1&keyword=",
+      "licence_metadata": "https://www.gov.nl.ca/disclaimer/",
+      "minimum_records": 150,
+      "coverage": "Named child-care centres in the provincial list and map. Family-home community totals, family resource centres and satellite programs are not individual centre listings and are excluded. Published ages and Operating Grant participation are retained. Postal codes, capacities, hours and vacancies are not supplied in this extract; use each official profile and contact the centre.",
+      "frequency": "Daily check of the provincial list and map",
+      "licence": "Government of Newfoundland and Labrador copyright permission",
+      "licence_url": "https://www.gov.nl.ca/disclaimer/",
+      "attribution": "Source: Government of Newfoundland and Labrador, Early Learning and Child Care Directory. Provincial information is provided for information purposes; this is an independent directory."
     }
   ],
   "community_guides": {
@@ -293,6 +308,46 @@
         "The Pas",
         "Flin Flon"
       ]
+    },
+    "NL": {
+      "St. John’s and surrounding communities": [
+        "St. John's",
+        "Mount Pearl",
+        "Paradise",
+        "Conception Bay South",
+        "Portugal Cove-St. Philip's",
+        "Torbay",
+        "Pouch Cove",
+        "Bay Bulls",
+        "Witless Bay"
+      ],
+      "Avalon Peninsula and eastern Newfoundland": [
+        "Carbonear",
+        "Bay Roberts",
+        "Holyrood",
+        "Placentia",
+        "Clarenville",
+        "Marystown",
+        "Bonavista"
+      ],
+      "Central and western Newfoundland": [
+        "Gander",
+        "Grand Falls-Windsor",
+        "Bishop's Falls",
+        "Lewisporte",
+        "Corner Brook",
+        "Deer Lake",
+        "Stephenville",
+        "Channel-Port aux Basques",
+        "St. Anthony"
+      ],
+      "Labrador": [
+        "Happy Valley-Goose Bay",
+        "Labrador City",
+        "Wabush",
+        "Hopedale",
+        "Nain"
+      ]
     }
   },
   "official_directories": [
@@ -323,7 +378,7 @@
     {
       "province": "NL",
       "name": "Newfoundland and Labrador",
-      "url": "https://www.childcare.gov.nl.ca/public/ccr/search",
+      "url": "https://childcare.gov.nl.ca/public/ccr/search",
       "note": "The map includes regulated child care and family resource programs. Family child care providers are grouped by community."
     },
     {

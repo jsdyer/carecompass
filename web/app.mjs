@@ -75,6 +75,7 @@ function updateServiceCoverage() {
   note.hidden = (!grouped || separate) && !['NB','MB'].includes(province);
   note.textContent = province === 'NB' ? 'Age groups reflect licensed capacity. Under 3 matches known infant places. Ask providers about toddler care.'
     : province === 'MB' ? 'Manitoba uses infant ages 0–2, nursery/preschool 2–6 and school age 6–12. Under 3 includes explicit infant listings.'
+    : province === 'NL' ? 'Under 3 matches centres whose published minimum age is below 36 months. Read each centre’s exact age range; it may not accept every age under 3.'
     : 'This directory groups younger children under “Under 3 years”.';
 }
 updateCaptureCoverage();
@@ -102,7 +103,7 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
   const badges=el('div',undefined,'badges');
   const youngAges = row.ages.infant != null || row.ages.toddler != null
     ? [['infant','Infant'],['toddler','Toddler']] : [['under36','Under 3']];
-  for(const [k,label] of [...youngAges,['preschool','Preschool'],['school','School age']])if(row.ages[k]===true)badges.append(el('span',label));if(!badges.children.length)badges.append(el('span',Object.values(row.ages).some(value=>value != null)?'No age group confirmed':'Ages not supplied'));node.append(badges);
+  for(const [k,label] of [...youngAges,['preschool','Preschool'],['school','School age']])if(row.ages[k]===true)badges.append(el('span',label));if(!badges.children.length)badges.append(el('span',row.age_range?'See age range below':Object.values(row.ages).some(value=>value != null)?'No age group confirmed':'Ages not supplied'));node.append(badges);
   if(row.age_range || (row.hours && row.hours !== 'Not supplied')) node.append(el('p',row.age_range || row.hours));
   const opening = vacancyLabel(row);
   if (opening) node.append(el('p',opening,'vacancy'));
@@ -117,6 +118,9 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
   }
   const details = el('details');
   details.append(el('summary','Directory details'));
+  if (row.province === 'NL' && typeof row.operating_grant === 'boolean') {
+    details.append(el('p','Operating Grant Program: '+(row.operating_grant?'Yes':'No')+' in the provincial listing. Confirm current participation and fees with the centre.'));
+  }
   if (row.capacity != null) details.append(el('p','Licensed capacity: '+row.capacity+' (not available places)'));
   if (row.capacity_by_age) {
     const counts = [['infant','Infant'],['preschool','Preschool'],['school','School age']]
@@ -172,7 +176,8 @@ function render() {
     BC:'B.C. lists licensed facilities receiving provincial funding. Other licensed providers may be absent.',
     ON:'Ontario includes child-care centres and home child care agency offices. Contact an agency for participating homes.',
     AB:'Home-based program addresses can be agency offices. Ask the program for participating homes.',
-    QC:'Québec covers centre-based CPEs and garderies. Use the provincial portal to look for home-based care.'
+    QC:'Québec covers centre-based CPEs and garderies. Use the provincial portal to look for home-based care.',
+    NL:'Newfoundland and Labrador covers named child-care centres. Search by community, street or centre name. Use the provincial finder for family-home care and current licensing details.'
   };
   scope.hidden = !messages[province];
   scope.textContent = messages[province] || '';

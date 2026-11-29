@@ -269,6 +269,9 @@ def collect(config):
         elif source['id'] == 'qc':
             from quebec import collect_source
             normalized, detail = collect_source(source)
+        elif source['id'] == 'nl':
+            from newfoundland import collect_source
+            normalized, detail = collect_source(source)
         else:raise ValueError('No reviewed adapter for '+source['id'])
         if len(normalized)<source['minimum_records'] or any(not r['id'] or not r['name'] for r in normalized):raise ValueError('Invalid source records')
         records+=normalized;sources.append(detail)
