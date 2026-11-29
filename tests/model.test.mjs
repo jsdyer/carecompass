@@ -60,6 +60,8 @@ test('Ontario language tokens preserve overlapping English and French without in
   assert.ok(matches(on, {language:'bilingual'}));
   assert.ok(!matches({...on,languages:'French'}, {language:'bilingual'}));
   assert.ok(!matches({...on,province:'BC'}, {language:'english'}));
+  assert.ok(matches({...on,province:'MB',languages:'Bilingual'}, {language:'french'}));
+  assert.ok(!matches({...on,province:'MB',languages:'English'}, {language:'french'}));
 });
 
 test('accented Québec city names and alternate B.C. registry spelling remain searchable', () => {

@@ -105,6 +105,8 @@ def listing_contacts(row):
     if row.get("website") and urlsplit(row["website"]).scheme in ("https", "http"):
         links.append(anchor(row["website"], "Provider website"))
     has_contact = bool(links)
+    if row.get("official_url") and urlsplit(row["official_url"]).scheme in ("https", "http"):
+        links.append(anchor(row["official_url"], "Official listing"))
     coords = row.get("coordinates")
     if coords and len(coords) == 2 and all(isinstance(n, (float, int)) for n in coords):
         lon, lat = coords
@@ -134,7 +136,7 @@ def providers(rows, age_labels, words, city, *, always_flat=False):
             tags.insert(0, r["type"])
         if r.get("province") == "NS":
             tags.extend(label for k, label in PROGRAM_LABELS.items() if r["programs"].get(k))
-        if r.get("languages") and r["province"] in ("NB", "ON"):
+        if r.get("languages") and r["province"] in ("NB", "ON", "MB"):
             tags.append(r["languages"])
         name = display_words(r["name"], words)
         detail = "<small>" + escape(" · ".join(tags)) + "</small>" if tags else ""
@@ -211,6 +213,9 @@ def place_page(province, city, rows, source, checked, others, words, official):
         explain = ("The province reports licensed capacity for infants, preschoolers and school-age children. "
                    "Each count below is the number of facilities with licensed places for that age group. "
                    "Contact the provider about openings and age cutoffs.")
+    if province == "MB":
+        explain = ("The provincial profiles use infant (0–2), nursery or preschool (2–6), and school-age (6–12) groups. "
+                   "Under 3 matches explicitly listed infant care. Ask the provider about toddler places.")
     if province == "QC":
         explain = ("Infant care counts centre listings with licensed places for poupons (children under 18 months). "
                    "Contact the centre about your child’s age and current availability.")
@@ -235,7 +240,7 @@ def place_page(province, city, rows, source, checked, others, words, official):
         body += ("<section><h2>Published care programs</h2><p>Choose a program to see matching providers. "
                  "For school-age care, ask which schools the provider serves and whether it offers pickup.</p>"
                  + facts(rows, "programs", PROGRAM_LABELS, query) + "</section>")
-    if province in {"NB", "ON"}:
+    if province in {"NB", "ON", "MB"}:
         languages = Counter()
         for r in rows:
             tokens = {v.strip().lower() for v in (r.get("languages") or "").split(",")}
@@ -288,6 +293,8 @@ def place_page(province, city, rows, source, checked, others, words, official):
         if update:
             body += f"Source updated {escape(update[:10])}. "
         body += "</p>"
+    if source.get("attribution"):
+        body += "<p>" + escape(source["attribution"]) + "</p>"
     body += "<p>" + anchor(source["licence_url"], source["licence"]) + "</p></section>"
     return title, desc, body
 

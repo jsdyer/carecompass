@@ -84,6 +84,20 @@
       "frequency": "Monthly source; daily check",
       "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
       "licence_url": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "mb",
+      "province_name": "Manitoba",
+      "name": "Manitoba Child Care Search",
+      "url": "https://childcaresearch.gov.mb.ca/",
+      "endpoint": "https://childcaresearch.gov.mb.ca/en/Home/SearchChildCareFacilities",
+      "licence_metadata": "https://www.gov.mb.ca/legal/copyright.html",
+      "minimum_records": 900,
+      "coverage": "Licensed, open child-care centres, nursery schools and family or group homes in the provincial finder. Hidden names remain anonymous. Hidden locations show only the published postal prefix and have no community or map point. Age groups and operating patterns follow the provincial profile. Contact the provider about current openings.",
+      "frequency": "Daily check of the provincial finder",
+      "licence": "OpenMB Information and Data Use License",
+      "licence_url": "https://www.gov.mb.ca/asset_library/en/legal/OpenMB-Information-Data-Use-Licence.pdf",
+      "attribution": "Contains information from the Government of Manitoba, licensed under the OpenMB Information and Data Use License (Manitoba.ca/OpenMB)."
     }
   ],
   "community_guides": {
@@ -257,6 +271,27 @@
         "Sherbrooke",
         "Trois-Rivières",
         "Drummondville"
+      ]
+    },
+    "MB": {
+      "Winnipeg and nearby communities": [
+        "Winnipeg",
+        "Selkirk",
+        "Stonewall",
+        "Niverville"
+      ],
+      "Southern Manitoba": [
+        "Brandon",
+        "Steinbach",
+        "Winkler",
+        "Morden",
+        "Portage la Prairie"
+      ],
+      "Parkland and northern Manitoba": [
+        "Dauphin",
+        "Thompson",
+        "The Pas",
+        "Flin Flon"
       ]
     }
   },

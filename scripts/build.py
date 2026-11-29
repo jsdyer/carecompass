@@ -111,7 +111,9 @@ def build(root=ROOT):
             f'<option value="{escape(code, quote=True)}">{escape(name)}</option>' for code, name in names.items()))
         page = page.replace("{{SOURCE_LINKS}}", "".join(
             "<p>" + anchor(source["url"], source["name"]) +
-            (". " + escape(source["coverage"]) if source.get("coverage") else "") + "</p>" for source in sources.values()))
+            (". " + escape(source["coverage"]) if source.get("coverage") else "") +
+            (" " + escape(source["attribution"]) + " " + anchor(source["licence_url"], source["licence"]) if source.get("attribution") else "") +
+            "</p>" for source in sources.values()))
         config = json.loads((stage / "config.json").read_text(encoding="utf-8"))
         lists = []
         directories = config.get("official_directories", [])

@@ -104,7 +104,7 @@ def main():
      page.locator('#official-directory-list summary').click()
      assert page.locator('#official-directories a').count()==13
      page.locator('#filter-panel summary').click();page.locator('#language').select_option('french')
-     count=sum(r['province'] in ('NB','ON') and ({v.strip().lower() for v in r['languages'].split(',')} & {'french','bilingual'}) != set() for r in current['facilities'])
+     count=sum(r['province'] in ('NB','ON','MB') and ({v.strip().lower() for v in r['languages'].split(',')} & {'french','bilingual'}) != set() for r in current['facilities'])
      assert page.locator('#status').inner_text().startswith(f'{count:,} matching')
      page.goto(base+'?province=QC&community=Montr%C3%A9al');page.locator('.card').first.wait_for()
      assert page.locator('#community').input_value()=='qc-montreal' and page.locator('#results .vacancy').count()==0
@@ -116,6 +116,18 @@ def main():
      ab=next(r for r in current['facilities'] if r['province']=='AB' and 'home' in r['type'].lower())
      page.goto(base+'?province=AB');page.locator('.card').first.wait_for();page.locator('#query').fill(ab['name'])
      assert 'may be an agency office' in page.locator('#results').inner_text()
+    mb = [r for r in current['facilities'] if r['province'] == 'MB']
+    if mb:
+     page.goto(base+'?province=MB');page.locator('.card').first.wait_for()
+     assert page.locator('#status').inner_text().startswith(f'{len(mb):,} matching')
+     assert page.get_by_role('link',name='Official provider listing',exact=True).count() > 0
+     page.goto(base+'records/mb-winnipeg/')
+     page.get_by_role('link',name='Build a Winnipeg contact shortlist').click()
+     page.locator('.card').first.wait_for()
+     assert page.locator('#community').input_value() == 'mb-winnipeg'
+     page.get_by_role('button',name='Add to shortlist',exact=True).first.click()
+     page.reload();page.locator('.card').first.wait_for();page.locator('#saved-only').check()
+     assert page.locator('.card').count() == 1
     offline=browser.new_page(java_script_enabled=False,viewport={'width':320,'height':640})
     offline.goto(base)
     assert offline.locator('#query').is_hidden() and offline.locator('#status').is_hidden()

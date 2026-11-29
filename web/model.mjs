@@ -46,7 +46,7 @@ export function phoneParts(value) {
   return parts;
 }
 export function offersLanguage(row, language) {
-  if (!['NB', 'ON'].includes(row.province)) return false;
+  if (!['NB', 'ON', 'MB'].includes(row.province)) return false;
   const values = String(row.languages || '').toLowerCase().split(',').map(value => value.trim());
   const english = values.includes('english') || values.includes('bilingual');
   const french = values.includes('french') || values.includes('bilingual');

@@ -263,6 +263,9 @@ def collect(config):
         elif source['id'] in ('on', 'ab'):
             from west_central import collect_source
             normalized, detail = collect_source(source)
+        elif source['id'] == 'mb':
+            from manitoba import collect_source
+            normalized, detail = collect_source(source)
         elif source['id'] == 'qc':
             from quebec import collect_source
             normalized, detail = collect_source(source)

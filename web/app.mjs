@@ -72,8 +72,9 @@ function updateServiceCoverage() {
   const note = $('age-coverage');
   const grouped = rows.some(r => r.ages.under36 != null);
   const separate = rows.some(r => r.ages.infant != null || r.ages.toddler != null);
-  note.hidden = (!grouped || separate) && province !== 'NB';
+  note.hidden = (!grouped || separate) && !['NB','MB'].includes(province);
   note.textContent = province === 'NB' ? 'Age groups reflect licensed capacity. Under 3 matches known infant places. Ask providers about toddler care.'
+    : province === 'MB' ? 'Manitoba uses infant ages 0–2, nursery/preschool 2–6 and school age 6–12. Under 3 includes explicit infant listings.'
     : 'This directory groups younger children under “Under 3 years”.';
 }
 updateCaptureCoverage();
@@ -128,7 +129,7 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
     .filter(([key]) => row.programs[key] === true).map(([,label]) => label);
   if (programs.length) details.append(el('p','Listed programs: '+programs.join(' · ')));
   for (const date of row.inspection_dates) details.append(el('p',date.type+' inspection: '+date.date));
-  if (row.languages && row.languages !== 'None') details.append(el('p',(['NB','ON'].includes(row.province) ? 'Language of service: ' : 'Additional languages: ')+row.languages));
+  if (row.languages && row.languages !== 'None') details.append(el('p',(['NB','ON','MB'].includes(row.province) ? 'Language of service: ' : 'Additional languages: ')+row.languages));
   if (row.hours && row.hours !== 'Not supplied' && row.age_range) details.append(el('p','Hours: '+row.hours));
   if (row.source_name && safeURL(row.name_source_url)) {
     details.append(el('p','Provincial registry name: '+row.source_name),link('Provider name reference ↗',row.name_source_url));
@@ -137,6 +138,9 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
   if (inspected) details.append(link('Official inspection information ↗',inspected));
   if (details.children.length > 1) node.append(details);
   const contacts=el('div',undefined,'actions');
+  if (safeURL(row.official_url)) contacts.append(link('Official provider listing', row.official_url));
+  if (row.location_withheld) node.append(el('p','The provider withholds its location. Only the published postal prefix is shown.','small'));
+
   if (row.phone) {
     const phones = el('span');
     for (const part of phoneParts(row.phone)) {
@@ -164,6 +168,7 @@ function render() {
   $('browse-province').textContent = 'Browse all '+name+' listings';
   const scope = $('scope-note');
   const messages = {
+    MB:'Manitoba preserves provider privacy choices. Hidden locations are searchable by the published postal prefix.',
     BC:'B.C. lists licensed facilities receiving provincial funding. Other licensed providers may be absent.',
     ON:'Ontario includes child-care centres and home child care agency offices. Contact an agency for participating homes.',
     AB:'Home-based program addresses can be agency offices. Ask the program for participating homes.',
@@ -249,6 +254,7 @@ function renderSources() {
       if (source.sites_source_updated) sites.append(document.createTextNode(' · Updated '+source.sites_source_updated.slice(0,10)));
       section.append(sites);
     }
+    if (source.attribution) section.append(el('p',source.attribution,'small'));
     $('sources').append(section);
   }
   $('sources').append(el('p','Complete directory check: '+data.checked_at+'. This check date is not a vacancy update.','small'));
