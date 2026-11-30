@@ -4,6 +4,7 @@
   "sources": [
     {
       "id": "bc",
+      "creator": "Government of British Columbia",
       "name": "British Columbia Child Care Map",
       "licence_metadata": "https://catalogue.data.gov.bc.ca/api/3/action/package_show?id=child-care-map-data",
       "endpoint": "https://delivery.maps.gov.bc.ca/arcgis/rest/services/mpcm/bcgwpub/MapServer/700/query",
@@ -17,6 +18,7 @@
     },
     {
       "id": "ns",
+      "creator": "Government of Nova Scotia",
       "name": "Nova Scotia Child Care Directory",
       "endpoint": "https://data.novascotia.ca/resource/3j9v-yimg.json",
       "metadata": "https://data.novascotia.ca/api/views/3j9v-yimg.json",
@@ -30,6 +32,7 @@
     },
     {
       "id": "nb",
+      "creator": "Government of New Brunswick",
       "province_name": "New Brunswick",
       "name": "New Brunswick Licensed Early Learning and Childcare Facilities",
       "endpoint": "https://gnb.socrata.com/resource/q6ky-jc7a.json",
@@ -48,6 +51,7 @@
     },
     {
       "id": "on",
+      "creator": "Government of Ontario",
       "province_name": "Ontario",
       "name": "Ontario Licensed Child Care Facilities",
       "endpoint": "https://data.ontario.ca/api/3/action/package_show?id=licensed-child-care-facilities-in-ontario",
@@ -61,6 +65,7 @@
     },
     {
       "id": "ab",
+      "creator": "Government of Alberta",
       "province_name": "Alberta",
       "name": "Alberta Child Care Information",
       "endpoint": "https://open.alberta.ca/api/3/action/package_show?id=childcareinformation",
@@ -74,6 +79,7 @@
     },
     {
       "id": "qc",
+      "creator": "Ministère de la Famille",
       "province_name": "Québec",
       "name": "Québec Ministère de la Famille — operating CPEs and garderies",
       "endpoint": "https://www.donneesquebec.ca/recherche/dataset/be36f85e-e419-4978-9c34-cb5795622595/resource/89af3537-4506-488c-8d0e-6d85b4033a0e/download/repertoire-installation.csv",
@@ -87,6 +93,7 @@
     },
     {
       "id": "mb",
+      "creator": "Government of Manitoba",
       "province_name": "Manitoba",
       "name": "Manitoba Child Care Search",
       "url": "https://childcaresearch.gov.mb.ca/",
@@ -101,6 +108,7 @@
     },
     {
       "id": "nl",
+      "creator": "Government of Newfoundland and Labrador",
       "province_name": "Newfoundland and Labrador",
       "name": "Newfoundland and Labrador Early Learning and Child Care Directory",
       "url": "https://www.gov.nl.ca/education/childcare/registry/",
@@ -116,6 +124,7 @@
     },
     {
       "id": "yt",
+      "creator": "Government of Yukon",
       "province_name": "Yukon",
       "name": "Yukon early learning and child care directory",
       "url": "https://yukon.ca/en/find-child-care",
@@ -129,6 +138,7 @@
     },
     {
       "id": "nt",
+      "creator": "Government of the Northwest Territories",
       "province_name": "Northwest Territories",
       "name": "Northwest Territories licensed child-care directory",
       "url": "https://www.ece.gov.nt.ca/en/childcare",
@@ -142,6 +152,7 @@
     },
     {
       "id": "nu",
+      "creator": "Government of Nunavut",
       "province_name": "Nunavut",
       "name": "Nunavut licensed child-care regional contact lists",
       "url": "https://www.gov.nu.ca/en/education-and-schools/licensed-child-care-centres",
@@ -155,6 +166,7 @@
     },
     {
       "id": "sk",
+      "creator": "Government of Saskatchewan",
       "province_name": "Saskatchewan",
       "name": "Saskatchewan regulated child-care centre directory",
       "endpoint": "https://www.saskatchewan.ca/residents/family-and-social-support/child-care/find-a-child-care-provider-in-my-community",
@@ -167,6 +179,7 @@
     },
     {
       "id": "pe",
+      "creator": "Early Childhood Development Association of PEI",
       "province_name": "Prince Edward Island",
       "name": "PEI Early Learning and Child Care Registry — centre index",
       "endpoint": "https://peichildcareregistry.com/search.php",

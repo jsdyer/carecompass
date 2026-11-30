@@ -126,11 +126,14 @@ def build(root=ROOT):
         page = page.replace("{{LOOKUP_LINKS}}", "".join(lists))
         if re.search(r"\{\{[A-Z_]+\}\}", page):
             raise ValueError("Unresolved template placeholder in web/index.html")
+        creators = {entry["id"].upper(): entry["creator"] for entry in config["sources"] if entry.get("creator")}
         datasets = []
         for code, source in sources.items():
             dataset = {"@type": "Dataset", "@id": source["url"], "url": source["url"],
                        "name": source["name"], "spatialCoverage": names[code] + ", Canada",
                        "description": source.get("coverage", source["name"])}
+            if code in creators:
+                dataset["creator"] = {"@type": "Organization", "name": creators[code]}
             if source.get("licence_url") and source.get("open_licence") is not False:
                 dataset["license"] = source["licence_url"]
             if source.get("source_updated"):

@@ -48,6 +48,7 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(len(datasets), 1)
         self.assertEqual(datasets[0]["spatialCoverage"], "Nova Scotia, Canada")
         self.assertEqual(datasets[0]["url"], capture["sources"][0]["url"])
+        self.assertEqual(datasets[0]["creator"], {"@type": "Organization", "name": "Government of Nova Scotia"})
         lookup = page.split('id="official-directories"', 1)[1].split("</details>", 1)[0]
         self.assertEqual(lookup.count('<li>'), 13)
         independent, covered = lookup.split("Confirm a listing with the province")
@@ -74,6 +75,7 @@ class BuildTests(unittest.TestCase):
         page = (self.root / 'dist/index.html').read_text()
         graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', page)[1])['@graph']
         pei = next(item for item in graph if item.get('spatialCoverage') == 'Prince Edward Island, Canada')
+        self.assertEqual(pei["creator"]["name"], "Early Childhood Development Association of PEI")
         self.assertNotIn('license', pei)
         self.assertNotIn('dateModified', pei)
         guide = (self.root / 'dist/records/pe-charlottetown/index.html').read_text()
