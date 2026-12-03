@@ -309,6 +309,8 @@ def retained_source(source, previous, error, attempted):
     checked_time(checked)
     detail = {**old, 'checked_at': checked, 'check_status': 'retained',
               'last_attempt_at': attempted, 'check_error': str(error)}
+    detail.pop('check_failed_at', None)
+    detail.pop('directory_check_result', None)
     print(f"::warning::{source['id'].upper()} source unavailable; retaining complete capture checked {checked}: {error}", flush=True)
     return rows, detail
 
@@ -325,7 +327,7 @@ def capture(records, sources, attempted):
 
 
 def collect(config, previous=None, only=None):
-    from territories import SourceUnavailable
+    from territories import PermissionPageUnavailable, SourceUnavailable
     sources, records = [], []
     attempted = datetime.now(timezone.utc).isoformat()
     ids = {s['id'] for s in config['sources']}
@@ -349,6 +351,25 @@ def collect(config, previous=None, only=None):
             except (SourceUnavailable, urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as error:
                 # Schema, licence, changed-PDF and completeness errors are never caught.
                 normalized, detail = retained_source(source, previous, error, attempted)
+                if isinstance(error, PermissionPageUnavailable):
+                    detail['check_failed_at'] = 'permission_page'
+                    if source['id'] == 'yt':
+                        from check_yukon_directory import RECEIPT, applies, confirm
+                        receipt = json.loads(RECEIPT.read_text()) if RECEIPT.exists() else {}
+                        if applies(receipt, source, normalized):
+                            stamp = receipt['checked_at']
+                            if checked_time(stamp) > checked_time(detail.get('directory_checked_at') or detail['checked_at']):
+                                detail['directory_checked_at'] = stamp
+                        try:
+                            comparison = confirm(source, normalized)
+                        except (SourceUnavailable, UnicodeError, ValueError) as reason:
+                            detail['directory_check_result'] = 'unavailable'
+                            print('::warning::Yukon directory-only comparison could not complete:', reason, flush=True)
+                        else:
+                            detail['directory_check_result'] = 'unchanged' if comparison else 'differs'
+                            if comparison:
+                                detail['directory_checked_at'] = comparison['checked_at']
+
         validate_records(normalized, source)
         records.extend(normalized); sources.append(detail)
     return capture(records, sources, attempted)
@@ -381,7 +402,8 @@ def write_capture(data):
     automated = [s for s in data['sources'] if s.get('refresh_method') != 'browser_review']
     status['automated_checked_at'] = min((s['checked_at'] for s in automated), key=checked_time, default=None)
     status['reviewed_sources'] = {s['id']: s['checked_at'] for s in data['sources'] if s.get('refresh_method') == 'browser_review'}
-    status['sources'] = [{k: s[k] for k in ('id', 'checked_at', 'check_status', 'last_attempt_at') if k in s} for s in data['sources']]
+    status['sources'] = [{k: s[k] for k in ('id', 'record_count', 'checked_at', 'check_status', 'last_attempt_at', 'check_failed_at',
+                              'check_error', 'directory_checked_at', 'directory_check_result') if k in s} for s in data['sources']]
     (ROOT / 'web/data/status.json').write_text(json.dumps(status, indent=2) + '\n')
 
 

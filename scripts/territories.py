@@ -29,6 +29,10 @@ class SourceUnavailable(RuntimeError):
     """A transport failure, distinct from a changed or invalid directory."""
 
 
+class PermissionPageUnavailable(SourceUnavailable):
+    """The permission page could not be retrieved to complete the full source check."""
+
+
 def download(url):
     for attempt in range(3):
         try:
@@ -277,7 +281,10 @@ def nunavut(source, reviewed=None):
 
 
 def collect_source(source):
-    terms = document(download(source['licence_url']).decode()).text()
+    try:
+        terms = document(download(source['licence_url']).decode()).text()
+    except SourceUnavailable as error:
+        raise PermissionPageUnavailable(str(error)) from error
     if PERMISSIONS[source['id']] not in terms:
         raise ValueError('Territorial copyright permission changed: ' + source['id'])
     attribution = source['attribution']

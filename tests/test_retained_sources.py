@@ -6,7 +6,8 @@ import unittest
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from refresh import collect, capture, write_capture, seed_new_territories
-from territories import SourceUnavailable
+from territories import PermissionPageUnavailable, SourceUnavailable
+from check_yukon_directory import applies, confirm, digest
 from communities import build_guides
 
 
@@ -33,6 +34,30 @@ class RetainedSourceTests(unittest.TestCase):
             status = json.loads((Path(tmp)/'web/data/status.json').read_text())
             self.assertEqual(status['checked_at'], self.stamp)  # Existing watchdog remains truthful.
             self.assertEqual(status['sources'][0]['check_status'], 'retained')
+
+    def test_yukon_directory_match_does_not_advance_permission_check_or_release_changes(self):
+        source = {**self.source, 'minimum_records': 1}
+        proof = {'endpoint': source['endpoint'], 'sha256': digest([self.row]), 'count': 1,
+                 'checked_at': '2026-01-02T00:00:00+00:00'}
+        self.assertTrue(applies(proof, source, [self.row]))
+        changed = {**self.row, 'name': 'Changed'}
+        self.assertFalse(applies(proof, source, [changed]))
+        with patch('check_yukon_directory.download', return_value=b'directory') as fetch, patch(
+            'check_yukon_directory.yukon', side_effect=[([self.row], {'source_updated':'2025-01-01'}),
+                                                       ([changed], {'source_updated':'2025-01-02'})]):
+            self.assertIsNone(confirm(source, [self.row]))
+            self.assertEqual(fetch.call_count, 2)
+        with tempfile.TemporaryDirectory() as tmp:
+            receipt = Path(tmp) / 'check.json'
+            receipt.write_text(json.dumps(proof))
+            with patch('refresh.collect_one', side_effect=PermissionPageUnavailable('HTTP 403')), patch(
+                'check_yukon_directory.RECEIPT', receipt), patch('check_yukon_directory.confirm', return_value=None):
+                result = collect({'sources': [source]}, self.previous)
+        detail = result['sources'][0]
+        self.assertEqual(result['facilities'], [self.row])
+        self.assertEqual((detail['checked_at'], detail['check_status']), (self.stamp, 'retained'))
+        self.assertEqual((detail['directory_checked_at'], detail['directory_check_result']),
+                         (proof['checked_at'], 'differs'))
 
     def test_invalid_schema_or_changed_reuse_terms_cannot_fall_back(self):
         with patch('refresh.collect_one', side_effect=ValueError('permission changed')), self.assertRaises(ValueError):

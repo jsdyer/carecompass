@@ -276,7 +276,14 @@ function renderSources() {
       section.append(sites);
     }
     section.append(el('p','Directory verified: '+(source.checked_at || data.checked_at)+'.','small'));
-    if (source.check_status === 'retained') section.append(el('p','The latest check could not complete; this is the last verified directory. Check the official source for changes.','notice'));
+    if (source.check_status === 'retained') {
+      const note = source.check_failed_at === 'permission_page'
+        ? 'The publisher’s permission page could not be checked. The last fully verified directory is shown.'
+        : 'The latest check could not complete. The last verified directory is shown.';
+      section.append(el('p', note, 'notice'));
+      if (source.directory_checked_at) section.append(el('p', 'All retained directory entries matched the publisher on ' + source.directory_checked_at.slice(0,10) + '.'));
+      if (source.directory_check_result === 'differs') section.append(el('p', 'The latest comparison found changes awaiting a full source check.', 'notice'));
+    }
     if (source.refresh_method === 'browser_review') section.append(el('p','Browser-reviewed capture. Automatic builds preserve this review date; check the official registry for subsequent changes.','notice'));
     if (source.attribution) section.append(el('p',source.attribution,'small'));
     for (const doc of source.documents || []) {
