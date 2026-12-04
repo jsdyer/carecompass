@@ -23,3 +23,17 @@ class SourceRetryTests(unittest.TestCase):
         with patch('refresh.urllib.request.urlopen', side_effect=failure) as fetch, self.assertRaises(HTTPError):
             get(url)
         self.assertEqual(fetch.call_count, 1)
+
+    def test_territorial_gateway_gets_one_delayed_retry_but_denials_stop(self):
+        from territories import download, SourceUnavailable
+        url = 'https://example.com/directory'
+        gateway = HTTPError(url, 504, 'Gateway Timeout', {}, None)
+        denied = HTTPError(url, 403, 'Forbidden', {}, None)
+        with patch('territories.urlopen', side_effect=[gateway] * 3 + [io.BytesIO(b'complete')]), patch('territories.time.sleep') as wait:
+            self.assertEqual(download(url), b'complete')
+            self.assertEqual([call.args[0] for call in wait.call_args_list], [2, 4, 20])
+        for error, attempts in [(denied, 1), (gateway, 4)]:
+            with patch('territories.urlopen', side_effect=error) as fetch, patch('territories.time.sleep'):
+                with self.assertRaises(SourceUnavailable):
+                    download(url)
+                self.assertEqual(fetch.call_count, attempts)

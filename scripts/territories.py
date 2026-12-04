@@ -34,7 +34,8 @@ class PermissionPageUnavailable(SourceUnavailable):
 
 
 def download(url):
-    for attempt in range(3):
+    delays = (2, 4, 20)
+    for attempt in range(len(delays) + 1):
         try:
             req = Request(url, headers={
                 'User-Agent': 'Mozilla/5.0 (compatible; CoolCode CareCompass/1.0; +https://coolcode.ca/carecompass/)',
@@ -47,12 +48,14 @@ def download(url):
                 raise ValueError('Territorial directory exceeds download budget')
             return content
         except HTTPError as exc:
-            if exc.code not in (429, 500, 502, 503, 504) or attempt == 2:
+            # Allow a single longer recovery interval for a failing upstream gateway.
+            retries = 3 if exc.code in (502, 503, 504) else 2 if exc.code in (429, 500) else 0
+            if attempt >= retries:
                 raise SourceUnavailable(f'Territorial source download failed: {url} ({exc})') from exc
         except (URLError, TimeoutError) as exc:
-            if attempt == 2:
+            if attempt >= 2:
                 raise SourceUnavailable(f'Territorial source download failed: {url} ({exc})') from exc
-        time.sleep(2 ** (attempt + 1))
+        time.sleep(delays[attempt])
 
 
 def identifier(*parts):
