@@ -59,6 +59,28 @@ class RetainedSourceTests(unittest.TestCase):
         self.assertEqual((detail['directory_checked_at'], detail['directory_check_result']),
                          (proof['checked_at'], 'differs'))
 
+    def test_independent_checks_require_matching_records_and_preserve_the_failed_attempt(self):
+        from check_territory import evidence
+        later = '2026-02-01T00:00:00Z'
+        proof = evidence(self.source, [self.row])
+        with tempfile.TemporaryDirectory() as tmp, patch('check_territory.CHECKS', Path(tmp)), patch(
+                'refresh.collect_one', side_effect=SourceUnavailable('HTTP 403')):
+            path = Path(tmp) / 'yt.json'
+            def result():
+                return collect({'sources':[self.source]}, self.previous)['sources'][0]
+            path.write_text(json.dumps(dict(method='indexed_review', reviewed_at=later, evidence=proof)))
+            detail = result()
+            self.assertEqual((detail['checked_at'], detail['indexed_review_at']), (self.stamp, later))
+            path.write_text(json.dumps(dict(method='direct', checked_at=later, evidence=proof)))
+            detail = result()
+            self.assertEqual((detail['checked_at'], detail['independent_checked_at']), (later, later))
+            self.assertEqual((detail['check_status'], detail['check_error']), ('retained', 'HTTP 403'))
+            self.row['name'] = 'Changed'
+            self.assertEqual(result()['checked_at'], self.stamp)
+            self.row['name'] = 'Example'
+            self.previous['sources'][0]['source_updated'] = '2026-02-02'
+            self.assertEqual(result()['checked_at'], self.stamp)
+
     def test_invalid_schema_or_changed_reuse_terms_cannot_fall_back(self):
         with patch('refresh.collect_one', side_effect=ValueError('permission changed')), self.assertRaises(ValueError):
             collect({'sources': [self.source]}, self.previous)

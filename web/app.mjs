@@ -248,7 +248,9 @@ function render() {
     if (s.check_status === 'retained') {
       const attempt = s.last_attempt_at ? ' on ' + s.last_attempt_at.slice(0,10) : '';
       notice = name + ' · The latest source check could not complete' + attempt + '. Showing the directory verified ' + date + '. ';
-      if (s.check_failed_at === 'permission_page') notice += 'We could not verify the publisher’s reuse terms. ';
+      if (s.independent_checked_at) notice += 'An independent check confirmed the listings and reuse terms. ';
+      if (s.indexed_review_at) notice += 'Indexed copies matched on review ' + s.indexed_review_at.slice(0,10) + '. ';
+      if (s.check_failed_at === 'permission_page') notice += 'The automated check could not read the reuse terms. ';
     } else if (s.refresh_method === 'browser_review') {
       notice = name + ' · Reviewed manually on ' + date + '. Later site builds do not update this date. ';
     } else continue;
@@ -400,6 +402,8 @@ function renderSources() {
         ? 'The publisher’s permission page could not be checked. The last fully verified directory is shown.'
         : 'The latest check could not complete. The last verified directory is shown.';
       section.append(el('p', note, 'notice'));
+      if (source.independent_checked_at) section.append(el('p', 'Independent download confirmed all listings and reuse terms on ' + source.independent_checked_at.slice(0,10) + '.'));
+      if (source.indexed_review_at) section.append(el('p', 'Review on ' + source.indexed_review_at.slice(0,10) + ' matched the listings in indexed copies of the official documents. Copies can lag behind the publisher. The full check date stays unchanged.'));
       if (source.directory_checked_at) section.append(el('p', 'All retained directory entries matched the publisher on ' + source.directory_checked_at.slice(0,10) + '.'));
       if (source.directory_check_result === 'differs') section.append(el('p', 'The latest comparison found changes awaiting a full source check.', 'notice'));
     }

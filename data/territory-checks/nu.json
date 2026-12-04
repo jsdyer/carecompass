@@ -1,0 +1,11 @@
+{
+  "method": "indexed_review",
+  "reviewed_at": "2026-12-04T13:07:46.693076+00:00",
+  "evidence": {
+    "endpoint": "https://www.gov.nu.ca/en/education-and-schools/licensed-child-care-centres",
+    "count": 55,
+    "rows_sha256": "19e1d4e791b62afa3e91ed53b983b8a6b449944cb53c16077cfd4e80df98a336",
+    "edition_sha256": "8a718fd1e943535be94a4645fa8f622a321ccf3dda275724d000c1a0357d2b3b"
+  },
+  "note": "Compared the public directory links and English provider tables in indexed copies of all four regional PDFs. All 55 listings matched. Copies were indexed up to four days before review. Direct retrieval and file checksums remain unverified."
+}

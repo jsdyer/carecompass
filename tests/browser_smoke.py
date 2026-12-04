@@ -191,6 +191,8 @@ def main():
       assert 'latest source check could not complete' in page.locator('#scope-note').inner_text()
       assert page.locator('#scope-note a').get_attribute('href') == source['url']
       assert source['checked_at'][:10] in page.locator('#scope-note').inner_text()
+      if source.get('independent_checked_at'): assert 'independent check' in page.locator('#scope-note').inner_text()
+      if source.get('indexed_review_at'): assert 'Indexed copies' in page.locator('#scope-note').inner_text()
      assert 'Province or territory' in page.locator('label').filter(has=page.locator('#province')).inner_text()
      if code in ('NT','NU'): assert page.locator('#age').is_disabled()
      page.goto(base+'records/'+code.lower()+'-'+slug+'/')

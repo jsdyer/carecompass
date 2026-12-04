@@ -311,7 +311,20 @@ def retained_source(source, previous, error, attempted):
               'last_attempt_at': attempted, 'check_error': str(error)}
     detail.pop('check_failed_at', None)
     detail.pop('directory_check_result', None)
-    print(f"::warning::{source['id'].upper()} source unavailable; retaining complete capture checked {checked}: {error}", flush=True)
+    detail.pop('indexed_review_at', None)
+    if source['id'] in ('yt', 'nu', 'nt'):
+        from check_territory import matching_check
+        receipt = matching_check(detail, rows)
+        if receipt and receipt.get('method') == 'direct':
+            stamp = receipt['checked_at']
+            if checked_time(stamp) >= checked_time(checked):
+                detail.update(checked_at=stamp, independent_checked_at=stamp)
+                detail.pop('directory_checked_at', None)
+        elif receipt and receipt.get('method') == 'indexed_review':
+            stamp = receipt['reviewed_at']
+            if checked_time(stamp) > checked_time(checked):
+                detail['indexed_review_at'] = stamp
+    print(f"::warning::{source['id'].upper()} source unavailable; retaining complete capture checked {detail['checked_at']}: {error}", flush=True)
     return rows, detail
 
 
@@ -403,7 +416,8 @@ def write_capture(data):
     status['automated_checked_at'] = min((s['checked_at'] for s in automated), key=checked_time, default=None)
     status['reviewed_sources'] = {s['id']: s['checked_at'] for s in data['sources'] if s.get('refresh_method') == 'browser_review'}
     status['sources'] = [{k: s[k] for k in ('id', 'record_count', 'checked_at', 'check_status', 'last_attempt_at', 'check_failed_at',
-                              'check_error', 'directory_checked_at', 'directory_check_result') if k in s} for s in data['sources']]
+                              'check_error', 'directory_checked_at', 'directory_check_result',
+                              'independent_checked_at', 'indexed_review_at') if k in s} for s in data['sources']]
     (ROOT / 'web/data/status.json').write_text(json.dumps(status, indent=2) + '\n')
 
 

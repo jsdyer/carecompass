@@ -66,6 +66,18 @@ Follow the [CoolCode tool lifecycle](https://github.com/jsdyer/jsdyer.github.io/
 To recover one source from a machine that can reach its official website, run
 `python3 scripts/refresh.py --source yt` (or another configured source ID), inspect
 its count/date, run the tests and build, then commit the validated `web/data/` files.
-Other source dates are preserved. Yukon returned HTTP 403 to GitHub Actions during
-the November 29 rollout; the reviewed local capture remains dated and visible until
-a successful direct check replaces it. No proxy or new Cloudflare service is used.
+Other source dates are preserved. For an unchanged territorial directory, run
+`python3 scripts/check_territory.py yt` (or `nu`, `nt`) instead to save a small
+receipt under `data/territory-checks/`. Inspect and commit it. The command runs
+the full adapter, including the permission check. If GitHub cannot reach the
+source, a matching direct receipt can advance that directory’s full check date.
+The failed automatic attempt and retained status remain visible. The receipt
+must match every provider and the source edition, attribution and URLs.
+
+If only indexed copies are available, a reviewer may compare every listing
+and the official document links against the saved edition. Keep the evidence
+hashes for the matching edition and record the UTC review as `indexed_review`
+with `reviewed_at` and a note describing the copies. See the Nunavut receipt.
+This adds context only. It never advances a full check date. Remove an obsolete
+review when replacing the edition. A changed document still requires the normal
+review and direct collection checks.
