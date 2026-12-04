@@ -92,6 +92,9 @@ class CommunityTests(unittest.TestCase):
         links = listing_contacts({"phone": "", "email": "info@example.ca", "coordinates": [-71.2, 46.8]})
         self.assertIn('href="mailto:info@example.ca"', links)
         self.assertIn("mlat=46.8&amp;mlon=-71.2", links)
+        self.assertIn("Phone not supplied", links)
+        hidden = listing_contacts({"location_withheld": True, "coordinates": [-71.2, 46.8]})
+        self.assertNotIn("View map", hidden)
 
     def test_new_province_guides_show_the_source_specific_actions(self):
         source = {"name": "Province dataset", "url": "https://example.ca/data",

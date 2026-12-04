@@ -43,6 +43,29 @@ def main():
     page.locator('#reset').click();page.locator('#province').select_option('BC');page.locator('#query').fill('Surrey')
     assert page.locator('.card').count()>0
     page.locator('#show-map').click();assert page.locator('#map').is_visible()
+    page.locator('#tile-warning').wait_for()
+    page.locator('#show-map').click()
+    page.set_viewport_size({'width':390,'height':844})
+    # A shared point must keep all providers, including one without a phone.
+    sample=json.loads((ROOT/'web/data/latest.json').read_text())
+    row=next(r for r in sample['facilities'] if r['province']=='BC' and r.get('coordinates'))
+    sample['facilities']=[dict(row,id='one',name='Surrey Alpha',phone='6045550112 ext 4'),
+                          dict(row,id='two',name='Surrey Beta',phone=''),
+                          dict(row,id='three',name='Surrey Gamma',location_withheld=True)]
+    page.locator('#open-capture').set_input_files({'name':'shared.json','mimeType':'application/json','buffer':json.dumps(sample).encode()})
+    page.wait_for_function("document.querySelector('#map-status').textContent.includes('2 of 3 listings')")
+    page.locator('.card').nth(1).get_by_role('button',name='Show on map').click()
+    popup=page.locator('.map-contacts')
+    assert '2 listings at this point' in popup.inner_text()
+    assert 'Beta' in popup.locator(':scope > div > strong').first.inner_text()
+    assert 'Phone not supplied' in popup.inner_text()
+    assert popup.locator('a[href^="tel:"]').get_attribute('href')=='tel:+16045550112;ext=4'
+    assert 'Gamma' not in popup.inner_text()
+    assert page.locator('#map path.leaflet-interactive').count()==1
+    page.locator('#query').fill('Gamma')
+    assert page.locator('#map-panel').is_hidden() and 'No map points' in page.locator('#map-status').inner_text()
+    page.locator('#query').fill('Surrey')
+    page.set_viewport_size({'width':1280,'height':1000})
     previous=json.loads((ROOT/'web/data/latest.json').read_text());previous['facilities']=previous['facilities'][:1];previous['checked_at']='2025-01-01T00:00:00Z'
     page.locator('#open-capture').set_input_files({'name':'earlier.json','mimeType':'application/json','buffer':json.dumps(previous).encode()})
     page.wait_for_function("document.querySelector('#storage-status').textContent.includes('2025-01-01')")

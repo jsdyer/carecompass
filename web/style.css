@@ -6,3 +6,9 @@
 #language-field[hidden]{display:none}
 
 [hidden]{display:none!important}.search-scope{align-self:center;font-size:.9rem;color:#486252}.directory-actions{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;margin:1rem 0}.filter-panel{margin:1rem 0}.filter-panel summary{cursor:pointer;font-weight:650}.service-filters{margin-top:.6rem}.actions>a[href^="tel:"]{font-weight:650}.toolbar:has(#show-map[hidden]){margin-top:1rem}.sources .official-list,#official-directories ul{columns:2;padding-left:1.3rem}@media(max-width:600px){#official-directories ul{columns:1}}
+
+.actions a[href^="tel:"]{font-weight:650}
+.map-contacts{font:1rem/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
+.map-contacts>div+div{border-top:1px solid #bbc9c2;margin-top:.7rem;padding-top:.7rem}
+.map-contacts p,.map-contacts .actions{margin:.4rem 0}
+.map-contacts .actions{gap:.6rem}

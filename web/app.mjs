@@ -103,6 +103,36 @@ function persist(){
   if ($('storage-status').textContent !== message) $('storage-status').textContent=message;
 }
 function link(text,url){const a=el('a',text);a.href=safeURL(url)||'#';a.target='_blank';a.rel='noopener noreferrer';return a;}
+function phoneLine(row) {
+  const phones = el('span');
+  const parts = phoneParts(row.phone);
+  if (!parts.length) return el('span','Phone not supplied in this directory.','small');
+  for (const part of parts) {
+    if (part.href) {
+      const tel = el('a',part.label);
+      tel.href = part.href;
+      phones.append(tel);
+    } else phones.append(document.createTextNode(part.label));
+  }
+  return phones;
+}
+function contactLinks(row) {
+  const contacts = el('div',undefined,'actions');
+  contacts.append(phoneLine(row));
+  if (safeURL(row.official_url)) contacts.append(link('Official provider listing',row.official_url));
+  if (safeURL(row.website)) contacts.append(link('Provider website ↗',row.website));
+  if (row.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) {
+    const email = el('a','Email provider');
+    email.href = 'mailto:'+row.email;
+    contacts.append(email);
+  }
+  return contacts;
+}
+function hasPoint(row) {
+  const point = row.coordinates;
+  return !row.location_withheld && Array.isArray(point) && point.length === 2 &&
+    point.every(Number.isFinite) && Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 90;
+}
 function card(row){const node=el('article',undefined,'card');node.append(el('span',[row.province,row.type].filter(Boolean).join(' · '),'eyebrow'),el('h2',presentText(row.name, words)),el('p',presentAddress(row.address, cities, words),'address'));
   const badges=el('div',undefined,'badges');
   const youngAges = row.ages.infant != null || row.ages.toddler != null
@@ -152,19 +182,25 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
   const inspected=safeURL(row.inspection_url);
   if (inspected) details.append(link('Official inspection information ↗',inspected));
   if (details.children.length > 1) node.append(details);
-  const contacts=el('div',undefined,'actions');
-  if (safeURL(row.official_url)) contacts.append(link('Official provider listing', row.official_url));
-  if (row.location_withheld) node.append(el('p','The provider withholds its location. Only the published postal prefix is shown.','small'));
-
-  if (row.phone) {
-    const phones = el('span');
-    for (const part of phoneParts(row.phone)) {
-      if (part.href) { const tel = el('a',part.label); tel.href = part.href; phones.append(tel); }
-      else phones.append(document.createTextNode(part.label));
-    }
-    contacts.append(phones);
-  }
-  const site=safeURL(row.website);if(site)contacts.append(link('Provider website ↗',site));if(row.email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)){const a=el('a','Email provider');a.href='mailto:'+row.email;contacts.append(a);}node.append(contacts);
+  const contacts = contactLinks(row);
+  if (hasPoint(row)) {
+    const locate = el('button','Show on map','quiet');
+    locate.setAttribute('aria-label','Show on map · '+presentText(row.name,words));
+    locate.addEventListener('click',()=> {
+      if ($('map-panel').hidden) toggleMap(true,row);
+      const marker = markers.get(row.coordinates.join(','));
+      map.setView(marker.getLatLng(),16,{animate:false});
+      map.closePopup();
+      selectedProvider = row;
+      marker.openPopup();
+      $('map').focus({preventScroll:true});
+      $('map-panel').scrollIntoView({block:'start'});
+    });
+    contacts.append(locate);
+  } else if (row.location_withheld) {
+    node.append(el('p','Location withheld. Only the published postal prefix is shown.','small'));
+  } else contacts.append(el('span','No map point in this directory.','small'));
+  node.append(contacts);
   const button=el('button',saved[row.id]?'Remove from shortlist':'Add to shortlist',saved[row.id]?'quiet':'');button.addEventListener('click',()=>{if(saved[row.id])delete saved[row.id];else saved[row.id]={status:'To contact',note:'',updated:new Date().toISOString()};persist();render();});node.append(button);
   if(saved[row.id]){const form=el('div',undefined,'plan');const label=el('label','Contact status'),select=el('select');for(const status of ['To contact','Contacted','Waitlisted','Visit booked','Place offered','Not a fit']){const o=el('option',status);o.value=status;select.append(o);}select.value=saved[row.id].status;label.append(select);const notes=el('label','Private contact notes'),textarea=el('textarea');textarea.value=saved[row.id].note;textarea.placeholder='Fees, next call, questions…';textarea.maxLength=3000;notes.append(textarea);for(const input of [select,textarea])input.addEventListener(input===textarea?'input':'change',()=>{saved[row.id]={status:select.value,note:textarea.value,updated:new Date().toISOString()};persist();});form.append(label,notes);node.append(form);}return node;
 }
@@ -216,7 +252,12 @@ function render() {
   }
   scope.hidden = !scope.hasChildNodes();
   $('results').replaceChildren(...filtered.slice(0,limit).map(card));
-  $('show-map').hidden = !active || !filtered.some(row => row.coordinates);
+  const mapped = filtered.filter(hasPoint).length;
+  $('show-map').hidden = !mapped;
+  $('map-status').hidden = !filtered.length;
+  $('map-status').textContent = mapped
+    ? mapped.toLocaleString()+' of '+filtered.length.toLocaleString()+' listings have map points. Select a point for contact details. Several providers can share one point.'
+    : 'No map points for these results. The directory has no usable public coordinates for these listings. Check the addresses and contacts below.';
   $('more').hidden = filtered.length <= limit;
   if (!active) {
     $('status').textContent = province ? 'Search a community or browse all listings in '+name+'.' : 'Search a community, postal code or provider name to see matching facilities.';
@@ -226,7 +267,7 @@ function render() {
       ? 'Your shortlist is empty. Search a community and use “Add to shortlist” on a provider.'
       : 'No listings match this search. Try a nearby community, a shorter postal code or fewer service filters.','notice'));
   }
-  if ($('show-map').hidden) { $('map-panel').hidden=true; $('show-map').textContent='Show map'; }
+  if (!mapped) toggleMap(false);
   if (map && !$('map-panel').hidden) renderMap();
 }
 $('browse-province').addEventListener('click', () => {
@@ -234,12 +275,63 @@ $('browse-province').addEventListener('click', () => {
   updatePublicLink();
   render();
 });
-function renderMap(){layer.clearLayers();for(const row of filtered){if(!row.coordinates)continue;const node=el('div');node.append(el('strong',presentText(row.name, words)),el('p',presentAddress(row.address, cities, words)));
-  if (vacancyLabel(row)) node.append(el('p',vacancyLabel(row)));L.circleMarker([row.coordinates[1],row.coordinates[0]],{radius:5,color:'#185d51',weight:1,fillOpacity:.7}).bindPopup(node).addTo(layer);}const points=filtered.filter(r=>r.coordinates).map(r=>[r.coordinates[1],r.coordinates[0]]);$('map').hidden = points.length === 0;
-  $('map-status').textContent = points.length ? points.length.toLocaleString()+' of '+filtered.length.toLocaleString()+' matching facilities have map points.'
-    : 'No map points are available for the current results.';
-  if(points.length){map.invalidateSize();map.fitBounds(points,{padding:[25,25],maxZoom:13});}}
-$('show-map').addEventListener('click',()=>{$('map-panel').hidden=!$('map-panel').hidden;if(!$('map-panel').hidden){if(!map){map=L.map('map').setView([49,-97],4);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);layer=L.layerGroup().addTo(map);}map.invalidateSize();renderMap();}$('show-map').textContent=$('map-panel').hidden?'Show map':'Hide map';});
+const markers = new Map();
+let selectedProvider;
+function popup(rows) {
+  const node = el('div',undefined,'map-contacts');
+  if (rows.length > 1) node.append(el('strong',rows.length+' listings at this point'));
+  if (rows.includes(selectedProvider)) rows = [selectedProvider,...rows.filter(r=>r!==selectedProvider)];
+  for (const row of rows) {
+    const entry = el('div');
+    entry.append(el('strong',presentText(row.name,words)),el('p',presentAddress(row.address,cities,words)));
+    if (row.contact_note) entry.append(el('p',row.contact_note));
+    if (vacancyLabel(row)) entry.append(el('p',vacancyLabel(row)));
+    entry.append(contactLinks(row));
+    node.append(entry);
+  }
+  return node;
+}
+function renderMap(focusRow) {
+  layer.clearLayers();
+  markers.clear();
+  const groups = new Map();
+  for (const row of filtered) {
+    if (!hasPoint(row)) continue;
+    const key = row.coordinates.join(',');
+    if (!groups.has(key)) groups.set(key,[]);
+    groups.get(key).push(row);
+  }
+  map.invalidateSize();
+  for (const [key,rows] of groups) {
+    const [lon,lat] = rows[0].coordinates;
+    const marker = L.circleMarker([lat,lon],{radius:rows.length>1?9:7,color:'#185d51',weight:2,fillOpacity:.7});
+    marker.bindPopup(()=>popup(rows),{maxHeight:205,maxWidth:240}).addTo(layer);
+    markers.set(key,marker);
+  }
+  if (focusRow) map.setView(markers.get(focusRow.coordinates.join(',')).getLatLng(),16,{animate:false});
+  else map.fitBounds(Array.from(markers.values(),marker=>marker.getLatLng()),{padding:[25,25],maxZoom:13,animate:false});
+}
+function initMap() {
+  map = L.map('map');
+  const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  });
+  const failed = new Set();
+  tiles.on('tileerror',({tile})=>{failed.add(tile); $('tile-warning').hidden=false;});
+  tiles.on('tileunload',({tile})=>{failed.delete(tile); $('tile-warning').hidden=!failed.size;});
+  tiles.addTo(map);
+  layer = L.layerGroup().addTo(map);
+}
+function toggleMap(open,focusRow) {
+  $('map-panel').hidden = !open;
+  $('show-map').textContent = open ? 'Hide map' : 'Show map';
+  $('show-map').setAttribute('aria-expanded',String(open));
+  if (open) {
+    if (!map) initMap();
+    renderMap(focusRow);
+  }
+}
+$('show-map').addEventListener('click',()=>toggleMap($('map-panel').hidden));
 for (const id of ['query','province','community',...serviceParams,'saved-only']) {
   $(id).addEventListener(id === 'query' ? 'input' : 'change', () => {
     if (id === 'community' && $('community').value) $('province').value = $('community').selectedOptions[0].dataset.province;

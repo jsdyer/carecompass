@@ -108,14 +108,13 @@ def listing_contacts(row):
         links.append(anchor("mailto:" + email, email))
     if row.get("website") and urlsplit(row["website"]).scheme in ("https", "http"):
         links.append(anchor(row["website"], "Provider website"))
-    has_contact = bool(links)
     if row.get("official_url") and urlsplit(row["official_url"]).scheme in ("https", "http"):
         links.append(anchor(row["official_url"], "Official listing"))
-    coords = row.get("coordinates")
+    coords = None if row.get("location_withheld") else row.get("coordinates")
     if coords and len(coords) == 2 and all(isinstance(n, (float, int)) for n in coords):
         lon, lat = coords
         links.append(anchor(f"https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=17/{lat}/{lon}", "View map"))
-    if not has_contact:
+    if not row.get("phone"):
         links.insert(0, "Phone not supplied")
     return "<span>" + "<br>".join(links) + "</span>"
 
@@ -290,6 +289,11 @@ def place_page(province, city, rows, source, checked, others, words, official):
     body += f'<section id="providers"><h2>{heading}</h2>'
     if not supplied_phone:
         body += "<p>This directory supplies no phone numbers for these listings. Use a provider’s name and address to find its contact details.</p>"
+    mapped = sum(bool(r.get("coordinates")) and not r.get("location_withheld") for r in rows)
+    if mapped:
+        body += f"<p>{mapped:,} of {len(rows):,} listings have map links. Open the search map for phone numbers where available.</p>"
+    else:
+        body += "<p>No map points are available for these listings. Check the address with the provider.</p>"
     if official and official.get("url"):
         body += "<p>" + anchor(official["url"], f"Open the official {name} child-care lookup") + "</p>"
     if province != "BC":
