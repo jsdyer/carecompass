@@ -65,6 +65,12 @@ def main():
     page.locator('#query').fill('Gamma')
     assert page.locator('#map-panel').is_hidden() and 'No map points' in page.locator('#map-status').inner_text()
     page.locator('#query').fill('Surrey')
+    sample['facilities']=[dict(row,id='four',province='MB',source='mb',name='Placeholder',coordinates=[-98.813876,53.760861])]
+    page.locator('#reset').click()
+    page.locator('#open-capture').set_input_files({'name':'placeholder.json','mimeType':'application/json','buffer':json.dumps(sample).encode()})
+    page.locator('#query').fill('Placeholder')
+    page.get_by_text('Map omitted.',exact=False).wait_for()
+    assert page.locator('#show-map').is_hidden()
     page.set_viewport_size({'width':1280,'height':1000})
     previous=json.loads((ROOT/'web/data/latest.json').read_text());previous['facilities']=previous['facilities'][:1];previous['checked_at']='2025-01-01T00:00:00Z'
     page.locator('#open-capture').set_input_files({'name':'earlier.json','mimeType':'application/json','buffer':json.dumps(previous).encode()})

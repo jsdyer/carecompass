@@ -1,5 +1,8 @@
 {
   "page_size": 40,
+  "excluded_map_points": {
+    "MB": [[-98.813876, 53.760861]]
+  },
   "default_province": "",
   "sources": [
     {

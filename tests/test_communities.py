@@ -28,15 +28,18 @@ class CommunityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             stage=Path(tmp)
             (stage/"data").mkdir()
-            (stage/"config.json").write_text(json.dumps({"community_guides":{"NS":{"Area":["New Town","Empty"]}}}))
+            (stage/"config.json").write_text(json.dumps({"community_guides":{"NS":{"Area":["New Town","Empty"]}}, "excluded_map_points":{"NS":[[-63,45]]}}))
             row=ns({"facility_identifier":"zz","facility_name":"A & B <Daycare>","city":"NEW TOWN","age_infant":"Yes","phone":"902-555-0111"})
             source={"id":"ns","name":"NS directory","url":"https://example.com","licence":"Licence","licence_url":"https://example.com/open"}
+            row["coordinates"] = [-63,45]
             record={"sources":[source],"facilities":[row],"checked_at":"2025-10-02T12:23:06Z"}
             def render():
                 (stage/"data/latest.json").write_text(json.dumps(record))
                 build_guides(stage,{"url":"/carecompass/"},True)
                 return (stage/"records/ns-new-town/index.html").read_text()
             page=render()
+            self.assertIn("Map omitted",page)
+            self.assertNotIn("mlat=45",page)
             self.assertIn("A &amp; B",page)
             self.assertIn('tel:+19025550111',page)
             self.assertIn('id="infant-care"',page)

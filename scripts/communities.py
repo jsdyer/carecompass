@@ -114,6 +114,8 @@ def listing_contacts(row):
     if coords and len(coords) == 2 and all(isinstance(n, (float, int)) for n in coords):
         lon, lat = coords
         links.append(anchor(f"https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=17/{lat}/{lon}", "View map"))
+    if row.get("excluded_point"):
+        links.append("Map omitted. Different communities share this point. Confirm the address before travelling.")
     if not row.get("phone"):
         links.insert(0, "Phone not supplied")
     return "<span>" + "<br>".join(links) + "</span>"
@@ -353,6 +355,9 @@ def build_guides(stage, tool, live):
     sources = province_sources(data)
     rows = defaultdict(list)
     for facility in data["facilities"]:
+        excluded = config.get("excluded_map_points", {}).get(facility["province"], [])
+        if facility.get("coordinates") in excluded:
+            facility = dict(facility, coordinates=None, excluded_point=True)
         rows[(facility["province"], local_key(facility.get("city", "")))].append(facility)
     paths = ["records/"]
     sections, options, navigation = [], [], []

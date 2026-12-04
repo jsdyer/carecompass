@@ -128,9 +128,13 @@ function contactLinks(row) {
   }
   return contacts;
 }
+function excludedPoint(row) {
+  return (config.excluded_map_points?.[row.province] || []).some(([lon,lat]) =>
+    row.coordinates?.[0] === lon && row.coordinates?.[1] === lat);
+}
 function hasPoint(row) {
   const point = row.coordinates;
-  return !row.location_withheld && Array.isArray(point) && point.length === 2 &&
+  return !row.location_withheld && !excludedPoint(row) && Array.isArray(point) && point.length === 2 &&
     point.every(Number.isFinite) && Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 90;
 }
 function card(row){const node=el('article',undefined,'card');node.append(el('span',[row.province,row.type].filter(Boolean).join(' · '),'eyebrow'),el('h2',presentText(row.name, words)),el('p',presentAddress(row.address, cities, words),'address'));
@@ -199,7 +203,9 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
     contacts.append(locate);
   } else if (row.location_withheld) {
     node.append(el('p','Location withheld. Only the published postal prefix is shown.','small'));
-  } else contacts.append(el('span','No map point in this directory.','small'));
+  } else contacts.append(el('span',excludedPoint(row)
+    ? 'Map omitted. The directory uses this point for different communities. Confirm the street address with the provider.'
+    : 'No map point in this directory.','small'));
   node.append(contacts);
   const button=el('button',saved[row.id]?'Remove from shortlist':'Add to shortlist',saved[row.id]?'quiet':'');button.addEventListener('click',()=>{if(saved[row.id])delete saved[row.id];else saved[row.id]={status:'To contact',note:'',updated:new Date().toISOString()};persist();render();});node.append(button);
   if(saved[row.id]){const form=el('div',undefined,'plan');const label=el('label','Contact status'),select=el('select');for(const status of ['To contact','Contacted','Waitlisted','Visit booked','Place offered','Not a fit']){const o=el('option',status);o.value=status;select.append(o);}select.value=saved[row.id].status;label.append(select);const notes=el('label','Private contact notes'),textarea=el('textarea');textarea.value=saved[row.id].note;textarea.placeholder='Fees, next call, questions…';textarea.maxLength=3000;notes.append(textarea);for(const input of [select,textarea])input.addEventListener(input===textarea?'input':'change',()=>{saved[row.id]={status:select.value,note:textarea.value,updated:new Date().toISOString()};persist();});form.append(label,notes);node.append(form);}return node;
@@ -280,6 +286,9 @@ let selectedProvider;
 function popup(rows) {
   const node = el('div',undefined,'map-contacts');
   if (rows.length > 1) node.append(el('strong',rows.length+' listings at this point'));
+  if (new Set(rows.map(r=>r.address)).size > 1) {
+    node.append(el('p','Different addresses share this point. Confirm the location before travelling.'));
+  }
   if (rows.includes(selectedProvider)) rows = [selectedProvider,...rows.filter(r=>r!==selectedProvider)];
   for (const row of rows) {
     const entry = el('div');
