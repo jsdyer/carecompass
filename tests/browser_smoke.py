@@ -33,7 +33,7 @@ def main():
     page.locator('#query').fill('Halifax')
     page.locator('.card').first.get_by_role('button',name='Add to shortlist',exact=True).click()
     page.locator('.card').first.locator('textarea').fill('<img src=x onerror=alert(1)> Call Tuesday')
-    page.locator('#query').click()
+    # Reload while the note still has focus. An edit must survive without a blur event.
     page.reload();page.wait_for_function("!document.querySelector('#status').textContent.startsWith('Loading')");page.locator('#saved-only').check()
     assert page.locator('.card').count()==1
     assert 'Call Tuesday' in page.locator('textarea').input_value()
@@ -160,6 +160,7 @@ def main():
      source = next(s for s in current['sources'] if s['id'] == code.lower())
      if source.get('check_status') == 'retained':
       assert 'latest source check could not complete' in page.locator('#scope-note').inner_text()
+      assert page.locator('#scope-note a').get_attribute('href') == source['url']
       assert source['checked_at'][:10] in page.locator('#scope-note').inner_text()
      assert 'Province or territory' in page.locator('label').filter(has=page.locator('#province')).inner_text()
      if code in ('NT','NU'): assert page.locator('#age').is_disabled()

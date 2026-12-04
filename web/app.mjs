@@ -97,7 +97,11 @@ function updatePublicLink() {
   history.replaceState(null, '', current);
 }
 
-function persist(){const ok=saveEntries(storage,saved);$('storage-status').textContent=ok?'Shortlist saved on this device.':'Browser storage is unavailable. Keep this tab open and export your shortlist.';}
+function persist(){
+  const ok=saveEntries(storage,saved);
+  const message=ok?'Shortlist saved on this device.':'Browser storage is unavailable. Keep this tab open and export your shortlist.';
+  if ($('storage-status').textContent !== message) $('storage-status').textContent=message;
+}
 function link(text,url){const a=el('a',text);a.href=safeURL(url)||'#';a.target='_blank';a.rel='noopener noreferrer';return a;}
 function card(row){const node=el('article',undefined,'card');node.append(el('span',[row.province,row.type].filter(Boolean).join(' · '),'eyebrow'),el('h2',presentText(row.name, words)),el('p',presentAddress(row.address, cities, words),'address'));
   const badges=el('div',undefined,'badges');
@@ -162,7 +166,7 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
   }
   const site=safeURL(row.website);if(site)contacts.append(link('Provider website ↗',site));if(row.email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)){const a=el('a','Email provider');a.href='mailto:'+row.email;contacts.append(a);}node.append(contacts);
   const button=el('button',saved[row.id]?'Remove from shortlist':'Add to shortlist',saved[row.id]?'quiet':'');button.addEventListener('click',()=>{if(saved[row.id])delete saved[row.id];else saved[row.id]={status:'To contact',note:'',updated:new Date().toISOString()};persist();render();});node.append(button);
-  if(saved[row.id]){const form=el('div',undefined,'plan');const label=el('label','Contact status'),select=el('select');for(const status of ['To contact','Contacted','Waitlisted','Visit booked','Place offered','Not a fit']){const o=el('option',status);o.value=status;select.append(o);}select.value=saved[row.id].status;label.append(select);const notes=el('label','Private contact notes'),textarea=el('textarea');textarea.value=saved[row.id].note;textarea.placeholder='Fees, next call, questions…';textarea.maxLength=3000;notes.append(textarea);for(const input of [select,textarea])input.addEventListener('change',()=>{saved[row.id]={status:select.value,note:textarea.value,updated:new Date().toISOString()};persist();});form.append(label,notes);node.append(form);}return node;
+  if(saved[row.id]){const form=el('div',undefined,'plan');const label=el('label','Contact status'),select=el('select');for(const status of ['To contact','Contacted','Waitlisted','Visit booked','Place offered','Not a fit']){const o=el('option',status);o.value=status;select.append(o);}select.value=saved[row.id].status;label.append(select);const notes=el('label','Private contact notes'),textarea=el('textarea');textarea.value=saved[row.id].note;textarea.placeholder='Fees, next call, questions…';textarea.maxLength=3000;notes.append(textarea);for(const input of [select,textarea])input.addEventListener(input===textarea?'input':'change',()=>{saved[row.id]={status:select.value,note:textarea.value,updated:new Date().toISOString()};persist();});form.append(label,notes);node.append(form);}return node;
 }
 function render() {
   const province = $('province').value;
@@ -191,12 +195,26 @@ function render() {
     SK:'Saskatchewan covers centre listings. Family and group homes and unclassified entries remain in the official provincial finder. A missing infant label means unknown. Ask centres about current openings.',
     PE:'PEI covers a dated review of public centre profiles, including school-age programs. Family homes remain in the official registry. Under 3 matches an explicit under-two or two-year age group. This capture is reviewed manually; check the official profile for changes.'
   };
-  const retained = data.sources.filter(s => s.check_status === 'retained' && (!province || s.id.toUpperCase() === province));
-  const reviewed = data.sources.filter(s => s.refresh_method === 'browser_review' && (!province || s.id.toUpperCase() === province));
-  const warning = [...retained.map(s => (s.province_name || s.name) + ': the latest source check could not complete. Showing the directory verified '+s.checked_at.slice(0,10)+'. Confirm details on the official site.'),
-    ...reviewed.map(s => (s.province_name || s.name) + ': browser-reviewed '+s.checked_at.slice(0,10)+'. Later site builds do not update this review date.')].join(' ');
-  scope.hidden = !messages[province] && !warning;
-  scope.textContent = [messages[province], warning].filter(Boolean).join(' ');
+  // Keep the warning next to the affected results, including cross-province searches.
+  const visible = new Set(filtered.map(row => row.source));
+  const relevant = data.sources.filter(s => province ? s.id.toUpperCase() === province : !active || visible.has(s.id));
+  scope.textContent = messages[province] || '';
+  for (const s of relevant) {
+    const name = s.province_name || s.name;
+    const date = s.checked_at.slice(0,10);
+    let notice;
+    if (s.check_status === 'retained') {
+      const attempt = s.last_attempt_at ? ' on ' + s.last_attempt_at.slice(0,10) : '';
+      notice = name + ' · The latest source check could not complete' + attempt + '. Showing the directory verified ' + date + '. ';
+      if (s.check_failed_at === 'permission_page') notice += 'We could not verify the publisher’s reuse terms. ';
+    } else if (s.refresh_method === 'browser_review') {
+      notice = name + ' · Reviewed manually on ' + date + '. Later site builds do not update this date. ';
+    } else continue;
+    if (scope.hasChildNodes()) scope.append(el('br'));
+    scope.append(document.createTextNode(notice));
+    if (safeURL(s.url)) scope.append(link('Check the official ' + name + ' directory ↗',s.url));
+  }
+  scope.hidden = !scope.hasChildNodes();
   $('results').replaceChildren(...filtered.slice(0,limit).map(card));
   $('show-map').hidden = !active || !filtered.some(row => row.coordinates);
   $('more').hidden = filtered.length <= limit;

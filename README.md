@@ -10,6 +10,8 @@ British Columbia’s map covers licensed facilities receiving ministry funding. 
 For PEI, try Charlottetown or Summerside; for Saskatchewan, try Saskatoon or Regina. PEI’s Under 3 filter matches under-two or two-year age labels, without claiming infant availability. Part-time registration does not establish a part-day program. PEI is manually reviewed and shows its original review date. For Newfoundland and Labrador, search by community, street or centre name; postal codes are not included in this extract. Its Under 3 filter matches a minimum age below 36 months, so read the exact range before calling. Communities and postal codes use the addresses in each source. Some official records contain only a locality or the address of an agency. Use the official finder for the most recent information. Map points appear only where supplied. Search stays in the browser. Opening the map requests map tiles from OpenStreetMap.
 <!-- /coolcode:guide -->
 
+Shortlist notes are saved locally as you type, including before you leave a field. A retained directory shows its last verified date, its latest attempted check when available, and a direct publisher link beside the affected results. A successful site build alone never advances those source dates.
+
 ## Sources and date meanings
 
 - [BC Child Care Map](https://catalogue.data.gov.bc.ca/dataset/child-care-map-data): official [ArcGIS layer 700](https://delivery.maps.gov.bc.ca/arcgis/rest/services/mpcm/bcgwpub/MapServer/700). Enumerates every object ID, fetches batches and validates exact ID/count coverage. Facility IDs are preserved. BC advertises daily updates; a whole-layer edition date is not supplied, so it is shown as unknown. Vacancy dates are provider-reported and remain separate.
