@@ -1,11 +1,12 @@
 {
   "schema": 1,
   "checked_at": "2026-11-29T11:44:30.955288+00:00",
-  "last_attempt_at": "2026-12-04T11:37:51.202129+00:00",
+  "last_attempt_at": "2026-12-04T13:09:08.760721+00:00",
   "record_count": 22971,
   "retained_sources": [
     "yt",
-    "nu"
+    "nu",
+    "nt"
   ],
   "automated_checked_at": "2026-11-29T11:44:30.955288+00:00",
   "reviewed_sources": {
@@ -15,92 +16,94 @@
     {
       "id": "yt",
       "record_count": 76,
-      "checked_at": "2026-11-29T12:08:30.055997+00:00",
+      "checked_at": "2026-12-04T13:06:27.328801+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-04T11:37:51.202129+00:00",
+      "last_attempt_at": "2026-12-04T13:09:08.760721+00:00",
       "check_failed_at": "permission_page",
       "check_error": "Territorial source download failed: https://yukon.ca/en/copyright (HTTP Error 403: Forbidden)",
-      "directory_checked_at": "2026-12-03T02:46:20.164093+00:00",
-      "directory_check_result": "unavailable"
+      "directory_check_result": "unavailable",
+      "independent_checked_at": "2026-12-04T13:06:27.328801+00:00"
     },
     {
       "id": "nu",
       "record_count": 55,
       "checked_at": "2026-11-29T11:44:30.955288+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-04T11:37:51.202129+00:00",
+      "last_attempt_at": "2026-12-04T13:09:08.760721+00:00",
       "check_failed_at": "permission_page",
-      "check_error": "Territorial source download failed: https://www.gov.nu.ca/en/copyright (HTTP Error 403: Forbidden)"
+      "check_error": "Territorial source download failed: https://www.gov.nu.ca/en/copyright (HTTP Error 403: Forbidden)",
+      "indexed_review_at": "2026-12-04T13:07:46.693076+00:00"
     },
     {
       "id": "nt",
       "record_count": 127,
       "checked_at": "2026-12-04T11:42:21.919763+00:00",
-      "check_status": "verified",
-      "last_attempt_at": "2026-12-04T11:37:51.202129+00:00"
+      "check_status": "retained",
+      "last_attempt_at": "2026-12-04T13:09:08.760721+00:00",
+      "check_error": "Territorial source download failed: https://www.ece.gov.nt.ca/en/www.ffcnwt.com (HTTP Error 504: Gateway Timeout)"
     },
     {
       "id": "bc",
       "record_count": 6121,
-      "checked_at": "2026-12-04T11:42:33.306010+00:00",
+      "checked_at": "2026-12-04T13:12:28.842493+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-04T11:37:51.202129+00:00"
+      "last_attempt_at": "2026-12-04T13:09:08.760721+00:00"
     },
     {
       "id": "ns",
       "record_count": 338,
-      "checked_at": "2026-12-04T11:42:51.939919+00:00",
+      "checked_at": "2026-12-04T13:12:30.308400+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-04T11:37:51.202129+00:00"
+      "last_attempt_at": "2026-12-04T13:09:08.760721+00:00"
     },
     {
       "id": "nb",
       "record_count": 961,
-      "checked_at": "2026-12-04T11:42:57.396388+00:00",
+      "checked_at": "2026-12-04T13:12:34.867992+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-04T11:37:51.202129+00:00"
+      "last_attempt_at": "2026-12-04T13:09:08.760721+00:00"
     },
     {
       "id": "on",
       "record_count": 6368,
-      "checked_at": "2026-12-04T11:42:59.139518+00:00",
+      "checked_at": "2026-12-04T13:12:36.015921+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-04T11:37:51.202129+00:00"
+      "last_attempt_at": "2026-12-04T13:09:08.760721+00:00"
     },
     {
       "id": "ab",
       "record_count": 3087,
-      "checked_at": "2026-12-04T11:43:00.435714+00:00",
+      "checked_at": "2026-12-04T13:12:37.993770+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-04T11:37:51.202129+00:00"
+      "last_attempt_at": "2026-12-04T13:09:08.760721+00:00"
     },
     {
       "id": "qc",
       "record_count": 3804,
-      "checked_at": "2026-12-04T11:43:02.059757+00:00",
+      "checked_at": "2026-12-04T13:12:39.399626+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-04T11:37:51.202129+00:00"
+      "last_attempt_at": "2026-12-04T13:09:08.760721+00:00"
     },
     {
       "id": "mb",
       "record_count": 1240,
-      "checked_at": "2026-12-04T11:43:56.360583+00:00",
+      "checked_at": "2026-12-04T13:13:22.167350+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-04T11:37:51.202129+00:00"
+      "last_attempt_at": "2026-12-04T13:09:08.760721+00:00"
     },
     {
       "id": "nl",
       "record_count": 272,
-      "checked_at": "2026-12-04T11:44:03.862264+00:00",
+      "checked_at": "2026-12-04T13:13:26.796268+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-04T11:37:51.202129+00:00"
+      "last_attempt_at": "2026-12-04T13:09:08.760721+00:00"
     },
     {
       "id": "sk",
       "record_count": 408,
-      "checked_at": "2026-12-04T11:44:04.856362+00:00",
+      "checked_at": "2026-12-04T13:13:28.217120+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-04T11:37:51.202129+00:00"
+      "last_attempt_at": "2026-12-04T13:09:08.760721+00:00"
     },
     {
       "id": "pe",
