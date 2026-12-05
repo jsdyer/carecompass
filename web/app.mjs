@@ -26,8 +26,9 @@ function updateCaptureCoverage() {
     const code = source.id.toUpperCase();
     return [code, source.province_name || publishedNames.get(code) || code];
   });
-  $('province').replaceChildren(new Option('Choose a province or territory', ''), ...names.map(([code, name]) => new Option(name, code)));
+  $('province').replaceChildren(new Option('All regions', ''), ...names.map(([code, name]) => new Option(name, code)));
   selectValue('province', selected);
+  $('coverage-count').textContent = data.facilities.length.toLocaleString('en-CA')+' listings in '+names.length+' '+(names.length === 1 ? 'region' : 'regions');
   $('coverage-names').textContent = new Intl.ListFormat('en-CA').format(names.map(([, name]) => name));
   directoryRows = [...data.facilities].sort(compareProviders);
   cities = new Map(Object.values(config.community_guides).flatMap(regions =>
@@ -207,7 +208,18 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
     ? 'Map omitted. The directory uses this point for different communities. Confirm the street address with the provider.'
     : 'No map point in this directory.','small'));
   node.append(contacts);
-  const button=el('button',saved[row.id]?'Remove from shortlist':'Add to shortlist',saved[row.id]?'quiet':'');button.addEventListener('click',()=>{if(saved[row.id])delete saved[row.id];else saved[row.id]={status:'To contact',note:'',updated:new Date().toISOString()};persist();render();});node.append(button);
+  const button = el('button', saved[row.id] ? 'Remove from shortlist' : 'Add to shortlist', saved[row.id] ? 'quiet' : '');
+  button.dataset.shortlist = row.id;
+  button.addEventListener('click', () => {
+    if (saved[row.id]) delete saved[row.id];
+    else saved[row.id] = {status:'To contact', note:'', updated:new Date().toISOString()};
+    persist();
+    render();
+    // Rendering replaces every card. Keep keyboard users at their provider.
+    const replacement = $('results').querySelector('[data-shortlist="' + CSS.escape(row.id) + '"]');
+    (replacement || $('status')).focus();
+  });
+  node.append(button);
   if(saved[row.id]){const form=el('div',undefined,'plan');const label=el('label','Contact status'),select=el('select');for(const status of ['To contact','Contacted','Waitlisted','Visit booked','Place offered','Not a fit']){const o=el('option',status);o.value=status;select.append(o);}select.value=saved[row.id].status;label.append(select);const notes=el('label','Private contact notes'),textarea=el('textarea');textarea.value=saved[row.id].note;textarea.placeholder='Fees, next call, questions…';textarea.maxLength=3000;notes.append(textarea);for(const input of [select,textarea])input.addEventListener(input===textarea?'input':'change',()=>{saved[row.id]={status:select.value,note:textarea.value,updated:new Date().toISOString()};persist();});form.append(label,notes);node.append(form);}return node;
 }
 function render() {
@@ -223,6 +235,9 @@ function render() {
   const name = $('province').selectedOptions[0]?.textContent;
   $('browse-province').hidden = !province || !!q || !!community || hasServices || usingShortlist || browseProvince === province;
   $('browse-province').textContent = 'Browse all '+name+' listings';
+  $('saved-count').textContent = Object.keys(saved).length.toLocaleString('en-CA');
+  $('see-results').hidden = !active;
+  $('see-results').textContent = 'View '+filtered.length.toLocaleString('en-CA')+(filtered.length === 1 ? ' result' : ' results')+' ↓';
   const scope = $('scope-note');
   const messages = {
     MB:'Manitoba preserves provider privacy choices. Hidden locations are searchable by the published postal prefix.',
@@ -282,6 +297,7 @@ $('browse-province').addEventListener('click', () => {
   browseProvince = $('province').value;
   updatePublicLink();
   render();
+  jumpToResults();
 });
 const markers = new Map();
 let selectedProvider;
@@ -315,7 +331,7 @@ function renderMap(focusRow) {
   map.invalidateSize();
   for (const [key,rows] of groups) {
     const [lon,lat] = rows[0].coordinates;
-    const marker = L.circleMarker([lat,lon],{radius:rows.length>1?9:7,color:'#185d51',weight:2,fillOpacity:.7});
+    const marker = L.circleMarker([lat,lon],{radius:rows.length>1?9:7,color:'#692143',fillColor:'#f45b46',weight:2,fillOpacity:.7});
     marker.bindPopup(()=>popup(rows),{maxHeight:205,maxWidth:240}).addTo(layer);
     markers.set(key,marker);
   }
@@ -342,6 +358,20 @@ function toggleMap(open,focusRow) {
     renderMap(focusRow);
   }
 }
+function jumpToResults() {
+  $('status').focus({preventScroll:true});
+  $('status').scrollIntoView({block:'start'});
+}
+document.querySelector('a[href="#official-directory-list"]').addEventListener('click', () => {
+  $('official-directory-list').open = true;
+});
+$('see-results').addEventListener('click',jumpToResults);
+$('query').addEventListener('keydown',event => {
+  if (event.key === 'Enter' && !event.isComposing && !$('see-results').hidden) {
+    event.preventDefault();
+    jumpToResults();
+  }
+});
 $('show-map').addEventListener('click',()=>toggleMap($('map-panel').hidden));
 for (const id of ['query','province','community',...serviceParams,'saved-only']) {
   $(id).addEventListener(id === 'query' ? 'input' : 'change', () => {

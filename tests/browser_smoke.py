@@ -30,8 +30,20 @@ def main():
     page.locator('#browse-province').click()
     assert page.locator('.card').count()>0 and 'province=BC' in page.url
     page.locator('#reset').click()
+    page.set_viewport_size({'width':320,'height':800})
+    assert page.locator('link[rel=icon]').get_attribute('href').endswith('care-pin.svg')
     page.locator('#query').fill('Halifax')
+    page.locator('#query').press('Enter')
+    assert page.evaluate('document.activeElement.id') == 'status'
+    assert page.locator('#see-results').is_visible()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.locator('#see-results').click()
+    assert page.evaluate('document.activeElement.id') == 'status'
+    page.screenshot(path=str(screenshots/'mobile-results.png'))
+    page.set_viewport_size({'width':1280,'height':1000})
     page.locator('.card').first.get_by_role('button',name='Add to shortlist',exact=True).click()
+    assert page.locator('#saved-count').inner_text() == '1'
+    assert page.evaluate("document.activeElement.hasAttribute('data-shortlist')")
     page.locator('.card').first.locator('textarea').fill('<img src=x onerror=alert(1)> Call Tuesday')
     # Reload while the note still has focus. An edit must survive without a blur event.
     page.reload();page.wait_for_function("!document.querySelector('#status').textContent.startsWith('Loading')");page.locator('#saved-only').check()

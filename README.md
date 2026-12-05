@@ -3,7 +3,7 @@
 [Use Care Compass](https://coolcode.ca/carecompass/) to look for child care near a community, street or postal code. The directory includes all ten provinces and three territories. Provider coverage and update methods vary; PEI uses a dated browser review of public centre profiles. The official-directory links cover all ten provinces and three territories.
 
 <!-- coolcode:guide -->
-Start with a community, a postal code or a provider name. Open a community guide to see the published services near you. Save providers and contact notes privately on this device. A blank search opens on the search controls.
+Start with a community, a postal code or a provider name. Results update as you type. Press Enter or select the result count to jump to the matches. Open a community guide to see the published services near you. Save providers and contact notes privately on this device. A blank search opens on the search controls.
 
 British Columbia’s map covers licensed facilities receiving ministry funding. Its dated vacancy indicators come from that map. Ontario lists active centres and home child-care agency offices. Alberta lists programs in its quarterly publication. Québec lists operating CPEs and garderies by contact location. Manitoba lists licensed, open centres, nursery schools and family or group homes, with the provider’s public contact details. Hidden locations remain limited to the published postal prefix. New Brunswick publishes language of service and licensed age-group capacities. Newfoundland and Labrador lists named child-care centres with exact age ranges, public contact details and Operating Grant Program participation. Family-home community totals and family resource programs remain in the official provincial finder. Nova Scotia publishes licensed ages and program details. Yukon lists centres and family day homes with exact age wording and capacity. The Northwest Territories supplies open provider profiles and public contacts. Nunavut contributes four dated regional contact lists; mailing addresses are labelled. Saskatchewan adds centre contacts and explicitly published infant categories; family homes and unclassified providers remain in its official finder. PEI adds a dated review of public centre profiles with published ages, hours and direct registry links. Family homes remain in the PEI registry. Published capacity describes authorized places. Call a provider to check openings and fees.
 
@@ -44,6 +44,8 @@ The offline build generates the community directory, individual guides, telephon
 Every validated capture is retained in Git history. Visitors can download a public directory JSON and reopen it later; the displayed coverage/check dates and counts follow that file. Exported shortlist CSV contains the visitor’s private notes; it is separate from directory JSON.
 
 ## Development and checks
+
+The directory and generated community guides share the family map pin in `web/care-pin.svg` and the styles in `web/style.css`. Check a populated shortlist, source warnings and a community guide at phone and desktop widths after changing either file.
 
 ```sh
 node --test tests/*.test.mjs

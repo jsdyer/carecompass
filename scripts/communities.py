@@ -39,7 +39,7 @@ def render(stage, canonical_root, path, title, description, content, live):
     (folder / "index.html").write_text(f'''<!doctype html>
 <html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)} · Care Compass</title><meta name="description" content="{escape(description, quote=True)}">
-{canonical}<link rel="stylesheet" href="{back}style.css">{meta}</head><body class="community-guide" data-tool-id="carecompass">
+{canonical}<meta name="theme-color" content="#692143"><link rel="icon" type="image/svg+xml" href="{back}care-pin.svg"><link rel="stylesheet" href="{back}style.css">{meta}</head><body class="community-guide" data-tool-id="carecompass">
 <header><nav aria-label="Navigation">{anchor(back, "Care Compass")} · {directory}</nav><h1>{escape(title)}</h1></header>
 <main>{content}</main><footer>{anchor(back, "Search the full child-care directory")} {anchor("https://coolcode.ca/", "CoolCode.ca")}</footer></body></html>''', encoding="utf-8")
 
