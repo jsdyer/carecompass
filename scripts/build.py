@@ -9,6 +9,7 @@ import shutil
 import tempfile
 from urllib.parse import urlsplit
 
+import funding
 from communities import anchor, build_guides, joined_names, province_name, province_sources
 from search_metadata import add_search_metadata
 
@@ -57,7 +58,7 @@ def version_assets(stage):
 
     def local_reference(match):
         quote, relative = match.group(1), match.group(2)
-        target = stage / relative.removeprefix("./")
+        target = path.parent / relative.removeprefix("./")
         if target.is_file() and target.suffix in {".mjs", ".css", ".json"}:
             return f"{quote}{relative}?v={version}{quote}"
         return match.group(0)
@@ -65,7 +66,7 @@ def version_assets(stage):
     # Version imports and config fetches together, so an updated app never imports
     # a still-fresh cached module from the previous release.
     references = re.compile(r"([\"'])(\./[^\"'?]+)\1")
-    for path in [stage / "index.html", *stage.glob("*.mjs")]:
+    for path in [stage / "index.html", *stage.glob("*.mjs"), *(stage / funding.PATH).glob("*.mjs"), stage / funding.PATH / "index.html"]:
         path.write_text(references.sub(local_reference, path.read_text(encoding="utf-8")), encoding="utf-8")
     return version
 
@@ -101,7 +102,8 @@ def build(root=ROOT):
             if placeholder not in page:
                 raise ValueError(f"Missing template placeholder: {placeholder}")
             page = page.replace(placeholder, markup if on_coolcode else "")
-        options = build_guides(stage, tool, on_coolcode)
+        funding.publish(stage, "https://coolcode.ca" + tool["url"], on_coolcode)
+        options = build_guides(stage, tool, on_coolcode, extra_paths=[funding.PATH])
         page = page.replace("{{COMMUNITY_OPTIONS}}", options)
         capture = json.loads((stage / "data/latest.json").read_text(encoding="utf-8"))
         sources = province_sources(capture)

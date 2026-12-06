@@ -11,6 +11,33 @@ ROOT=Path(__file__).resolve().parents[1]
 class QuietHandler(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
 
+def check_funding(page,base):
+ page.goto(base+'records/bc-surrey/')
+ page.locator('a[href*="bc-child-care-funding"]').first.click()
+ page.wait_for_selector('#lab')
+ assert page.input_value('#region')=='Metro'
+ assert page.inner_text('#total')=='$22,176'
+ page.click('[data-demo="Fraser Valley"]')
+ assert page.inner_text('#public')=='$10,800'
+ assert page.inner_text('#parents')=='$8,244'
+ page.click('[data-demo=floor]')
+ assert page.inner_text('#public')=='$750'
+ assert page.inner_text('#parents')=='$200'
+ page.fill('#fee','199')
+ assert page.is_hidden('#result')
+ page.select_option('#kind','Family')
+ page.select_option('#age','2')
+ page.locator('#chart button').filter(has_text='Northern').click()
+ assert page.inner_text('#parents')=='$400'
+ assert page.inner_text('#public')=='$500'
+ page.fill('#count','1.2')
+ assert page.is_hidden('#result')
+ page.fill('#count','2')
+ assert page.inner_text('#total')=='$1,800'
+ page.click('#evidence summary')
+ assert page.locator('tbody tr').count()==36
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+
 def main():
  screenshots=ROOT/'browser-checks';screenshots.mkdir(exist_ok=True)
  with tempfile.TemporaryDirectory() as temp:
@@ -274,7 +301,15 @@ def main():
      if offline.locator('#providers summary').count(): offline.locator('#providers summary').first.click()
      assert offline.get_by_role('link',name='Official listing',exact=True).count()>0
      assert offline.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    offline.goto(base+'bc-child-care-funding/')
+    assert offline.locator('tbody tr').count()==36
     offline.close()
+    for width in (320,1200):
+     page.set_viewport_size(dict(width=width,height=900))
+     check_funding(page,base)
+    page.goto(base+'bc-child-care-funding/')
+    page.wait_for_selector('#lab')
+    page.screenshot(path=str(screenshots/'funding.png'),full_page=True)
     assert not errors,errors;browser.close()
    print('Browser task, persistence, safe text, source failures and mobile layout passed')
   finally:server.shutdown()

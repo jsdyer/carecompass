@@ -1,0 +1,41 @@
+{
+  "reviewed":"2026-12-06",
+  "through":"2027-03-31",
+  "url":"https://www2.gov.bc.ca/assets/gov/family-and-social-supports/child-care/childcarebc-programs/ccfri/ccfri_funding_guidelines_26_27.pdf",
+  "sha256":"3e93690370a5d32d5648f769647902903504e6fff6c1301a7d7fe9666be6945b",
+  "floor":200,
+  "ages":["Infant (0–18 months)","Toddler (18–36 months)","Age 3 to kindergarten entry"],
+  "caps":{"Group":[900,900,545],"Family":[600,600,500]},
+  "regions":{
+    "Fraser Valley":{
+      "Group":[[1587,1760,48],[1540,1741,46],[1099,1195,33]],
+      "Family":[[1071,1181,32],[1060,1137,32],[960,1000,29]],
+      "cities":["Langley","Maple Ridge","Pitt Meadows","Abbotsford","Chilliwack","Mission"]
+    },
+    "Metro":{
+      "Group":[[1848,2090,55],[1785,2050,54],[1260,1525,38]],
+      "Family":[[1256,1470,38],[1236,1470,37],[1057,1238,32]],
+      "cities":["Surrey","White Rock","Vancouver","Burnaby","Richmond","North Vancouver","West Vancouver","Delta","Coquitlam","Port Coquitlam","Port Moody","New Westminster"]
+    },
+    "Vancouver Island":{
+      "Group":[[1700,1895,51],[1669,1846,50],[1094,1187,33]],
+      "Family":[[1068,1200,32],[1030,1159,31],[978,1047,29]],
+      "cities":["Victoria","Langford","Nanaimo","Duncan","Courtenay","Campbell River"]
+    },
+    "Kootenay-Boundary":{
+      "Group":[[1500,1595,45],[1395,1617,42],[1037,1109,31]],
+      "Family":[[1000,1101,30],[1025,1141,31],[1000,1065,30]],
+      "cities":[]
+    },
+    "Northern":{
+      "Group":[[1313,1402,39],[1220,1340,37],[975,1072,29]],
+      "Family":[[937,1000,28],[931,1000,28],[900,950,27]],
+      "cities":["Prince George","Fort St John","Terrace"]
+    },
+    "Thompson-Okanagan":{
+      "Group":[[1514,1591,45],[1424,1589,43],[1029,1096,31]],
+      "Family":[[1000,1100,30],[1000,1100,30],[920,973,28]],
+      "cities":["Kelowna","West Kelowna","Penticton","Kamloops","Vernon"]
+    }
+  }
+}

@@ -32,6 +32,9 @@ jobs:
       - name: Refresh complete child-care directories
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: python3 scripts/refresh.py
+      - name: Check the B.C. funding guide against the reviewed edition
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: python3 scripts/funding.py
       - name: Test the application
         run: node --test tests/*.test.mjs
       - name: Test the builder

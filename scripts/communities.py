@@ -344,7 +344,9 @@ def place_page(province, city, rows, source, checked, others, words, official):
     return title, desc, body
 
 
-def build_guides(stage, tool, live):
+def build_guides(stage, tool, live, extra_paths=()):
+    import funding
+    fee_links = funding.region_links(stage)
     data = json.loads((stage / "data/latest.json").read_text())
     config = json.loads((stage / "config.json").read_text())
     groups = config["community_guides"]
@@ -359,7 +361,7 @@ def build_guides(stage, tool, live):
         if facility.get("coordinates") in excluded:
             facility = dict(facility, coordinates=None, excluded_point=True)
         rows[(facility["province"], local_key(facility.get("city", "")))].append(facility)
-    paths = ["records/"]
+    paths = ["records/", *extra_paths]
     sections, options, navigation = [], [], []
     for province, regions in groups.items():
         source = sources.get(province)
@@ -380,10 +382,15 @@ def build_guides(stage, tool, live):
                 paths.append(path)
                 others = [place for place in places if place[0] != slug]
                 title, desc, body = place_page(province, city, records, sources[province], source.get("checked_at", data["checked_at"]), others, words, official.get(province))
+                if province == "BC" and funding.PATH in extra_paths:
+                    href = fee_links.get(city.casefold(), "../../" + funding.PATH)
+                    body = '<p>' + anchor(href, "How much of a B.C. child care fee does the province cover?") + ' Compare regional examples and provider rules.</p>' + body
                 render(stage, base, path, title, desc, body, live)
                 province_options.append(f'<option data-province="{province}" value="{escape(slug)}">{escape(city)}</option>')
         if province_sections:
             navigation.append(anchor("#" + province.lower(), name))
+            if province == "BC" and funding.PATH in extra_paths:
+                province_sections.insert(0, '<p>' + anchor("../"+funding.PATH, "B.C. child care funding calculator") + '</p>')
             sections.append(f'<h2 id="{province.lower()}">{escape(name)}</h2>' + "".join(province_sections))
             options.append(f'<optgroup label="{escape(name, quote=True)}">' + "".join(province_options) + "</optgroup>")
     body = ("<p>Choose a community to explore its licensed child-care directory and make a contact shortlist. "

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en-CA"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B.C. child care funding calculator and daycare fees by region | Care Compass</title>
+<meta name="description" content="See how much of a B.C. daycare fee comes from families and how much comes from CCFRI funding. Compare six regions, provider fee limits and the 9½-hour rule.">
+<meta property="og:title" content="Who pays a B.C. daycare’s monthly fees?">
+<meta property="og:description" content="Split a child care fee between families and public funding. Try regional medians and explore rules for participating providers.">
+<meta name="theme-color" content="#692143">{{meta}}
+<link rel="icon" href="../care-pin.svg"><link rel="stylesheet" href="./fees.css">
+<script type="module" src="./fees.mjs"></script>
+</head><body data-tool-id="carecompass"><main>
+<nav><a href="../">← Care Compass</a><a href="../records/#bc">B.C. community guides</a><a href="#rules">Provider rules</a><a href="#evidence">Rates and source</a></nav>
+<header><p class="tag">British Columbia · Child care funding · 2026–27</p>
+<h1>Who pays a daycare’s monthly fees?</h1>
+<p>Imagine 12 full-time infant places at $1,587 each. Families could pay $687 per child while the province sends the provider <strong>$10,800 a month</strong> to cover the rest. Together they cover $19,044 in fees.</p>
+<p>The Child Care Fee Reduction Initiative (CCFRI) sends money directly to participating providers. They pass that reduction on to families. Other operating grants are separate.</p></header>
+<p id="term">April 2026 through March 2027 · All amounts in Canadian dollars</p>
+<section id="lab" hidden aria-labelledby="try">
+<h2 id="try">Split a month of fees</h2>
+<div class="presets"><button data-demo="Fraser Valley">Langley infants</button><button data-demo="Metro">Surrey infants</button><button data-demo="floor">Try a $950 fee</button></div>
+<a class="quick" href="#receipt" id="quick"></a>
+<div class="panel">
+<div class="controls">
+<label>Funding region<select id="region"></select></label>
+<label>Care setting<select id="kind"><option value="Group">Group care</option><option value="Family">Family or in-home care</option></select></label>
+<label>Care category<select id="age"></select></label>
+<small>Changing these choices loads the published regional median as the example fee.</small>
+<label>Monthly fee before reduction ($)<input id="fee" type="number" min="200" step=".01" value="1587" inputmode="decimal"></label>
+<label>Children at the same fee<input id="count" type="number" min="1" max="100000" value="12" inputmode="numeric"></label>
+<small>Combine places across providers if needed. This count makes no assumption about licensed capacity.</small>
+</div>
+<div class="receipt" id="receipt" tabindex="-1" aria-live="polite" aria-atomic="true">
+<p class="tag" id="caption">One month · Fees received</p>
+<p id="error"></p>
+<div id="result">
+<strong id="total"></strong><p id="equation"></p>
+<div class="bar" aria-hidden="true"><i id="publicBar"></i></div>
+<div class="line"><span>Program covers</span><b id="public"></b></div>
+<div class="line family"><span>Families cover</span><b id="parents"></b></div>
+<hr><h3>For each child</h3><p id="each"></p><p id="floor"></p>
+</div></div></div>
+<p id="limit"></p>
+<p class="small">Assumes approval, five days a week, more than four hours a day, monthly billing and the largest ordinary reduction. Enter at least $200 to try the standard floor. Excludes exceptions, separate preschool programs, shorter schedules, $10 a Day centres, optional charges and additional family benefits. A directory listing alone cannot establish participation or fees.</p>
+<h2>How do six regions compare?</h2>
+<p id="comparison"></p>
+<p class="key"><span>Program</span> <span class="family">Families</span> · One child per month</p>
+<div id="chart"></div>
+<p>Choose a row to load that median. The program groups school districts together. Langley (SD35) is in Fraser Valley and Surrey (SD36) is in Metro. Check Appendix A for your district.</p>
+</section>
+<noscript><p>Enable JavaScript to change the example. The calculation and all regional rates appear below.</p></noscript>
+<section id="rules"><h2>What changes the amount a provider can charge?</h2>
+<article><h3>Does a $900 reduction always mean $900 off?</h3><p>No. In this full-time monthly example, subtract the smaller of the category maximum and the amount above $200. An eligible $950 infant group fee leaves room for $750 of funding. Another benefit may reduce what a family ultimately pays. The ministry can approve exceptions.</p></article>
+<article><h3>Can a daycare charge extra for the ninth hour?</h3><p>From April 2026, participating providers cannot add an optional extra-hours charge within the first 9½ hours of a day. A shorter program can still operate. Incidental late pickup charges and genuinely optional services such as meals can follow different rules. Providers cannot simply reclassify previously included care as optional.</p></article>
+<article><h3>Can a centre raise its own prices by 3%?</h3><p>The usual annual increase limit uses the <strong>regional median</strong>. For group infant care, the published limit is a $48 increase in the monthly fee in Fraser Valley and $55 in Metro. Established providers need approval even within the limit. Larger increases require exceptional review.</p><p>A different entry benchmark applies to new, newly participating and certain modified programs. Exceptions exist. The benchmark is neither a recommended price nor a universal ceiling.</p></article>
+<article><h3>What else can an operator receive?</h3><p>For a 20-day month, the province gives separate maximum examples of <strong>$240 per child</strong> in base operating funding and <strong>$96 per child</strong> for participating in CCFRI. Wage support has separate conditions. Actual entitlements depend on the provider and care offered. The calculator leaves these out. Fee receipts alone cannot tell you profit.</p></article>
+</section>
+<section id="evidence"><h2>Where do these amounts come from?</h2>
+<p>Care Compass reviewed the <a href="{{source}}">B.C. 2026–27 CCFRI funding guide (PDF)</a> on {{reviewed}}. See pages 4–6 for payments, section 4.6 for optional charges, tables 2–5 for provider limits and appendices A and D for regions and medians.</p>{{note}}
+<details><summary>See monthly medians, reductions and provider limits</summary>
+<p>The reduction column gives a maximum. The increase column shows the usual annual limit as a change to the monthly price. These figures cover full-time care before kindergarten in the examples above.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Monthly rate table">
+<table><caption>2026–27 guide amounts in CAD</caption><thead><tr><th scope="col">Region, setting and age</th><th scope="col">Median</th><th scope="col">Reduction</th><th scope="col">Entry benchmark</th><th scope="col">Increase</th></tr></thead>
+<tbody>{{rows}}</tbody></table></div></details>
+<p>Ask the provider for its approved fee, written reduction and included hours. Check the <a href="https://mychildcareservices.gov.bc.ca/ccfri-estimator">provincial estimator</a> for participating facilities.</p>
+</section>
+<footer>Calculations stay in your browser. No names or income needed. <a href="../?province=BC">Find B.C. providers</a> · <a href="https://coolcode.ca/report/?tool=carecompass">Report a correction</a></footer>
+</main><script type="application/json" id="rates">{{rates}}</script></body></html>
