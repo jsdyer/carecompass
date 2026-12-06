@@ -63,7 +63,12 @@ export function vacancyLabel(row) {
   if (!Number.isFinite(time.getTime()) || time.toISOString().slice(0,10) !== stamp) return status;
   return status+' · Vacancy information dated '+reportDate.format(time);
 }
+export function hasEmail(row) {
+  return /^[^\s<>@?]+@[^\s<>@?]+\.[^\s<>@?]+$/.test(row.email || '');
+}
 export function matches(row,filters){
+  if (filters.contact === 'phone' && !row.phone?.trim()) return false;
+  if (filters.contact === 'email' && !hasEmail(row)) return false;
   const fold = value => value.normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase().replaceAll('ı', 'i').replace(/[\s\p{P}]+/gu,'');
   const q=fold(filters.q || '');
   const hay=fold([row.name,row.source_name,row.address,row.city,row.postal].join(' '));
@@ -72,4 +77,12 @@ export function matches(row,filters){
 }
 export function loadSaved(storage){try{const data=JSON.parse(storage.getItem(STORAGE_KEY)||'{}');return data&&typeof data==='object'&&!Array.isArray(data)?Object.fromEntries(Object.entries(data).filter(([id,v])=>/^[a-z]{2}-[\w-]+$/.test(id)&&v&&typeof v==='object').map(([id,v])=>[id,{status:String(v.status||'To contact').slice(0,80),note:String(v.note||'').slice(0,3000),updated:String(v.updated||'')}])):{};}catch{return {};}}
 export function saveEntries(storage,entries){try{storage.setItem(STORAGE_KEY,JSON.stringify(entries));return true;}catch{return false;}}
-export function csv(rows,saved){const quote=v=>'"'+String(v??'').replace(/^[\s]*[=+@-]/,"'$&").replaceAll('"','""')+'"';return [['Name','Province or territory','Address','Phone','Contact status','Private note'],...rows.filter(r=>saved[r.id]).map(r=>[r.name,r.province,r.address,r.phone,saved[r.id].status,saved[r.id].note])].map(row=>row.map(quote).join(',')).join('\r\n');}
+export function csv(rows,saved,sources=[]) {
+  const quote=v=>'"'+String(v??'').replace(/^[\s]*[=+@-]/,"'$&").replaceAll('"','""')+'"';
+  const on=sources.find(s=>s.id==='on');
+  const credit=on?.phone_credit ? on.phone_credit+' Checked '+on.phone_checked_at.slice(0,10)+'. '+on.phone_terms : '';
+  return [['Name','Province or territory','Address','Phone','Contact status','Private note','Email','Official lookup','Ontario phone source'],
+    ...rows.filter(r=>saved[r.id]).map(r=>[r.name,r.province,r.address,r.phone,saved[r.id].status,saved[r.id].note,
+      hasEmail(r) ? r.email : '',safeURL(r.official_url)||'',r.source==='on' && r.phone ? credit : ''])]
+    .map(row=>row.map(quote).join(',')).join('\r\n');
+}

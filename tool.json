@@ -1,7 +1,7 @@
 {
   "id": "carecompass",
   "title": "Care Compass",
-  "description": "Find child care across all provinces and territories, save a private shortlist and explore how B.C. splits daycare fees between families and public funding.",
+  "description": "Find child care across Canada, filter by phone or email, save a private shortlist and explore how B.C. splits daycare fees between families and public funding.",
   "category": "places",
   "tags": [
     "child care",
@@ -19,6 +19,7 @@
     "Nunavut",
     "Prince Edward Island",
     "Saskatchewan",
+    "daycare phone numbers",
     "daycare fees",
     "CCFRI",
     "child care funding"
@@ -30,8 +31,8 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Official directories and a dated PEI registry centre index cover all provinces and territories. Provider coverage varies. PEI is manually reviewed; other sources are checked daily. Openings require confirmation. B.C. funding examples use a separately reviewed 2026–27 guide.",
-    "cadence": "Daily checks; PEI manual review"
+    "detail": "Official directories and a dated PEI registry centre index cover all provinces and territories. Provider coverage varies. PEI is manually reviewed. Other directories are checked daily. Ontario finder phones are checked separately each week. Openings require confirmation. B.C. funding examples use a separately reviewed 2026–27 guide.",
+    "cadence": "Daily directories, weekly Ontario phones, manual PEI review"
   },
   "result_directory": {
     "path": "records/",

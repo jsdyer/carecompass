@@ -11,6 +11,26 @@ ROOT=Path(__file__).resolve().parents[1]
 class QuietHandler(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
 
+def check_contacts(page,base):
+ for province,city,contact,scheme in [('ON','toronto','phone','tel:'),('MB','winnipeg','email','mailto:')]:
+  page.goto(base+'records/'+province.lower()+'-'+city+'/')
+  assert page.locator('#providers a[href^="'+scheme+'"]').count()>0
+  page.locator('#providers a[href*="contact='+contact+'"]').first.click()
+  card=page.locator('.card').first
+  card.wait_for()
+  assert page.input_value('#contact')==contact
+  assert card.locator('a[href^="'+scheme+'"]').count()>0
+  if province=='ON':
+   assert 'Ontario finder · checked' in card.inner_text()
+   assert 'matching numbers' in page.inner_text('#scope-note')
+  else:
+   page.select_option('#contact','phone')
+   assert 'contact=phone' in page.url
+   assert page.locator('.card').first.locator('a[href^="tel:"]').count()>0
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  page.click('#reset')
+  assert page.input_value('#contact')==''
+
 def check_funding(page,base):
  page.goto(base+'records/bc-surrey/')
  page.locator('a[href*="bc-child-care-funding"]').first.click()
@@ -184,6 +204,7 @@ def main():
      ab=next(r for r in current['facilities'] if r['province']=='AB' and 'home' in r['type'].lower())
      page.goto(base+'?province=AB');page.locator('.card').first.wait_for();page.locator('#query').fill(ab['name'])
      assert 'may be an agency office' in page.locator('#results').inner_text()
+    check_contacts(page,base)
     mb = [r for r in current['facilities'] if r['province'] == 'MB']
     if mb:
      page.goto(base+'?province=MB');page.locator('.card').first.wait_for()

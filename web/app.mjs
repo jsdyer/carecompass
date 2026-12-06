@@ -1,4 +1,4 @@
-import {localityKey,compareProviders,presentText,presentAddress,phoneParts,matches,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
+import {localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,matches,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 try {
 const [config, words, initialCapture] = await Promise.all(
@@ -17,7 +17,7 @@ function selectValue(id, value) {
 }
 const publishedNames = new Map(Array.from($('province').options, o => [o.value, o.textContent]));
 let localityKeys;
-const serviceParams = ['age', 'program', 'hours', 'language', 'vacancy'];
+const serviceParams = ['contact', 'age', 'program', 'hours', 'language', 'vacancy'];
 function updateCaptureCoverage() {
   const selected = $('province').value;
   const codes = new Set(data.facilities.map(row => row.province));
@@ -64,6 +64,16 @@ function updateServiceCoverage() {
     select.options[0].textContent = select.disabled ? 'Not supplied in this directory' :
       {age:'Any age / unknown', program:'Any program', hours:'Any / unknown', vacancy:'Any / unknown'}[id];
   }
+  const contact = $('contact');
+  for (const [value, label, count] of [
+    ['phone', 'Phone listed', rows.filter(r => r.phone?.trim()).length],
+    ['email', 'Email listed', rows.filter(hasEmail).length]
+  ]) {
+    const option = contact.querySelector('[value="'+value+'"]');
+    option.textContent = label+' · '+count.toLocaleString('en-CA')+(province ? ' in '+province : ' across Canada');
+    option.disabled = !count;
+  }
+  if (contact.selectedOptions[0]?.disabled) contact.value = '';
   const language = $('language');
   for (const option of language.options) {
     if (option.value) option.hidden = option.disabled = !rows.some(r => offersLanguage(r, option.value));
@@ -107,7 +117,9 @@ function link(text,url){const a=el('a',text);a.href=safeURL(url)||'#';a.target='
 function phoneLine(row) {
   const phones = el('span');
   const parts = phoneParts(row.phone);
-  if (!parts.length) return el('span','Phone not supplied in this directory.','small');
+  if (!parts.length) return el('span', row.province === 'ON' && row.official_url
+    ? 'No matched phone. Search Ontario by provider name and check the street.'
+    : hasEmail(row) ? 'Phone not supplied. You can email this provider.' : 'Phone not supplied in this directory.', 'small');
   for (const part of parts) {
     if (part.href) {
       const tel = el('a',part.label);
@@ -120,12 +132,16 @@ function phoneLine(row) {
 function contactLinks(row) {
   const contacts = el('div',undefined,'actions');
   contacts.append(phoneLine(row));
-  if (safeURL(row.official_url)) contacts.append(link('Official provider listing',row.official_url));
-  if (safeURL(row.website)) contacts.append(link('Provider website ↗',row.website));
-  if (row.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email)) {
-    const email = el('a','Email provider');
+  if (hasEmail(row)) {
+    const email = el('a', row.province === 'MB' ? row.email : 'Email provider');
     email.href = 'mailto:'+row.email;
     contacts.append(email);
+  }
+  if (safeURL(row.official_url)) contacts.append(link(row.province === 'ON' ? 'Search Ontario’s finder ↗' : 'Official provider listing',row.official_url));
+  if (safeURL(row.website)) contacts.append(link('Provider website ↗',row.website));
+  if (row.province === 'ON' && row.phone) {
+    const source = data.sources.find(s => s.id === 'on');
+    if (source?.phone_checked_at) contacts.append(el('span','Ontario finder · checked '+source.phone_checked_at.slice(0,10),'small'));
   }
   return contacts;
 }
@@ -229,7 +245,7 @@ function render() {
   const usingShortlist = $('saved-only').checked;
   const hasServices = serviceParams.some(id => $(id).value);
   const active = !!(q || community || (province && browseProvince === province) || hasServices || usingShortlist);
-  const filters = {q, province, community, age:$('age').value, program:$('program').value, hours:$('hours').value,
+  const filters = {q, province, community, contact:$('contact').value, age:$('age').value, program:$('program').value, hours:$('hours').value,
     language:$('language').value, vacancy:$('vacancy').value, ...(usingShortlist ? {saved:Object.keys(saved)} : {})};
   filtered = active ? directoryRows.filter(row => matches(row,filters)) : [];
   const name = $('province').selectedOptions[0]?.textContent;
@@ -240,7 +256,7 @@ function render() {
   $('see-results').textContent = 'View '+filtered.length.toLocaleString('en-CA')+(filtered.length === 1 ? ' result' : ' results')+' ↓';
   const scope = $('scope-note');
   const messages = {
-    MB:'Manitoba preserves provider privacy choices. Hidden locations are searchable by the published postal prefix.',
+    MB:'Some Manitoba providers list only an email. Choose Phone listed in the filters if you need to call. Hidden locations remain searchable by the published postal prefix.',
     BC:'B.C. lists licensed facilities receiving provincial funding. Other licensed providers may be absent.',
     ON:'Ontario includes child-care centres and home child care agency offices. Contact an agency for participating homes.',
     AB:'Home-based program addresses can be agency offices. Ask the program for participating homes.',
@@ -256,10 +272,21 @@ function render() {
   const visible = new Set(filtered.map(row => row.source));
   const relevant = data.sources.filter(s => province ? s.id.toUpperCase() === province : !active || visible.has(s.id));
   scope.textContent = messages[province] || '';
+  if (filtered.length && (province === 'MB' || province === 'ON')) {
+    const phones = filtered.filter(r => r.phone?.trim()).length;
+    const emails = filtered.filter(hasEmail).length;
+    scope.prepend(el('strong','These results include '+phones.toLocaleString('en-CA')+' with a phone'+
+      (emails ? ' and '+emails.toLocaleString('en-CA')+' with email' : '')+'. '));
+  }
   for (const s of relevant) {
     const name = s.province_name || s.name;
     const date = s.checked_at.slice(0,10);
     let notice;
+    if (s.phone_note && s.phone_checked_at && Number.isInteger(s.phone_matches) && (province || active)) {
+      if (scope.hasChildNodes()) scope.append(el('br'));
+      const warning = s.phone_failed_at ? ' The latest phone check failed on '+s.phone_failed_at.slice(0,10)+'. Earlier numbers remain in use.' : '';
+      scope.append(document.createTextNode('Ontario’s finder supplied '+s.phone_matches.toLocaleString('en-CA')+' matching numbers province-wide, checked '+s.phone_checked_at.slice(0,10)+'.'+warning+' '),link('Search Ontario’s finder ↗',s.phone_url));
+    }
     if (s.check_status === 'retained') {
       const attempt = s.last_attempt_at ? ' on ' + s.last_attempt_at.slice(0,10) : '';
       notice = name + ' · The latest source check could not complete' + attempt + '. Showing the directory verified ' + date + '. ';
@@ -395,7 +422,7 @@ $('reset').addEventListener('click', () => {
   render();
 });
 $('more').addEventListener('click',()=>{limit+=config.page_size;render();});
-$('clear-saved').addEventListener('click',()=>{saved={};persist();render();});$('export').addEventListener('click',()=>{const blob=new Blob([csv(data.facilities,saved)],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='carecompass-shortlist.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+$('clear-saved').addEventListener('click',()=>{saved={};persist();render();});$('export').addEventListener('click',()=>{const blob=new Blob([csv(data.facilities,saved,data.sources)],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='carecompass-shortlist.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 function renderSources() {
   if (Array.isArray(config.official_directories)) {
     const covered = new Set(data.facilities.map(row => row.province));
@@ -420,6 +447,11 @@ function renderSources() {
     section.append(el('h3',source.name+' · '+source.record_count.toLocaleString()+' facilities'), el('p',source.coverage),
       el('p','Source edition: '+(source.coverage_date||'Not published')+'. Last source update: '+(source.source_updated||'Not published')+'. '+source.frequency+'.','small'),
       link('Dataset ↗',source.url), document.createTextNode(' · '), link(source.licence,source.licence_url));
+    if (source.phone_note) {
+      const phones = el('p',source.phone_note+' ');
+      phones.append(link('Find Licensed Child Care',source.phone_url),document.createTextNode(' · '),link('Phone source reuse terms',source.phone_terms));
+      section.append(phones);
+    }
     if (source.sites_url) {
       const sites = el('p');
       sites.append(document.createTextNode('Contact and map details: '), link(source.sites_name, source.sites_url));

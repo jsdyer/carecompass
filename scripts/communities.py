@@ -109,7 +109,7 @@ def listing_contacts(row):
     if row.get("website") and urlsplit(row["website"]).scheme in ("https", "http"):
         links.append(anchor(row["website"], "Provider website"))
     if row.get("official_url") and urlsplit(row["official_url"]).scheme in ("https", "http"):
-        links.append(anchor(row["official_url"], "Official listing"))
+        links.append(anchor(row["official_url"], "Search Ontario’s finder" if row.get("province") == "ON" else "Official listing"))
     coords = None if row.get("location_withheld") else row.get("coordinates")
     if coords and len(coords) == 2 and all(isinstance(n, (float, int)) for n in coords):
         lon, lat = coords
@@ -117,7 +117,8 @@ def listing_contacts(row):
     if row.get("excluded_point"):
         links.append("Map omitted. Different communities share this point. Confirm the address before travelling.")
     if not row.get("phone"):
-        links.insert(0, "Phone not supplied")
+        links.insert(0, "No matched phone. Search by name and street." if row.get("province") == "ON"
+                     else "Phone not supplied. Try email." if email else "Phone not supplied")
     return "<span>" + "<br>".join(links) + "</span>"
 
 
@@ -288,8 +289,22 @@ def place_page(province, city, rows, source, checked, others, words, official):
                      + providers(infant_rows, age_labels, words, city, always_flat=True) + '</details></section>')
     supplied_phone = any(r.get("phone") for r in rows)
     heading = "Providers to call" if supplied_phone else "Provider listings"
+    if province in {"MB", "ON"} and any(r.get("email") for r in rows):
+        heading = "Contact providers"
     body += f'<section id="providers"><h2>{heading}</h2>'
-    if not supplied_phone:
+    if province in {"MB", "ON"}:
+        links = []
+        for field, label in (("phone", "with a phone"), ("email", "with email")):
+            total = sum(bool(r.get(field)) for r in rows)
+            if total:
+                links.append(anchor(query + "&contact=" + field, f"Show {total:,} {label}"))
+        if links:
+            body += "<p>" + " · ".join(links) + "</p>"
+        if province == "MB":
+            body += "<p>Some Manitoba providers publish only an email. Check the official listing for updates.</p>"
+        elif source.get("phone_note"):
+            body += "<p>" + escape(source["phone_note"]) + " " + anchor(source["phone_terms"], "Phone source reuse terms") + "</p>"
+    if not supplied_phone and not source.get("phone_note") and province != "MB":
         body += "<p>This directory supplies no phone numbers for these listings. Use a provider’s name and address to find its contact details.</p>"
     mapped = sum(bool(r.get("coordinates")) and not r.get("location_withheld") for r in rows)
     if mapped:
@@ -340,7 +355,7 @@ def place_page(province, city, rows, source, checked, others, words, official):
     for doc in source.get("documents", []):
         if doc["url"] in used_documents:
             body += "<p>" + anchor(doc["url"], doc["region"] + " contact list") + ": edition " + escape(doc["edition"]) + ".</p>"
-    body += "<p>" + anchor(source["licence_url"], source["licence"]) + "</p></section>"
+    body += "<p>" + anchor(source["licence_url"], ("Workbook · " if source.get("phone_note") else "") + source["licence"]) + "</p></section>"
     return title, desc, body
 
 

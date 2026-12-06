@@ -10,6 +10,7 @@ import tempfile
 from urllib.parse import urlsplit
 
 import funding
+import ontario_phones
 from communities import anchor, build_guides, joined_names, province_name, province_sources
 from search_metadata import add_search_metadata
 
@@ -71,6 +72,24 @@ def version_assets(stage):
     return version
 
 
+def publish_contacts(stage):
+    main = stage / "data/latest.json"
+    raw = main.read_bytes()
+    capture = json.loads(raw)
+    capture["base_capture_sha256"] = hashlib.sha256(raw).hexdigest()
+    for row in capture["facilities"]:
+        if row.get("source") != "mb":
+            continue
+        # The finder can put the country prefix inside the area code. Preserve
+        # all ten national digits. Never guess at missing or surplus digits.
+        match = re.fullmatch(r"\((\d+)\) (\d{3}-\d{4})", row.get("phone") or "")
+        if match:
+            area = match[1].removeprefix("1")
+            row["phone"] = f"({area}) {match[2]}" if re.fullmatch(r"[2-9]\d{2}", area) else ""
+    ontario_phones.publish(stage, capture)
+    main.write_text(json.dumps(capture, ensure_ascii=False, separators=(",", ":")))
+
+
 def build(root=ROOT):
     tool = metadata(root)
     output = root / "dist"
@@ -103,6 +122,7 @@ def build(root=ROOT):
                 raise ValueError(f"Missing template placeholder: {placeholder}")
             page = page.replace(placeholder, markup if on_coolcode else "")
         funding.publish(stage, "https://coolcode.ca" + tool["url"], on_coolcode)
+        publish_contacts(stage)
         options = build_guides(stage, tool, on_coolcode, extra_paths=[funding.PATH])
         page = page.replace("{{COMMUNITY_OPTIONS}}", options)
         capture = json.loads((stage / "data/latest.json").read_text(encoding="utf-8"))
@@ -115,6 +135,8 @@ def build(root=ROOT):
             "<p>" + anchor(source["url"], source["name"]) +
             (". " + escape(source["coverage"]) if source.get("coverage") else "") +
             (" " + escape(source["attribution"]) + " " + anchor(source["licence_url"], source["licence"]) if source.get("attribution") else "") +
+            (" " + escape(source["phone_note"]) + " " + anchor(source["phone_url"], "Find Licensed Child Care") +
+             " · " + anchor(source["phone_terms"], "Phone source reuse terms") if source.get("phone_note") else "") +
             "</p>" for source in sources.values()))
         config = json.loads((stage / "config.json").read_text(encoding="utf-8"))
         lists = []

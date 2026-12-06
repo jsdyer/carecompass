@@ -14,7 +14,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     permissions:
       contents: write
     outputs:
@@ -32,6 +32,9 @@ jobs:
       - name: Refresh complete child-care directories
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: python3 scripts/refresh.py
+      - name: Check Ontario public finder phones when due
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: python3 scripts/ontario_phones.py
       - name: Check the B.C. funding guide against the reviewed edition
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: python3 scripts/funding.py

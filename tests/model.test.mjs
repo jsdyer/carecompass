@@ -85,3 +85,19 @@ test('PEI and Saskatchewan francophone categories do not imply English service',
     assert.ok(!matches({...row,province,languages:''}, {language:'english'}));
   }
 });
+
+test('contact filters keep email-only providers discoverable and never infer a phone',()=>{
+  const emailOnly={...row,phone:'',email:'care@example.ca'};
+  assert.equal(matches(emailOnly,{contact:'phone'}),false);
+  assert.equal(matches(emailOnly,{contact:'email'}),true);
+  assert.equal(matches(row,{contact:'phone'}),true);
+  assert.equal(matches(row,{contact:'email'}),false);
+  assert.equal(matches({...row,email:'invalid'},{contact:'email'}),false);
+});
+
+test('shortlist includes public email and separate finder credit for Ontario numbers',()=>{
+  const records=[{...row,source:'on',phone:'(613) 555-0123',email:'care@example.ca'}];
+  const file=csv(records,{[row.id]:{}},[{id:'on',phone_credit:'Ontario finder',phone_checked_at:'2026-12-06',phone_terms:'https://example.ca/'}]);
+  assert.match(file,/care@example.ca/);
+  assert.match(file,/Ontario finder Checked 2026-12-06/);
+});
