@@ -17,6 +17,21 @@ class SourceRetryTests(unittest.TestCase):
             self.assertEqual(get(url), {'rows': []})
             self.assertEqual(fetch.call_args_list[0], fetch.call_args_list[1])
 
+    def test_bc_arcgis_retries_server_errors_inside_http_success(self):
+        from territories import SourceUnavailable
+        url = 'https://delivery.maps.gov.bc.ca/arcgis/rest/services/mpcm/bcgwpub/MapServer/700/query'
+        def failed(): return io.BytesIO(b'{"error":{"code":500,"message":"Error performing query operation"}}')
+        with patch('refresh.time.sleep'):
+            with patch('refresh.urllib.request.urlopen', side_effect=[failed(), io.BytesIO(b'{"objectIds":[1]}')]):
+                self.assertEqual(get(url), {'objectIds': [1]})
+            with patch('refresh.urllib.request.urlopen', side_effect=[failed() for _ in range(3)]) as fetch:
+                with self.assertRaisesRegex(SourceUnavailable, 'API error 500'): get(url)
+                self.assertEqual(fetch.call_count, 3)
+            with patch('refresh.urllib.request.urlopen', return_value=io.BytesIO(b'{"error":{"code":400}}')):
+                with self.assertRaises(ValueError): get(url)
+            with patch('refresh.urllib.request.urlopen', return_value=failed()):
+                with self.assertRaises(ValueError): get('https://example.com/other')
+
     def test_access_denial_is_returned_without_retry(self):
         url = 'https://example.com/directory'
         failure = HTTPError(url, 403, 'Forbidden', {}, None)

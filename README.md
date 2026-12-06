@@ -76,6 +76,8 @@ source, a matching direct receipt can advance that directory’s full check date
 The failed automatic attempt and retained status remain visible. The receipt
 must match every provider and the source edition, attribution and URLs.
 
+BC’s ArcGIS service sometimes returns an HTTP success response containing a query error. For server errors (500, 502, 503, 504) and rate limits (429), the collector makes up to three attempts. If all fail, it keeps the previous complete BC directory with its original date and reports the API error. Other API errors and invalid inventories still stop publication.
+
 If one or two Northwest Territories profiles still time out or return a gateway error after normal retries, the collector tries each affected profile once more after processing the rest. All profiles and the final inventory must still pass. A failed retry keeps the previous complete directory.
 
 If only indexed copies are available, a reviewer may compare every listing

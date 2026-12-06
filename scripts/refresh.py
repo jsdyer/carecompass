@@ -6,13 +6,25 @@ import json, re, urllib.request, urllib.parse, urllib.error, time
 ROOT = Path(__file__).resolve().parents[1]
 
 def get(url, params=None):
+    from territories import SourceUnavailable
+    bc_query = url == 'https://delivery.maps.gov.bc.ca/arcgis/rest/services/mpcm/bcgwpub/MapServer/700/query'
     if params: url += '?' + urllib.parse.urlencode(params)
     req=urllib.request.Request(url, headers={'User-Agent':'CoolCode CareCompass/1.0 (+https://coolcode.ca/carecompass/)'})
     for attempt in range(3):
         try:
             with urllib.request.urlopen(req, timeout=60) as response:
                 raw = response.read(25_000_001)
-            break
+            if len(raw)>25_000_000: raise ValueError('Source exceeds response budget')
+            result=json.loads(raw)
+            if not isinstance(result,dict) or 'error' not in result:
+                return result
+            # ArcGIS can report server failure inside an HTTP 200 response.
+            error = result['error']
+            code = error.get('code') if isinstance(error, dict) else None
+            if not bc_query or code not in (429, 500, 502, 503, 504):
+                raise ValueError('Source returned an API error')
+            if attempt == 2:
+                raise SourceUnavailable(f'BC ArcGIS query returned API error {code} after three attempts')
         except urllib.error.HTTPError as exc:
             if exc.code not in (429, 500, 502, 503, 504) or attempt == 2:
                 raise
@@ -20,10 +32,6 @@ def get(url, params=None):
             if attempt == 2:
                 raise
         time.sleep(2 ** (attempt + 1))
-    if len(raw)>25_000_000: raise ValueError('Source exceeds response budget')
-    result=json.loads(raw)
-    if isinstance(result,dict) and 'error' in result: raise ValueError('Source returned an API error')
-    return result
 
 def flag(v):
     return True if str(v).lower() in ('y','yes','true') else False if str(v).lower() in ('n','no','false') else None
