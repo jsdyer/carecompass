@@ -29,12 +29,16 @@ class SourceUnavailable(RuntimeError):
     """A transport failure, distinct from a changed or invalid directory."""
 
 
+class TransientFailure(SourceUnavailable):
+    """A temporary gateway error or timeout after the normal download retries."""
+
+
 class PermissionPageUnavailable(SourceUnavailable):
     """The permission page could not be retrieved to complete the full source check."""
 
 
-def download(url):
-    delays = (2, 4, 20)
+def download(url, *, retry=True):
+    delays = (2, 4, 20) if retry else ()
     for attempt in range(len(delays) + 1):
         try:
             req = Request(url, headers={
@@ -50,11 +54,13 @@ def download(url):
         except HTTPError as exc:
             # Allow a single longer recovery interval for a failing upstream gateway.
             retries = 3 if exc.code in (502, 503, 504) else 2 if exc.code in (429, 500) else 0
-            if attempt >= retries:
-                raise SourceUnavailable(f'Territorial source download failed: {url} ({exc})') from exc
+            if not retry or attempt >= retries:
+                failure = TransientFailure if exc.code in (502, 503, 504) else SourceUnavailable
+                raise failure(f'Territorial source download failed: {url} ({exc})') from exc
         except (URLError, TimeoutError) as exc:
-            if attempt >= 2:
-                raise SourceUnavailable(f'Territorial source download failed: {url} ({exc})') from exc
+            if not retry or attempt >= 2:
+                failure = TransientFailure if isinstance(getattr(exc, 'reason', exc), TimeoutError) else SourceUnavailable
+                raise failure(f'Territorial source download failed: {url} ({exc})') from exc
         time.sleep(delays[attempt])
 
 
@@ -234,7 +240,21 @@ def northwest(source):
     opened = list(indexed.values())
     def load(row): return nt_profile(download(row['url']).decode(), row)
     with ThreadPoolExecutor(max_workers=4) as pool:
-        rows = list(pool.map(load, opened))
+        # An intermittent transport failure should get a final chance after
+        # the remaining profiles finish. Keep ordering and reject partial sets.
+        pending = [pool.submit(load, row) for row in opened]
+        rows = [None] * len(opened)
+        missed = []
+        for i, future in enumerate(pending):
+            try:
+                rows[i] = future.result()
+            except TransientFailure:
+                if len(missed) >= 2:
+                    raise
+                missed.append(i)
+        for i in missed:
+            listing = opened[i]
+            rows[i] = nt_profile(download(listing['url'], retry=False).decode(), listing)
     if nt_inventory(source) != listings: raise ValueError('NWT directory changed during collection')
     return unique(rows), {'source_updated': None, 'coverage_date': None,
                           'source_rows': len(listings),

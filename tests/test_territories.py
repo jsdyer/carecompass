@@ -107,6 +107,30 @@ class TerritoryTests(unittest.TestCase):
         self.assertEqual(detail['source_rows'], 2)
         self.assertEqual(detail['closed_records_excluded'], 0)
 
+    def test_last_attempt_timeout_remains_a_transient_failure_without_more_retries(self):
+        from territories import TransientFailure, download
+        from urllib.error import URLError
+        for error in (TimeoutError(), URLError(TimeoutError())):
+            with patch('territories.urlopen', side_effect=error) as fetch:
+                with self.assertRaises(TransientFailure):
+                    download('https://example.ca', retry=False)
+                self.assertEqual(fetch.call_count, 1)
+
+    def test_nwt_final_gateway_retry_must_still_return_a_complete_profile(self):
+        from territories import TransientFailure, SourceUnavailable
+        listings = [dict(name='Example', city='Yellowknife', status='Open', ccfr='Yes',
+                         url='https://www.ece.gov.nt.ca/en/content/example')]
+        with patch('territories.nt_inventory', return_value=listings):
+            with patch('territories.download', side_effect=[TransientFailure(), nt_html().encode()]) as fetch:
+                self.assertEqual(len(northwest({})[0]), 1)
+                fetch.assert_called_with(listings[0]['url'], retry=False)
+            with patch('territories.download', side_effect=TransientFailure()) as fetch:
+                with self.assertRaises(TransientFailure): northwest({})
+                self.assertEqual(fetch.call_count, 2)
+            with patch('territories.download', side_effect=SourceUnavailable('403')) as fetch:
+                with self.assertRaises(SourceUnavailable): northwest({})
+                self.assertEqual(fetch.call_count, 1)
+
     def test_nwt_inventory_change_during_profiles_stops_collection(self):
         listings = [{'name': 'Example', 'city': 'Yellowknife', 'status': 'Open', 'ccfr': 'Yes',
                      'url': 'https://www.ece.gov.nt.ca/en/content/example'}]
