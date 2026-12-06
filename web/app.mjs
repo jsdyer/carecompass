@@ -427,6 +427,9 @@ function renderSources() {
       section.append(sites);
     }
     section.append(el('p','Directory verified: '+(source.checked_at || data.checked_at)+'.','small'));
+    if (source.id === 'bc' && source.collection_method === 'openmaps_wfs') {
+      section.append(el('p', 'The province’s usual map service was unavailable at the last successful check. BC OpenMaps supplied the complete Child Care Map directory from the same provincial dataset.'));
+    }
     if (source.check_status === 'retained') {
       const note = source.check_failed_at === 'permission_page'
         ? 'The publisher’s permission page could not be checked. The last fully verified directory is shown.'

@@ -1,0 +1,10 @@
+{
+  "method": "direct",
+  "checked_at": "2026-12-06T01:12:39.145201+00:00",
+  "evidence": {
+    "endpoint": "https://www.ece.gov.nt.ca/en/childcare",
+    "count": 127,
+    "rows_sha256": "75e4c3760fbabd4712e4f84862843e4d2550f632d36cf837fdb99fe273c7ca42",
+    "edition_sha256": "f5f25c2712744f4d83f041fb3199ff4022c16c36af7e3bb7ba3f58efbb63e3fd"
+  }
+}

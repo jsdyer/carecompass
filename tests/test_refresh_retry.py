@@ -52,3 +52,33 @@ class SourceRetryTests(unittest.TestCase):
                 with self.assertRaises(SourceUnavailable):
                     download(url)
                 self.assertEqual(fetch.call_count, attempts)
+
+class BCOpenMapsTests(unittest.TestCase):
+    def setUp(self):
+        from refresh import BC_FIELDS, BC_LAYER
+        row = dict.fromkeys(BC_FIELDS)
+        row.update(SEQUENCE_ID=1, FACILITY_ID='23', OCCUPANT_NAME='Example')
+        self.feature = dict(type='Feature', id=BC_LAYER+'.fid-1', properties=row)
+        self.data = dict(type='FeatureCollection', features=[self.feature],
+                         totalFeatures=1, numberMatched=1, numberReturned=1)
+
+    def test_server_outage_uses_complete_second_inventory_after_licence_check(self):
+        from refresh import collect_one
+        from territories import SourceUnavailable
+        source = dict(id='bc', endpoint='query', licence_metadata='catalogue')
+        licence = {'result': dict(license_id='2', license_title='Open Government Licence - British Columbia')}
+        with patch('refresh.get', side_effect=[licence, SourceUnavailable(), self.data]):
+            rows, detail = collect_one(source)
+        self.assertEqual([r['id'] for r in rows], ['bc-23'])
+        self.assertEqual(detail['collection_method'], 'openmaps_wfs')
+
+    def test_incomplete_wrong_layer_missing_fields_and_duplicate_ids_stop_publication(self):
+        from refresh import bc_openmaps
+        incomplete = dict(self.feature['properties'])
+        del incomplete['VACANCY_IND']
+        cases = [dict(numberMatched=2), dict(features=[dict(self.feature, id='Other.1')]),
+                 dict(features=[dict(self.feature, properties=incomplete)]),
+                 dict(features=[self.feature]*2, totalFeatures=2, numberMatched=2, numberReturned=2)]
+        for changes in cases:
+            with patch('refresh.get', return_value=dict(self.data, **changes)), self.assertRaises(ValueError):
+                bc_openmaps()

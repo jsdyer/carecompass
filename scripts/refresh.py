@@ -238,22 +238,71 @@ def collect_nb(source):
     return records, detail
 
 
+def bc_arcgis(endpoint):
+    ids=get(endpoint,{'where':'1=1','returnIdsOnly':'true','f':'json'})['objectIds']
+    if not ids or len(ids)!=len(set(ids)):raise ValueError('BC ID inventory invalid')
+    rows=[]
+    for start in range(0,len(ids),300):
+        data=get(endpoint,{'objectIds':','.join(map(str,ids[start:start+300])),'outFields':'*','returnGeometry':'false','f':'json'})
+        if data.get('exceededTransferLimit'):raise ValueError('BC source truncated')
+        rows += [f['attributes'] for f in data['features']]
+    if {r['SEQUENCE_ID'] for r in rows}!=set(ids) or len(rows)!=len(ids):raise ValueError('Incomplete BC collection')
+    return rows
+
+
+BC_LAYER = 'WHSE_IMAGERY_AND_BASE_MAPS.GSR_CHILD_CARE_PROVIDERS_SVW'
+BC_FIELDS = set("""
+    SEQUENCE_ID FACILITY_ID OCCUPANT_NAME SERVICE_TYPE_DESC DESC_FULL_ADDRESS LOCALITY
+    POSTAL_CODE CONTACT_PHONE CONTACT_EMAIL WEBSITE_URL HA_FAC_INSPEC_RPTS_URL LONGITUDE
+    LATITUDE DESC_ADDITIONAL_LANGUAGES DESC_HOURS_OF_OPERATION DESC_PROGRAMS_PROVIDED
+    OP_WEEKDAY_IND OP_WEEKEND_IND OP_OVERNIGHT_IND OP_EXT_WEEKDAY_BEFORE6AM_IND
+    OP_EXT_WEEKDAY_AFTER7PM_IND SRVC_UNDER36_IND SRVC_30MOS_5YRS_IND SRVC_LICPRE_IND
+    SRVC_OOS_KINDER_IND SRVC_OOS_GR1_AGE12_IND VACANCY_IND VACANCY_LAST_UPDATE_DATE
+    VACANCY_SRVC_UNDER36_IND VACANCY_SRVC_30MOS_5YRS_IND VACANCY_SRVC_LICPRE_IND
+    VACANCY_SRVC_OOS_GR1_AGE12_IND
+""".split())
+
+
+def bc_openmaps():
+    data = get('https://openmaps.gov.bc.ca/geo/pub/ows', {
+        'service': 'WFS', 'request': 'GetFeature', 'version': '2.0.0',
+        'typeNames': 'pub:' + BC_LAYER, 'outputFormat': 'application/json', 'count': 7000,
+    })
+    features = data['features']
+    if (data.get('type') != 'FeatureCollection' or not features
+            or any(data.get(k) != len(features) for k in ('numberMatched', 'numberReturned', 'totalFeatures'))):
+        raise ValueError('Incomplete BC OpenMaps inventory')
+    rows = []
+    seen = set()
+    for feature in features:
+        row = feature['properties']
+        if (feature.get('type') != 'Feature' or not feature['id'].startswith(BC_LAYER + '.')
+                or not BC_FIELDS.issubset(row) or not clean(row['FACILITY_ID'])
+                or not isinstance(row['SEQUENCE_ID'], int) or row['SEQUENCE_ID'] in seen):
+            raise ValueError('Invalid BC OpenMaps feature')
+        seen.add(row['SEQUENCE_ID'])
+        rows.append(row)
+    return sorted(rows, key=lambda row: row['SEQUENCE_ID'])
+
+
 def collect_one(source):
     if source['id']=='bc':
         catalogue = get(source['licence_metadata']).get('result', {})
         if (catalogue.get('license_id') != '2'
                 or catalogue.get('license_title') != 'Open Government Licence - British Columbia'):
             raise ValueError('Unrecognized BC reuse licence')
-        endpoint=source['endpoint']; ids=get(endpoint,{'where':'1=1','returnIdsOnly':'true','f':'json'})['objectIds']
-        if not ids or len(ids)!=len(set(ids)):raise ValueError('BC ID inventory invalid')
-        rows=[]
-        for start in range(0,len(ids),300):
-            data=get(endpoint,{'objectIds':','.join(map(str,ids[start:start+300])),'outFields':'*','returnGeometry':'false','f':'json'})
-            if data.get('exceededTransferLimit'):raise ValueError('BC source truncated')
-            rows += [f['attributes'] for f in data['features']]
-        if {r['SEQUENCE_ID'] for r in rows}!=set(ids) or len(rows)!=len(ids):raise ValueError('Incomplete BC collection')
+        from territories import SourceUnavailable
+        delivery = 'arcgis'
+        try:
+            rows = bc_arcgis(source['endpoint'])
+        except (SourceUnavailable, urllib.error.URLError, TimeoutError):
+            # Read a whole replacement inventory. Never combine partial pages.
+            print('BC ArcGIS unavailable. Checking the same provincial layer via OpenMaps.', flush=True)
+            rows = bc_openmaps()
+            delivery = 'openmaps_wfs'
         normalized=[bc(r) for r in rows]
-        detail={**source,'record_count':len(rows),'source_updated':None,'coverage_date':None}
+        detail={**source,'record_count':len(rows),'source_updated':None,'coverage_date':None,
+                'collection_method':delivery}
     elif source['id']=='ns':
         endpoint = source['endpoint']
         meta = socrata_metadata(source['metadata'], 'OGL_NOVA_SCOTIA')
@@ -425,7 +474,7 @@ def write_capture(data):
     status['reviewed_sources'] = {s['id']: s['checked_at'] for s in data['sources'] if s.get('refresh_method') == 'browser_review'}
     status['sources'] = [{k: s[k] for k in ('id', 'record_count', 'checked_at', 'check_status', 'last_attempt_at', 'check_failed_at',
                               'check_error', 'directory_checked_at', 'directory_check_result',
-                              'independent_checked_at', 'indexed_review_at') if k in s} for s in data['sources']]
+                              'independent_checked_at', 'indexed_review_at', 'collection_method') if k in s} for s in data['sources']]
     (ROOT / 'web/data/status.json').write_text(json.dumps(status, indent=2) + '\n')
 
 

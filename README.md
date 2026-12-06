@@ -76,7 +76,7 @@ source, a matching direct receipt can advance that directory’s full check date
 The failed automatic attempt and retained status remain visible. The receipt
 must match every provider and the source edition, attribution and URLs.
 
-BC’s ArcGIS service sometimes returns an HTTP success response containing a query error. For server errors (500, 502, 503, 504) and rate limits (429), the collector makes up to three attempts. If all fail, it keeps the previous complete BC directory with its original date and reports the API error. Other API errors and invalid inventories still stop publication.
+BC’s ArcGIS service sometimes returns an HTTP success response containing a query error. For server errors (500, 502, 503, 504) and rate limits (429), the collector makes up to three attempts. If ArcGIS remains unavailable after licence verification, the collector requests the same provincial layer (`WHSE_IMAGERY_AND_BASE_MAPS.GSR_CHILD_CARE_PROVIDERS_SVW`) from [BC OpenMaps](https://openmaps.gov.bc.ca/geo/pub/ows). It requires the full feature count, unique identifiers and all mapped fields. On 6 December 2026, all 6,121 normalized OpenMaps records matched the saved ArcGIS records field for field. The status file records the successful delivery method. If both services are unavailable, the previous complete BC directory keeps its original date. Other API errors and invalid inventories still stop publication.
 
 If one or two Northwest Territories profiles still time out or return a gateway error after normal retries, the collector tries each affected profile once more after processing the rest. All profiles and the final inventory must still pass. A failed retry keeps the previous complete directory.
 
