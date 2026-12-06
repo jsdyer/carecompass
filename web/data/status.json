@@ -1,12 +1,11 @@
 {
   "schema": 1,
   "checked_at": "2026-11-29T11:44:30.955288+00:00",
-  "last_attempt_at": "2026-12-06T17:57:09.839053+00:00",
+  "last_attempt_at": "2026-12-06T23:20:38.688302+00:00",
   "record_count": 22973,
   "retained_sources": [
     "yt",
-    "nu",
-    "nt"
+    "nu"
   ],
   "automated_checked_at": "2026-11-29T11:44:30.955288+00:00",
   "reviewed_sources": {
@@ -16,96 +15,94 @@
     {
       "id": "yt",
       "record_count": 76,
-      "checked_at": "2026-12-06T00:58:07.616549+00:00",
+      "checked_at": "2026-12-06T23:14:06.412226+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-06T17:57:09.839053+00:00",
+      "last_attempt_at": "2026-12-06T23:20:38.688302+00:00",
       "check_failed_at": "permission_page",
       "check_error": "Territorial source download failed: https://yukon.ca/en/copyright (HTTP Error 403: Forbidden)",
       "directory_check_result": "unavailable",
-      "independent_checked_at": "2026-12-06T00:58:07.616549+00:00"
+      "independent_checked_at": "2026-12-06T23:14:06.412226+00:00"
     },
     {
       "id": "nu",
       "record_count": 55,
       "checked_at": "2026-11-29T11:44:30.955288+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-06T17:57:09.839053+00:00",
+      "last_attempt_at": "2026-12-06T23:20:38.688302+00:00",
       "check_failed_at": "permission_page",
       "check_error": "Territorial source download failed: https://www.gov.nu.ca/en/copyright (HTTP Error 403: Forbidden)",
-      "indexed_review_at": "2026-12-06T01:01:53.519261+00:00"
+      "indexed_review_at": "2026-12-06T23:15:22.716400+00:00"
     },
     {
       "id": "nt",
       "record_count": 127,
-      "checked_at": "2026-12-06T14:40:20.517125+00:00",
-      "check_status": "retained",
-      "last_attempt_at": "2026-12-06T17:57:09.839053+00:00",
-      "check_failed_at": "permission_page",
-      "check_error": "Territorial source download failed: https://www.gov.nt.ca/terms (HTTP Error 504: Gateway Timeout)"
+      "checked_at": "2026-12-06T23:24:28.344140+00:00",
+      "check_status": "verified",
+      "last_attempt_at": "2026-12-06T23:20:38.688302+00:00"
     },
     {
       "id": "bc",
       "record_count": 6121,
-      "checked_at": "2026-12-06T17:58:10.131022+00:00",
+      "checked_at": "2026-12-06T23:26:24.405557+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-06T17:57:09.839053+00:00",
+      "last_attempt_at": "2026-12-06T23:20:38.688302+00:00",
       "collection_method": "arcgis"
     },
     {
       "id": "ns",
       "record_count": 338,
-      "checked_at": "2026-12-06T17:58:11.726502+00:00",
+      "checked_at": "2026-12-06T23:26:27.191684+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-06T17:57:09.839053+00:00"
+      "last_attempt_at": "2026-12-06T23:20:38.688302+00:00"
     },
     {
       "id": "nb",
       "record_count": 961,
-      "checked_at": "2026-12-06T17:58:20.517011+00:00",
+      "checked_at": "2026-12-06T23:26:54.603981+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-06T17:57:09.839053+00:00"
+      "last_attempt_at": "2026-12-06T23:20:38.688302+00:00"
     },
     {
       "id": "on",
       "record_count": 6368,
-      "checked_at": "2026-12-06T17:58:22.408963+00:00",
+      "checked_at": "2026-12-06T23:26:55.858765+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-06T17:57:09.839053+00:00"
+      "last_attempt_at": "2026-12-06T23:20:38.688302+00:00"
     },
     {
       "id": "ab",
       "record_count": 3087,
-      "checked_at": "2026-12-06T17:58:23.880397+00:00",
+      "checked_at": "2026-12-06T23:26:57.570013+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-06T17:57:09.839053+00:00"
+      "last_attempt_at": "2026-12-06T23:20:38.688302+00:00"
     },
     {
       "id": "qc",
       "record_count": 3804,
-      "checked_at": "2026-12-06T17:58:25.695602+00:00",
+      "checked_at": "2026-12-06T23:26:58.850555+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-06T17:57:09.839053+00:00"
+      "last_attempt_at": "2026-12-06T23:20:38.688302+00:00"
     },
     {
       "id": "mb",
       "record_count": 1242,
-      "checked_at": "2026-12-06T17:59:19.239227+00:00",
+      "checked_at": "2026-12-06T23:28:28.871153+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-06T17:57:09.839053+00:00"
+      "last_attempt_at": "2026-12-06T23:20:38.688302+00:00"
     },
     {
       "id": "nl",
       "record_count": 272,
-      "checked_at": "2026-12-06T17:59:25.057619+00:00",
+      "checked_at": "2026-12-06T23:28:33.204588+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-06T17:57:09.839053+00:00"
+      "last_attempt_at": "2026-12-06T23:20:38.688302+00:00"
     },
     {
       "id": "sk",
       "record_count": 408,
-      "checked_at": "2026-12-06T17:59:25.966577+00:00",
+      "checked_at": "2026-12-06T23:28:34.542427+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-06T17:57:09.839053+00:00"
+      "last_attempt_at": "2026-12-06T23:20:38.688302+00:00"
     },
     {
       "id": "pe",
