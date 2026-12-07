@@ -97,10 +97,34 @@ def main():
     assert page.locator('.card').count()==1
     assert 'Call Tuesday' in page.locator('textarea').input_value()
     assert page.locator('#results img').count()==0
+    page.locator('.plan select').first.select_option('Waitlisted')
+    page.locator('#query').fill('no-such-provider-x')
+    assert page.locator('.card').count()==0
+    page.locator('#call-sheet summary').click()
+    page.locator('#sheet-list section').wait_for()
+    assert 'Waitlisted' in page.inner_text('#sheet-list')
+    assert 'Call Tuesday' not in page.inner_text('#call-sheet')
+    page.set_viewport_size({'width':320,'height':810})
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.evaluate('window.print=()=>{}')
+    page.locator('#print-sheet').click()
+    page.emulate_media(media='print')
+    assert page.locator('#sheet-list .write-in').first.is_visible()
+    assert not page.locator('#results').is_visible()
+    page.emulate_media(media='screen')
+    page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+    page.locator('#call-sheet summary').click()
+    page.locator('#query').fill('')
+    page.set_viewport_size({'width':1280,'height':1000})
     with page.expect_download() as download:page.locator('#export').click()
     assert download.value.suggested_filename=='carecompass-shortlist.csv'
     page.locator('#reset').click();page.locator('#province').select_option('BC');page.locator('#query').fill('Surrey')
     assert page.locator('.card').count()>0
+    page.locator('#quick-phone').click()
+    assert page.input_value('#contact')=='phone' and 'contact=phone' in page.url
+    assert 'Surrey' not in page.url
+    page.locator('#quick-phone').click()
+    assert page.input_value('#contact')==''
     page.locator('#show-map').click();assert page.locator('#map').is_visible()
     page.locator('#tile-warning').wait_for()
     page.locator('#show-map').click()

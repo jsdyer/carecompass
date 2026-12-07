@@ -86,3 +86,15 @@ export function csv(rows,saved,sources=[]) {
       hasEmail(r) ? r.email : '',safeURL(r.official_url)||'',r.source==='on' && r.phone ? credit : ''])]
     .map(row=>row.map(quote).join(',')).join('\r\n');
 }
+
+// Counts cover the whole filtered list, including cards beyond the first page.
+export function contactCounts(rows) {
+  const totals = {phone:0, email:0, reported:0, unknown:0};
+  for (const row of rows) {
+    if (row.phone?.trim()) totals.phone++;
+    if (hasEmail(row)) totals.email++;
+    if (row.vacancy === true) totals.reported++;
+    else if (typeof row.vacancy !== 'boolean') totals.unknown++;
+  }
+  return totals;
+}

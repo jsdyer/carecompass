@@ -1,4 +1,4 @@
-import {localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,matches,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
+import {contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,matches,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 try {
 const [config, words, initialCapture] = await Promise.all(
@@ -236,8 +236,69 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
     (replacement || $('status')).focus();
   });
   node.append(button);
-  if(saved[row.id]){const form=el('div',undefined,'plan');const label=el('label','Contact status'),select=el('select');for(const status of ['To contact','Contacted','Waitlisted','Visit booked','Place offered','Not a fit']){const o=el('option',status);o.value=status;select.append(o);}select.value=saved[row.id].status;label.append(select);const notes=el('label','Private contact notes'),textarea=el('textarea');textarea.value=saved[row.id].note;textarea.placeholder='Fees, next call, questions…';textarea.maxLength=3000;notes.append(textarea);for(const input of [select,textarea])input.addEventListener(input===textarea?'input':'change',()=>{saved[row.id]={status:select.value,note:textarea.value,updated:new Date().toISOString()};persist();});form.append(label,notes);node.append(form);}return node;
+  if(saved[row.id]){const form=el('div',undefined,'plan');const label=el('label','Contact status'),select=el('select');for(const status of ['To contact','Contacted','Waitlisted','Visit booked','Place offered','Not a fit']){const o=el('option',status);o.value=status;select.append(o);}select.value=saved[row.id].status;label.append(select);const notes=el('label','Private contact notes'),textarea=el('textarea');textarea.value=saved[row.id].note;textarea.placeholder='Fees, next call, questions…';textarea.maxLength=3000;notes.append(textarea);for(const input of [select,textarea])input.addEventListener(input===textarea?'input':'change',()=>{saved[row.id]={status:select.value,note:textarea.value,updated:new Date().toISOString()};persist();if(input===select)renderSheet();});form.append(label,notes);node.append(form);}return node;
 }
+const quick = [['phone','contact','Phone listed'], ['email','contact','Email listed'], ['reported','vacancy','Opening marked']];
+for (const [value,id] of quick) {
+  $('quick-'+value).addEventListener('click', () => {
+    $(id).value = $(id).value === value ? '' : value;
+    $(id).dispatchEvent(new Event('change'));
+    if ($('quick-'+value).hidden || $('narrow').hidden) $('status').focus();
+  });
+}
+function renderCounts() {
+  const counts = contactCounts(filtered);
+  $('narrow').hidden = !filtered.length && !$('contact').value && !$('vacancy').value;
+  for (const [value,id,label] of quick) {
+    const button = $('quick-'+value);
+    const active = $(id).value === value;
+    button.hidden = !active && (!counts[value] || !!$(id).value);
+    button.setAttribute('aria-pressed',String(active));
+    button.textContent = label+' · '+counts[value].toLocaleString('en-CA')+(active?' ×':'');
+    button.title = active ? 'Remove this filter' : 'Show only these listings';
+  }
+  const unknown = counts.unknown.toLocaleString('en-CA');
+  const missing = counts.unknown === filtered.length ? 'No opening information for these matches.' :
+    counts.unknown ? 'Opening status missing for '+unknown+'.' : '';
+  $('opening-summary').textContent = filtered.length ? [missing,counts.unknown < filtered.length ?
+    'Opening marks come from dated listings. Confirm space for your age group directly.' :
+    'Ask providers about space and waitlists.'].filter(Boolean).join(' ') : '';
+}
+function renderSheet() {
+  const total = Object.keys(saved).length;
+  $('call-sheet').hidden = !total;
+  if (!total || !$('call-sheet').open) { $('sheet-list').replaceChildren(); return; }
+  const rows = directoryRows.filter(row => Object.hasOwn(saved,row.id));
+  const pending = rows.filter(row=>saved[row.id].status==='To contact').length;
+  const missing = total-rows.length;
+  $('sheet-status').textContent = rows.length+' listed · '+pending+' marked “To contact”'+
+    (missing?' · '+missing+' missing from this directory edition. Their saved notes remain on this device if storage is available.':'');
+  $('print-sheet').disabled = !rows.length;
+  $('sheet-list').replaceChildren(...rows.map(row=>{
+    const entry = el('section');
+    entry.append(el('strong',saved[row.id].status,'eyebrow'),el('h3',presentText(row.name,words)),
+      el('p',presentAddress(row.address,cities,words)+' · '+row.province));
+    const ages = [['infant','Infant'],['toddler','Toddler'],['under36','Under 3'],['preschool','Preschool'],['school','School age']]
+      .filter(([key])=>row.ages[key]===true).map(([,label])=>label);
+    entry.append(el('p',row.age_range || ages.join(' · ') || 'Ask about ages'),
+      el('p',vacancyLabel(row)||'No opening information supplied.'),contactLinks(row));
+    if (hasEmail(row)) entry.querySelector('a[href^="mailto:"]').textContent=row.email;
+    if (safeURL(row.inspection_url)) entry.append(link('Official inspection information ↗',row.inspection_url));
+    const source=data.sources.find(source=>source.id===row.province.toLowerCase());
+    const checked=source?.checked_at || data.checked_at;
+    if(typeof checked==='string') entry.append(el('p','Directory check · '+checked.slice(0,10),'small'));
+    entry.append(el('p','Start or waitlist ____________________','write-in'),el('p','Monthly cost ______________________','write-in'),
+      el('p','Follow up _________________________','write-in'));
+    return entry;
+  }));
+}
+$('call-sheet').addEventListener('toggle',renderSheet);
+$('print-sheet').addEventListener('click',()=>{
+  document.body.classList.add('printing-sheet');
+  window.print();
+});
+window.addEventListener('afterprint',()=>document.body.classList.remove('printing-sheet'));
+
 function render() {
   const province = $('province').value;
   const q = $('query').value.trim();
@@ -254,6 +315,8 @@ function render() {
   $('saved-count').textContent = Object.keys(saved).length.toLocaleString('en-CA');
   $('see-results').hidden = !active;
   $('see-results').textContent = 'View '+filtered.length.toLocaleString('en-CA')+(filtered.length === 1 ? ' result' : ' results')+' ↓';
+  renderCounts();
+  renderSheet();
   const scope = $('scope-note');
   const messages = {
     MB:'Some Manitoba providers list only an email. Choose Phone listed in the filters if you need to call. Hidden locations remain searchable by the published postal prefix.',
@@ -422,7 +485,7 @@ $('reset').addEventListener('click', () => {
   render();
 });
 $('more').addEventListener('click',()=>{limit+=config.page_size;render();});
-$('clear-saved').addEventListener('click',()=>{saved={};persist();render();});$('export').addEventListener('click',()=>{const blob=new Blob([csv(data.facilities,saved,data.sources)],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='carecompass-shortlist.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+$('clear-saved').addEventListener('click',()=>{if(!Object.keys(saved).length || !confirm('Remove every saved provider and all private notes from this device?'))return;saved={};persist();render();});$('export').addEventListener('click',()=>{const blob=new Blob([csv(data.facilities,saved,data.sources)],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='carecompass-shortlist.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 function renderSources() {
   if (Array.isArray(config.official_directories)) {
     const covered = new Set(data.facilities.map(row => row.province));

@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {localityKey,presentText,presentAddress,compareProviders,phoneContact,phoneParts,matches,loadSaved,saveEntries,csv,safeURL,vacancyLabel} from '../web/model.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {contactCounts,localityKey,presentText,presentAddress,compareProviders,phoneContact,phoneParts,matches,loadSaved,saveEntries,csv,safeURL,vacancyLabel} from '../web/model.mjs';
 const row={id:'ns-123',province:'NS',name:'A New Provider',address:'15 Main Street',city:'Halifax',postal:'B3J 1A1',phone:'902',ages:{under36:true,preschool:null},programs:{full_day:true},operating:{weekend:null},vacancy:null};
 test('arbitrary provider and postal input are searched without a preset whitelist',()=>{assert.ok(matches(row,{q:'new provider'}));assert.ok(matches(row,{q:'b3j1a1'}));assert.ok(!matches(row,{q:'elsewhere'}));});
 test('unknown service and vacancy never pass a positive filter',()=>{assert.ok(matches(row,{age:'under36'}));assert.ok(!matches(row,{age:'preschool'}));assert.ok(!matches(row,{hours:'weekend'}));assert.ok(matches(row,{vacancy:'unknown'}));assert.ok(!matches(row,{vacancy:'reported'}));assert.equal(vacancyLabel(row),'');});
@@ -100,4 +100,9 @@ test('shortlist includes public email and separate finder credit for Ontario num
   const file=csv(records,{[row.id]:{}},[{id:'on',phone_credit:'Ontario finder',phone_checked_at:'2026-12-06',phone_terms:'https://example.ca/'}]);
   assert.match(file,/care@example.ca/);
   assert.match(file,/Ontario finder Checked 2026-12-06/);
+});
+
+test('contact shortcuts count overlapping listings and preserve unknown vacancy status',()=>{
+  assert.deepEqual(contactCounts([row,{phone:'  ',email:'abc@example.ca',vacancy:false},
+    {phone:'123',email:'abc@example.ca',vacancy:true},{}]),{phone:2,email:2,reported:1,unknown:2});
 });
