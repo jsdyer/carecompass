@@ -377,9 +377,10 @@ def retained_source(source, previous, error, attempted):
             if checked_time(stamp) >= checked_time(checked):
                 detail.update(checked_at=stamp, independent_checked_at=stamp)
                 detail.pop('directory_checked_at', None)
-        elif receipt and receipt.get('method') == 'indexed_review':
-            stamp = receipt['reviewed_at']
-            if checked_time(stamp) > checked_time(checked):
+        review = (receipt if receipt and receipt.get('method') == 'indexed_review' else (receipt or {}).get('indexed_review'))
+        if review:
+            stamp = review['reviewed_at']
+            if checked_time(stamp) > checked_time(detail['checked_at']):
                 detail['indexed_review_at'] = stamp
     print(f"::warning::{source['id'].upper()} source unavailable; retaining complete capture checked {detail['checked_at']}: {error}", flush=True)
     return rows, detail

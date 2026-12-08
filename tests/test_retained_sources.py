@@ -75,7 +75,11 @@ class RetainedSourceTests(unittest.TestCase):
             detail = result()
             self.assertEqual((detail['checked_at'], detail['independent_checked_at']), (later, later))
             self.assertEqual((detail['check_status'], detail['check_error']), ('retained', 'HTTP 403'))
+            review = '2026-02-02T00:00:00Z'
+            path.write_text(json.dumps(dict(method='direct',checked_at=later,evidence=proof,indexed_review=dict(reviewed_at=review))))
+            self.assertEqual((result()['checked_at'],result()['indexed_review_at']), (later,review))
             self.row['name'] = 'Changed'
+            self.assertNotIn('indexed_review_at',result())
             self.assertEqual(result()['checked_at'], self.stamp)
             self.row['name'] = 'Example'
             self.previous['sources'][0]['source_updated'] = '2026-02-02'

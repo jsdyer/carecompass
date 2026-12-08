@@ -97,6 +97,8 @@ BC’s ArcGIS service sometimes returns an HTTP success response containing a qu
 
 If one or two Northwest Territories profiles still time out or return a gateway error after normal retries, the collector tries each affected profile once more after processing the rest. All profiles and the final inventory must still pass. A failed retry keeps the previous complete directory.
 
+The [Yukon directory](https://yukon.ca/en/education-and-schools/early-childhood-learning-and-programs/find-early-learning-and-child-care-yukoners) and the shorter facility links show the same listings. The daily schedule describes our checks. Yukon has supplied no fixed revision interval. The December 8 indexed review matched all 76 entries and the published non-commercial terms. A later indexed review can sit alongside a direct receipt under `indexed_review`, tied to the same evidence.
+
 If only indexed copies are available, a reviewer may compare every listing
 and the official document links against the saved edition. Keep the evidence
 hashes for the matching edition and record the UTC review as `indexed_review`

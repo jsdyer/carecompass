@@ -510,6 +510,11 @@ function renderSources() {
     section.append(el('h3',source.name+' · '+source.record_count.toLocaleString()+' facilities'), el('p',source.coverage),
       el('p','Source edition: '+(source.coverage_date||'Not published')+'. Last source update: '+(source.source_updated||'Not published')+'. '+source.frequency+'.','small'),
       link('Dataset ↗',source.url), document.createTextNode(' · '), link(source.licence,source.licence_url));
+    if (source.id === 'yt') {
+      const info = el('p','Care Compass checks daily. Yukon has not specified a publishing schedule. ');
+      info.append(link('Open the Yukon child care directory', 'https://yukon.ca/en/education-and-schools/early-childhood-learning-and-programs/find-early-learning-and-child-care-yukoners'));
+      section.append(info);
+    }
     if (source.phone_note) {
       const phones = el('p',source.phone_note+' ');
       phones.append(link('Find Licensed Child Care',source.phone_url),document.createTextNode(' · '),link('Phone source reuse terms',source.phone_terms));

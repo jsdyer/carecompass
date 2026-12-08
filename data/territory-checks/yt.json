@@ -6,5 +6,10 @@
     "count": 76,
     "rows_sha256": "aafc5bf20b25b1bc2a92486b62b0bddeef8c2d634cd97e638fd6ce803728872c",
     "edition_sha256": "eddd6cd4130573afc0fb4f7640c2bed8ef53ed3ba1ff416a0475544092536c55"
+  },
+  "indexed_review": {
+    "reviewed_at": "2026-12-08T20:19:28.216784+00:00",
+    "url": "https://yukon.ca/en/education-and-schools/early-childhood-learning-and-programs/find-early-learning-and-child-care-yukoners",
+    "note": "Both indexed directory URLs showed the October 1 edition. Re-parsing the headings and list fields, with superscript whitespace normalized, matched the complete saved row digest. The indexed copyright page still showed the same non-commercial permission. Direct automated downloads remained unavailable."
   }
 }
