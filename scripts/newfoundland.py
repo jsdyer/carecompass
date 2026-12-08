@@ -107,8 +107,8 @@ def directory_page(html):
         details = [match[1] for match in details if match]
         if len(details) != 1 or details[0] in result:
             raise ValueError('Invalid or duplicate NL centre ID')
-        if not all(cells[i]['text'] for i in (0, 1, 4)):
-            raise ValueError('Missing NL centre name or address')
+        if not all(cells[i]['text'] for i in (0, 1)):
+            raise ValueError('Missing NL centre name or community')
         if cells[5]['text'] not in ('Yes', 'No'):
             raise ValueError('Unknown NL Operating Grant value')
         emails = [href[7:] for href in cells[3]['links'] if href.startswith('mailto:')]
@@ -195,6 +195,10 @@ def centre(row, listing, source):
         raise ValueError('Invalid NL map centre ID')
     detail = MapDescription()
     detail.feed(row['descr'])
+    # When the directory omits the street, the map may omit its line too.
+    # The regular comparison below still requires the same community and name.
+    if not listing['street'] and len(detail.lines) == 4:
+        detail.lines.insert(2, '')
     if detail.paragraphs != 1 or len(detail.lines) != 5 or detail.in_paragraph:
         raise ValueError('NL map description changed')
     age, contact, street, city, phone = detail.lines
@@ -212,6 +216,8 @@ def centre(row, listing, source):
                   age_range=age[1:-1], age_months={'minimum': lower, 'maximum': upper},
                   ages={'under36': lower < 36}, coordinates=coordinates(row.get('lon'), row.get('lat')),
                   official_url=urljoin(source['endpoint'], '/public/ccr/details?id=' + identifier))
+    if not street:
+        result.update(address_kind='Community only. No street address is listed', coordinates=None)
     return result
 
 

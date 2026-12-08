@@ -48,6 +48,22 @@ def map_page(rows):
 
 
 class NewfoundlandTests(unittest.TestCase):
+    def test_community_only_requires_both_sources_to_omit_the_street(self):
+        row = dict(listing(), street='')
+        _, _, listings = directory_page(directory([row]))
+        point = mapped(row)
+        point['descr'] = point['descr'].replace('<br/><br/>', '<br/>')
+        result = centre(point, listings[row['id']], SOURCE)
+        self.assertEqual(result['address'], "St. John's, NL")
+        self.assertIsNone(result['coordinates'])
+        self.assertIn('Community only', result['address_kind'])
+        with self.assertRaises(ValueError):
+            centre(mapped(), row, SOURCE)
+        with self.assertRaises(ValueError):
+            centre(point, dict(row, city='Another community'), SOURCE)
+        with self.assertRaises(ValueError):
+            directory_page(directory([dict(row, city='')]))
+
     def test_complete_import_preserves_exact_ages_and_unknowns(self):
         rows = [listing(), listing('11')]
         html = directory(rows)

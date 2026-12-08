@@ -161,7 +161,7 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
   for(const [k,label] of [...youngAges,['preschool','Preschool'],['school','School age']])if(row.ages[k]===true)badges.append(el('span',label));if(!badges.children.length)badges.append(el('span',row.age_range?'See age range below':Object.values(row.ages).some(value=>value != null)?'No age group confirmed':'Ages not supplied'));node.append(badges);
   if(row.age_range || (row.hours && row.hours !== 'Not supplied')) node.append(el('p',row.age_range || row.hours));
   if (row.contact_note) node.append(el('p',row.contact_note,'small'));
-  if (row.address_kind) node.append(el('p',row.address_kind+'; confirm the care location with the provider.','small'));
+  if (row.address_kind) node.append(el('p',row.address_kind+'. Confirm the care location with the provider.','small'));
   if (row.source_edition) node.append(el('p',row.source_region+' directory edition: '+row.source_edition,'small'));
   const opening = vacancyLabel(row);
   if (opening) node.append(el('p',opening,'vacancy'));
