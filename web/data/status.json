@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "checked_at": "2026-11-29T11:44:30.955288+00:00",
-  "last_attempt_at": "2026-12-08T21:25:26.019744+00:00",
+  "last_attempt_at": "2026-12-09T11:21:28.474659+00:00",
   "record_count": 22977,
   "retained_sources": [
     "yt",
@@ -18,7 +18,7 @@
       "record_count": 76,
       "checked_at": "2026-12-07T18:43:50.016093+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-08T21:25:26.019744+00:00",
+      "last_attempt_at": "2026-12-09T11:21:28.474659+00:00",
       "check_failed_at": "permission_page",
       "check_error": "Territorial source download failed: https://yukon.ca/en/copyright (HTTP Error 403: Forbidden)",
       "directory_check_result": "unavailable",
@@ -30,7 +30,7 @@
       "record_count": 55,
       "checked_at": "2026-11-29T11:44:30.955288+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-08T21:25:26.019744+00:00",
+      "last_attempt_at": "2026-12-09T11:21:28.474659+00:00",
       "check_failed_at": "permission_page",
       "check_error": "Territorial source download failed: https://www.gov.nu.ca/en/copyright (HTTP Error 403: Forbidden)",
       "indexed_review_at": "2026-12-06T23:15:22.716400+00:00"
@@ -40,73 +40,72 @@
       "record_count": 127,
       "checked_at": "2026-12-08T20:34:21.320481+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-08T21:25:26.019744+00:00",
-      "check_failed_at": "permission_page",
-      "check_error": "Territorial source download failed: https://www.gov.nt.ca/terms (The read operation timed out)"
+      "last_attempt_at": "2026-12-09T11:21:28.474659+00:00",
+      "check_error": "Territorial source download failed: https://www.ece.gov.nt.ca/en/content/treasure-chest-day-homegarderie-le-coffre-aux-tresors (HTTP Error 504: Gateway Timeout)"
     },
     {
       "id": "bc",
       "record_count": 6121,
-      "checked_at": "2026-12-08T21:27:16.486174+00:00",
+      "checked_at": "2026-12-09T11:24:41.857395+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-08T21:25:26.019744+00:00",
+      "last_attempt_at": "2026-12-09T11:21:28.474659+00:00",
       "collection_method": "arcgis"
     },
     {
       "id": "ns",
       "record_count": 338,
-      "checked_at": "2026-12-08T21:27:17.477233+00:00",
+      "checked_at": "2026-12-09T11:24:50.386507+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-08T21:25:26.019744+00:00"
+      "last_attempt_at": "2026-12-09T11:21:28.474659+00:00"
     },
     {
       "id": "nb",
       "record_count": 961,
-      "checked_at": "2026-12-08T21:27:29.368301+00:00",
+      "checked_at": "2026-12-09T11:25:00.630287+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-08T21:25:26.019744+00:00"
+      "last_attempt_at": "2026-12-09T11:21:28.474659+00:00"
     },
     {
       "id": "on",
       "record_count": 6368,
-      "checked_at": "2026-12-08T21:27:30.411766+00:00",
+      "checked_at": "2026-12-09T11:25:01.612387+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-08T21:25:26.019744+00:00"
+      "last_attempt_at": "2026-12-09T11:21:28.474659+00:00"
     },
     {
       "id": "ab",
       "record_count": 3087,
-      "checked_at": "2026-12-08T21:27:32.073461+00:00",
+      "checked_at": "2026-12-09T11:25:03.519135+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-08T21:25:26.019744+00:00"
+      "last_attempt_at": "2026-12-09T11:21:28.474659+00:00"
     },
     {
       "id": "qc",
       "record_count": 3804,
-      "checked_at": "2026-12-08T21:27:33.308859+00:00",
+      "checked_at": "2026-12-09T11:25:05.196979+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-08T21:25:26.019744+00:00"
+      "last_attempt_at": "2026-12-09T11:21:28.474659+00:00"
     },
     {
       "id": "mb",
       "record_count": 1241,
-      "checked_at": "2026-12-08T21:28:39.853401+00:00",
+      "checked_at": "2026-12-09T11:25:48.995291+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-08T21:25:26.019744+00:00"
+      "last_attempt_at": "2026-12-09T11:21:28.474659+00:00"
     },
     {
       "id": "nl",
       "record_count": 277,
-      "checked_at": "2026-12-08T21:28:44.035015+00:00",
+      "checked_at": "2026-12-09T11:25:53.531521+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-08T21:25:26.019744+00:00"
+      "last_attempt_at": "2026-12-09T11:21:28.474659+00:00"
     },
     {
       "id": "sk",
       "record_count": 408,
-      "checked_at": "2026-12-08T21:28:44.834284+00:00",
+      "checked_at": "2026-12-09T11:25:55.140370+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-08T21:25:26.019744+00:00"
+      "last_attempt_at": "2026-12-09T11:21:28.474659+00:00"
     },
     {
       "id": "pe",
