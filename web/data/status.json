@@ -1,11 +1,12 @@
 {
   "schema": 1,
   "checked_at": "2026-11-29T11:44:30.955288+00:00",
-  "last_attempt_at": "2026-12-13T01:14:43.476371+00:00",
+  "last_attempt_at": "2026-12-13T11:23:32.123205+00:00",
   "record_count": 22972,
   "retained_sources": [
     "yt",
-    "nu"
+    "nu",
+    "on"
   ],
   "automated_checked_at": "2026-11-29T11:44:30.955288+00:00",
   "reviewed_sources": {
@@ -17,7 +18,7 @@
       "record_count": 76,
       "checked_at": "2026-12-07T18:43:50.016093+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-13T01:14:43.476371+00:00",
+      "last_attempt_at": "2026-12-13T11:23:32.123205+00:00",
       "check_failed_at": "permission_page",
       "check_error": "Territorial source download failed: https://yukon.ca/en/copyright (HTTP Error 403: Forbidden)",
       "directory_check_result": "unavailable",
@@ -29,7 +30,7 @@
       "record_count": 55,
       "checked_at": "2026-11-29T11:44:30.955288+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-13T01:14:43.476371+00:00",
+      "last_attempt_at": "2026-12-13T11:23:32.123205+00:00",
       "check_failed_at": "permission_page",
       "check_error": "Territorial source download failed: https://www.gov.nu.ca/en/copyright (HTTP Error 403: Forbidden)",
       "indexed_review_at": "2026-12-06T23:15:22.716400+00:00"
@@ -37,73 +38,74 @@
     {
       "id": "nt",
       "record_count": 127,
-      "checked_at": "2026-12-13T01:18:13.524834+00:00",
+      "checked_at": "2026-12-13T11:24:48.294772+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-13T01:14:43.476371+00:00"
+      "last_attempt_at": "2026-12-13T11:23:32.123205+00:00"
     },
     {
       "id": "bc",
       "record_count": 6121,
-      "checked_at": "2026-12-13T01:21:41.035012+00:00",
+      "checked_at": "2026-12-13T11:25:15.936160+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-13T01:14:43.476371+00:00",
-      "collection_method": "openmaps_wfs"
+      "last_attempt_at": "2026-12-13T11:23:32.123205+00:00",
+      "collection_method": "arcgis"
     },
     {
       "id": "ns",
       "record_count": 338,
-      "checked_at": "2026-12-13T01:21:43.272306+00:00",
+      "checked_at": "2026-12-13T11:25:17.129503+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-13T01:14:43.476371+00:00"
+      "last_attempt_at": "2026-12-13T11:23:32.123205+00:00"
     },
     {
       "id": "nb",
       "record_count": 961,
-      "checked_at": "2026-12-13T01:21:53.065022+00:00",
+      "checked_at": "2026-12-13T11:25:21.851087+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-13T01:14:43.476371+00:00"
+      "last_attempt_at": "2026-12-13T11:23:32.123205+00:00"
     },
     {
       "id": "on",
       "record_count": 6368,
       "checked_at": "2026-12-13T01:21:54.177374+00:00",
-      "check_status": "verified",
-      "last_attempt_at": "2026-12-13T01:14:43.476371+00:00"
+      "check_status": "retained",
+      "last_attempt_at": "2026-12-13T11:23:32.123205+00:00",
+      "check_error": "HTTP Error 502: Bad Gateway"
     },
     {
       "id": "ab",
       "record_count": 3087,
-      "checked_at": "2026-12-13T01:21:55.781590+00:00",
+      "checked_at": "2026-12-13T11:25:23.453192+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-13T01:14:43.476371+00:00"
+      "last_attempt_at": "2026-12-13T11:23:32.123205+00:00"
     },
     {
       "id": "qc",
       "record_count": 3804,
-      "checked_at": "2026-12-13T01:21:56.952931+00:00",
+      "checked_at": "2026-12-13T11:25:24.384054+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-13T01:14:43.476371+00:00"
+      "last_attempt_at": "2026-12-13T11:23:32.123205+00:00"
     },
     {
       "id": "mb",
       "record_count": 1240,
-      "checked_at": "2026-12-13T01:22:41.428052+00:00",
+      "checked_at": "2026-12-13T11:26:07.750832+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-13T01:14:43.476371+00:00"
+      "last_attempt_at": "2026-12-13T11:23:32.123205+00:00"
     },
     {
       "id": "nl",
       "record_count": 273,
-      "checked_at": "2026-12-13T01:22:45.720366+00:00",
+      "checked_at": "2026-12-13T11:26:11.546766+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-13T01:14:43.476371+00:00"
+      "last_attempt_at": "2026-12-13T11:23:32.123205+00:00"
     },
     {
       "id": "sk",
       "record_count": 408,
-      "checked_at": "2026-12-13T01:22:46.774801+00:00",
+      "checked_at": "2026-12-13T11:26:13.200472+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-13T01:14:43.476371+00:00"
+      "last_attempt_at": "2026-12-13T11:23:32.123205+00:00"
     },
     {
       "id": "pe",
