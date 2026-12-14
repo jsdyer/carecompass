@@ -71,9 +71,47 @@ export function matches(row,filters){
   if (filters.contact === 'email' && !hasEmail(row)) return false;
   const fold = value => value.normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase().replaceAll('ı', 'i').replace(/[\s\p{P}]+/gu,'');
   const q=fold(filters.q || '');
-  const hay=fold([row.name,row.source_name,row.address,row.city,row.postal].join(' '));
+  const hay=q && fold([row.name,row.source_name,row.address,row.city,row.postal].join(' '));
   const inCommunity = !filters.community || row.province.toLowerCase() + '-' + localityKey(row.city) === filters.community;
   return (!filters.language || offersLanguage(row, filters.language)) && inCommunity && (!q||hay.includes(q))&&(!filters.province||row.province===filters.province)&&(!filters.age||row.ages[filters.age]===true)&&(!filters.program||row.programs[filters.program]===true)&&(!filters.hours||row.operating[filters.hours]===true)&&(!filters.vacancy||filters.vacancy==='reported'&&row.vacancy===true||filters.vacancy==='unmarked'&&row.vacancy===false||filters.vacancy==='unknown'&&row.vacancy==null)&&(!filters.saved||filters.saved.includes(row.id));
+}
+// Missing groups are leads to check, never positive search matches. Broad
+// under-three data can rule out an infant/toddler lead but cannot confirm it.
+function ageFit(row, age) {
+  if (!age || row.ages[age] === true) return 0;
+  if (row.ages[age] != null) return 2;
+  if (['infant','toddler'].includes(age) && row.ages.under36 === false) return 2;
+  return 1;
+}
+
+// A facility may mark an opening for a different group. The B.C. school
+// vacancy field in this capture covers Grade 1 to age 12, not kindergarten.
+export function openingGroup(row, age) {
+  if (row.province !== 'BC' || !age || row.ages[age] !== true ||
+      row.vacancy !== true || !validDay(row.vacancy_updated)) return '';
+  const flags = row.vacancy_by_age || {};
+  if (age === 'under36' && flags.under36 === true) return 'Under 3 years';
+  if (age === 'school' && flags.school === true) return 'Grade 1 to age 12';
+  if (age === 'preschool') {
+    return [flags.preschool === true && 'Ages 3 to 5',
+      flags.licensed_preschool === true && 'Licensed preschool'].filter(Boolean).join(' · ');
+  }
+  return '';
+}
+
+export function ageResults(rows, filters) {
+  const {age, ...others} = filters;
+  const groups = {listed:[], ask:[], openings:[]};
+  for (const row of rows) {
+    if (!matches(row, others)) continue;
+    const fit = ageFit(row, age);
+    if (fit === 0) {
+      groups.listed.push(row);
+      if (openingGroup(row, age)) groups.openings.push(row);
+    } else if (fit === 1) groups.ask.push(row);
+  }
+  groups.openings.sort((a,b) => b.vacancy_updated.localeCompare(a.vacancy_updated));
+  return groups;
 }
 export const replyOptions = ['Opening confirmed', 'No space', 'Waitlist only', 'No reply', 'Check again'];
 export function validDay(value) {
@@ -94,10 +132,10 @@ export function vacancyDays(row, today) {
 // merge outcomes, and ambiguous numbers or different extensions stay apart.
 export function callGroups(rows, age, today) {
   const ranked = rows.map(row => {
-    const ageFit = !age || row.ages[age] === true ? 0 : row.ages[age] == null ? 1 : 2;
+    const fit = ageFit(row, age);
     const phone = phoneContact(row.phone);
     const reach = phone.href ? 0 : row.phone?.trim() || hasEmail(row) ? 1 : 2;
-    return {row, ageFit, phone, reach, days:vacancyDays(row,today)};
+    return {row, ageFit:fit, phone, reach, days:vacancyDays(row,today)};
   }).sort((a,b) => a.ageFit - b.ageFit || a.reach - b.reach ||
     (a.days ?? Infinity) - (b.days ?? Infinity) || compareProviders(a.row,b.row));
   const groups = new Map();

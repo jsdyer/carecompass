@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {contactCounts,localityKey,presentText,presentAddress,compareProviders,phoneContact,phoneParts,matches,loadSaved,saveEntries,csv,safeURL,vacancyLabel} from '../web/model.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {ageResults,openingGroup,contactCounts,localityKey,presentText,presentAddress,compareProviders,phoneContact,phoneParts,matches,loadSaved,saveEntries,csv,safeURL,vacancyLabel} from '../web/model.mjs';
 const row={id:'ns-123',province:'NS',name:'A New Provider',address:'15 Main Street',city:'Halifax',postal:'B3J 1A1',phone:'902',ages:{under36:true,preschool:null},programs:{full_day:true},operating:{weekend:null},vacancy:null};
 test('arbitrary provider and postal input are searched without a preset whitelist',()=>{assert.ok(matches(row,{q:'new provider'}));assert.ok(matches(row,{q:'b3j1a1'}));assert.ok(!matches(row,{q:'elsewhere'}));});
 test('unknown service and vacancy never pass a positive filter',()=>{assert.ok(matches(row,{age:'under36'}));assert.ok(!matches(row,{age:'preschool'}));assert.ok(!matches(row,{hours:'weekend'}));assert.ok(matches(row,{vacancy:'unknown'}));assert.ok(!matches(row,{vacancy:'reported'}));assert.equal(vacancyLabel(row),'');});
@@ -142,4 +142,38 @@ test('recorded outcomes are distinct from directory vacancies and can be exporte
   assert.equal(validDay('2028-02-29'),'2028-02-29');
   assert.match(inquiry('Preschool age','2027-03'),/Preschool age group starting in March 2027/);
   assert.doesNotMatch(inquiry('','2027-15'),/starting in|Private|No space/);
+});
+
+test('a missing age is separate from a positive listing and an explicit negative',()=>{
+  const rows = [true,null,false,undefined].map((flag,i)=>({...row,id:'bc-'+i,ages:{preschool:flag}}));
+  const group = ageResults(rows,{age:'preschool'});
+  assert.deepEqual(group.listed,[rows[0]]);
+  assert.deepEqual(group.ask,[rows[1],rows[3]]);
+  assert.deepEqual(ageResults(rows,{}),{listed:rows,ask:[],openings:[]});
+  const infants = [true,false,null].map((flag,i)=>({...row,id:'bc-'+i,ages:{under36:flag}}));
+  assert.deepEqual(ageResults(infants,{age:'infant'}).ask,[infants[0],infants[2]]);
+});
+
+test('providers to ask must pass the same location, contact, service and shortlist filters',()=>{
+  const base={...row,ages:{},operating:{weekend:true},languages:'French',province:'NB'};
+  const rows=[base,...[{phone:''},{postal:''},{city:'Elsewhere'},{province:'NS'},{id:'nb-other'},
+    {languages:'English'},{vacancy:true},{programs:{}},{operating:{}}].map(p=>({...base,...p}))];
+  const filters={province:'NB',community:'nb-halifax',q:'B3J',contact:'phone',age:'school',language:'french',
+    program:'full_day',hours:'weekend',vacancy:'unknown',saved:[base.id]};
+  assert.deepEqual(ageResults(rows,filters),{listed:[],ask:[base],openings:[]});
+});
+
+test('dated opening reports require a matching B.C. listing and service-specific opening',()=>{
+  const base={...row,province:'BC',vacancy:true,vacancy_updated:'2026-01-15',vacancy_by_age:{under36:true}};
+  const later={...base,id:'bc-later',vacancy_updated:'2026-03-21'};
+  const rows=[base,later,...[{vacancy_by_age:{preschool:true}},{vacancy_by_age:null},
+    {ages:{under36:null}},{ages:{under36:false}},{province:'ON'},{vacancy:false},
+    {vacancy:null},{vacancy_updated:'2026-02-29'},{vacancy_updated:null}].map(p=>({...base,...p}))];
+  assert.deepEqual(ageResults(rows,{age:'under36'}).openings,[later,base]);
+  assert.deepEqual(ageResults(rows,{age:'under36',vacancy:'unmarked'}).openings,[]);
+  assert.equal(openingGroup(base,'under36'),'Under 3 years');
+  const older={...base,ages:{preschool:true,school:true},vacancy_by_age:{licensed_preschool:true,school:true}};
+  assert.equal(openingGroup(older,'school'),'Grade 1 to age 12');
+  assert.equal(openingGroup(older,'preschool'),'Licensed preschool');
+  assert.equal(openingGroup({...older,vacancy_by_age:{preschool:true}},'preschool'),'Ages 3 to 5');
 });

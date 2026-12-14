@@ -178,3 +178,22 @@ footer {font-size:.9rem}
   .call-group.shared>p {break-after:avoid}
   .call-group.shared {border:none;padding:0}
 }
+
+#age-results {margin:.9rem 0;padding:1rem;border:1px solid #d5b5be;border-radius:.95rem;background:#fff1eb}
+#age-title {color:var(--berry);font:700 1.35rem/1.25 Georgia,serif;margin:0 0 .6rem}
+.age-options {display:flex;flex-wrap:wrap;gap:.55rem}
+.age-options button {display:flex;align-items:center;justify-content:space-between;gap:.75rem;text-align:left}
+.age-options strong {font-size:1.15rem;line-height:1.2;background:var(--peach);color:var(--berry);padding:.15rem .55rem;border-radius:1rem}
+#age-results button[aria-pressed=true] {background:var(--berry);color:white}
+#age-explanation {margin:.65rem 0 0;max-width:75ch}
+#age-openings {margin-top:.7rem;text-align:left}
+.age-question {color:#713412;font-weight:700;margin:.55rem 0}
+.opening-group {display:block;color:var(--berry);font-weight:750;margin-bottom:.2rem}
+@media(max-width:30rem) {
+  .age-options button,#age-openings {width:100%}
+  #age-results {padding:.8rem}
+  #age-openings {font-size:.9rem;padding-inline:.5rem}
+  .quick-filters button {font-size:.9rem;padding-inline:.5rem}
+  #status {margin-block:.2rem}
+  .toolbar {gap:.5rem}
+}

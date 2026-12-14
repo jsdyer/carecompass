@@ -11,6 +11,60 @@ ROOT=Path(__file__).resolve().parents[1]
 class QuietHandler(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
 
+def check_age_results(browser,base):
+ page=browser.new_page(viewport={'width':320,'height':820})
+ page.route('**/assets/tool-metrics.js',lambda route:route.fulfill(status=200,body=''))
+ sample=json.loads((ROOT/'web/data/latest.json').read_text())
+ row=next(r for r in sample['facilities'] if r['province']=='BC')
+ common=dict(row,city='Langley',vacancy=True,vacancy_updated='2026-02-12',vacancy_by_age={'under36':True},
+             phone='604-555-0111',ages={'under36':True})
+ sample['facilities']=[
+  dict(common,id='bc-listed',name='Listed'),
+  dict(common,id='bc-ask',name='Unsure',ages={'under36':None}),
+  dict(common,id='bc-missing',name='Missing',ages={},phone=''),
+  dict(common,id='bc-other',name='Other',ages={'under36':False}),
+  dict(common,id='bc-different',name='Different',vacancy_by_age={'preschool':True}),
+  dict(common,id='bc-elsewhere',name='Elsewhere',city='Fort Langley')]
+ page.route('**/data/latest.json*',lambda route:route.fulfill(json=sample))
+ page.goto(base+'?province=BC&community=Langley&age=under36')
+ page.wait_for_selector('#age-ask')
+ assert page.inner_text('#age-listed strong')=='2' and page.inner_text('#age-ask strong')=='2'
+ assert page.locator('#results h2').all_inner_texts()==['Different','Listed']
+ assert page.locator('#results .opening-group').first.inner_text()=='Check which ages the opening covers'
+ page.click('#age-openings')
+ assert page.locator('#results h2').all_inner_texts()==['Listed']
+ assert 'ageView=openings' in page.url
+ page.reload()
+ page.wait_for_selector('#age-openings[aria-pressed=true]')
+ assert page.locator('#results h2').all_inner_texts()==['Listed']
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ page.press('#age-ask','Enter')
+ assert page.locator('#results h2').all_inner_texts()==['Missing','Unsure']
+ assert page.locator('.age-question').count()==2
+ page.click('#quick-phone')
+ assert page.locator('#results h2').all_inner_texts()==['Unsure']
+ assert 'ageView=ask' in page.url and 'contact=phone' in page.url
+ page.set_viewport_size({'width':1280,'height':840})
+ page.reload()
+ page.wait_for_selector('#age-ask[aria-pressed=true]')
+ page.click('[data-shortlist="bc-ask"]')
+ page.check('#saved-only')
+ page.click('#call-sheet summary')
+ assert 'Ask about this age' in page.inner_text('#sheet-bc-ask')
+ assert 'bc-ask' not in page.url and 'saved' not in page.url
+ page.click('#age-listed')
+ assert page.locator('#results article').count()==0
+ assert 'Try Providers to ask' in page.inner_text('#age-explanation')
+ assert 'ageView' not in page.url
+ assert 'age unconfirmed' in page.inner_text('#see-results')
+ page.click('#see-results')
+ assert 'ageView=ask' in page.url
+ assert page.locator('#results h2').all_inner_texts()==['Unsure']
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ page.click('#reset')
+ assert page.is_hidden('#age-results') and 'ageView' not in page.url
+ page.close()
+
 def check_call_plan(browser,base):
  page=browser.new_page(viewport={'width':320,'height':820})
  page.route('**/assets/tool-metrics.js',lambda route:route.fulfill(status=200,body=''))
@@ -414,6 +468,7 @@ def main():
     page.goto(base+'bc-child-care-funding/')
     page.wait_for_selector('#lab')
     page.screenshot(path=str(screenshots/'funding.png'),full_page=True)
+    check_age_results(browser,base)
     check_call_plan(browser,base)
     assert not errors,errors;browser.close()
    print('Browser task, persistence, safe text, source failures and mobile layout passed')

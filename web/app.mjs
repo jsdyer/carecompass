@@ -1,4 +1,4 @@
-import {callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,matches,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
+import {ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 try {
 const [config, words, initialCapture] = await Promise.all(
@@ -97,14 +97,17 @@ selectValue('community', $('province').value.toLowerCase() + '-' + localityKey(p
 for (const name of serviceParams) selectValue(name, params.get(name));
 updateServiceCoverage();
 updateCommunities();
+let ageView = $('age').value && ['ask','openings'].includes(params.get('ageView')) ? params.get('ageView') : 'listed';
 if (serviceParams.some(name => $(name).value)) $('filter-panel').open = true;
 function updatePublicLink() {
   const current = new URL(location.href);
-  for (const name of ['community', 'province', ...serviceParams]) current.searchParams.delete(name);
+  for (const name of ['community', 'province', 'ageView', ...serviceParams]) current.searchParams.delete(name);
   const selected = $('community').selectedOptions[0];
   if ($('province').value && (browseProvince || selected?.value || serviceParams.some(name => $(name).value))) current.searchParams.set('province', $('province').value);
   if (selected?.value) current.searchParams.set('community', selected.textContent);
   for (const name of serviceParams) if ($(name).value) current.searchParams.set(name, $(name).value);
+  if (!$('age').value) ageView = 'listed';
+  if (ageView !== 'listed') current.searchParams.set('ageView', ageView);
   history.replaceState(null, '', current);
 }
 
@@ -159,6 +162,7 @@ function reportAge(days) {
   return days === 0 ? 'Report dated today' : days === 1 ? 'Report dated yesterday' : days+' days since the vacancy report';
 }
 function card(row){const node=el('article',undefined,'card');node.append(el('span',[row.province,row.type].filter(Boolean).join(' · '),'eyebrow'),el('h2',presentText(row.name, words)),el('p',presentAddress(row.address, cities, words),'address'));
+  if (ageView === 'ask') node.append(el('p',askLabel(),'age-question'));
   const badges=el('div',undefined,'badges');
   const youngAges = row.ages.infant != null || row.ages.toddler != null
     ? [['infant','Infant'],['toddler','Toddler']] : [['under36','Under 3']];
@@ -170,7 +174,12 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
   const opening = vacancyLabel(row);
   if (opening) {
     const days = vacancyDays(row,localDay());
-    node.append(el('p',opening+(days===null?'':' · '+reportAge(days)),'vacancy'));
+    const note = el('p',opening+(days===null?'':' · '+reportAge(days)),'vacancy');
+    if (row.vacancy && $('age').value) {
+      const group = openingGroup(row, $('age').value);
+      note.prepend(el('span',group ? 'Opening reported · '+group : 'Check which ages the opening covers','opening-group'));
+    }
+    node.append(note);
   }
   if (row.province === 'ON' && /agency/i.test(row.type)) {
     node.append(el('p','Agency office. Contact it for participating child-care homes.','small'));
@@ -259,15 +268,16 @@ function renderCounts() {
   for (const [value,id,label] of quick) {
     const button = $('quick-'+value);
     const active = $(id).value === value;
-    button.hidden = !active && (!counts[value] || !!$(id).value);
+    const anyAge = value === 'reported' && !!$('age').value;
+    button.hidden = !active && (!counts[value] || !!$(id).value || anyAge);
     button.setAttribute('aria-pressed',String(active));
-    button.textContent = label+' · '+counts[value].toLocaleString('en-CA')+(active?' ×':'');
+    button.textContent = (anyAge ? 'Facility opening' : label)+' · '+counts[value].toLocaleString('en-CA')+(active?' ×':'');
     button.title = active ? 'Remove this filter' : 'Show only these listings';
   }
   const unknown = counts.unknown.toLocaleString('en-CA');
-  const missing = counts.unknown === filtered.length ? 'No opening information for these matches.' :
+  const missing = filtered.length && counts.unknown === filtered.length ? 'No opening information for these matches.' :
     counts.unknown ? 'Opening status missing for '+unknown+'.' : '';
-  $('opening-summary').textContent = filtered.length ? [missing,counts.unknown < filtered.length ?
+  $('opening-summary').textContent = $('age').value ? missing : filtered.length ? [missing,counts.unknown < filtered.length ?
     'Opening marks come from dated listings. Confirm space for your age group directly.' :
     'Ask providers about space and waitlists.'].filter(Boolean).join(' ') : '';
 }
@@ -362,6 +372,8 @@ function sheetEntry({row,ageFit,days},age,shared,rows) {
   if (age.key) entry.append(el('p',age.label+' · '+['Age group listed','Ask about this age','Age group not marked'][ageFit],'age-result'));
   const ages = [['infant','Infant'],['toddler','Toddler'],['under36','Under 3'],['preschool','Preschool'],['school','School age']]
     .filter(([key])=>row.ages[key]===true).map(([,label])=>label);
+  const group = openingGroup(row, age.key);
+  if (group) entry.append(el('p','Opening reported · '+group,'opening-group'));
   if (row.age_range || ages.length || !age.key) {
     entry.append(el('p',row.age_range || ages.join(' · ') || 'Ask about ages'));
   }
@@ -420,6 +432,49 @@ $('print-sheet').addEventListener('click',()=>{
 });
 window.addEventListener('afterprint',()=>document.body.classList.remove('printing-sheet'));
 
+const ageLabel = () => $('age').selectedOptions[0].textContent;
+const askLabel = () => 'Ask about care · '+ageLabel();
+for (const key of ['listed','ask','openings']) {
+  $('age-'+key).addEventListener('click', () => {
+    ageView = key === 'openings' && ageView === key ? 'listed' : key;
+    limit = config.page_size;
+    updatePublicLink();
+    render();
+    if ($('age-results').hidden) $('status').focus();
+  });
+}
+function showAgeResults(groups) {
+  const {listed, ask, openings} = groups;
+  const asking = ageView === 'ask', reports = ageView === 'openings';
+  const box = $('age-results');
+  box.hidden = !$('age').value || (!ask.length && !openings.length && ageView === 'listed');
+  if (box.hidden) return;
+  $('age-title').textContent = ageLabel();
+  for (const key of ['listed','ask']) {
+    const btn = $('age-'+key);
+    btn.setAttribute('aria-pressed',String(ageView === key));
+    btn.querySelector('strong').textContent = groups[key].length.toLocaleString('en-CA');
+  }
+  $('age-ask').hidden = !asking && !ask.length;
+  $('age-openings').hidden = asking || (!reports && !openings.length);
+  $('age-openings').setAttribute('aria-pressed',String(reports));
+  $('age-openings').textContent = 'Reported openings for this age · '+openings.length.toLocaleString('en-CA')+(reports?' ×':'');
+  let message;
+  if (asking) {
+    message = 'This age group is unclear. Add providers to your shortlist to ask about ages and space.';
+  } else if (reports) {
+    message = openings.length
+      ? 'Newest report here · '+openings[0].vacancy_updated+'. Call to check whether space is still available.'
+      : 'No dated reports match these filters. Choose Age listed to see who to call.';
+  } else if (!listed.length) {
+    message = 'No listing confirms this age. Try Providers to ask before ruling out this area.';
+  } else {
+    message = ask.length ? 'Some listings omit this age. Choose Providers to ask to check them separately.'
+      : 'Call to confirm current openings for this age.';
+  }
+  $('age-explanation').textContent = message;
+}
+
 function render() {
   const province = $('province').value;
   const q = $('query').value.trim();
@@ -429,13 +484,21 @@ function render() {
   const active = !!(q || community || (province && browseProvince === province) || hasServices || usingShortlist);
   const filters = {q, province, community, contact:$('contact').value, age:$('age').value, program:$('program').value, hours:$('hours').value,
     language:$('language').value, vacancy:$('vacancy').value, ...(usingShortlist ? {saved:Object.keys(saved)} : {})};
-  filtered = active ? directoryRows.filter(row => matches(row,filters)) : [];
+  const groups = ageResults(active ? directoryRows : [], filters);
+  filtered = groups[ageView];
+  showAgeResults(groups);
   const name = $('province').selectedOptions[0]?.textContent;
   $('browse-province').hidden = !province || !!q || !!community || hasServices || usingShortlist || browseProvince === province;
   $('browse-province').textContent = 'Browse all '+name+' listings';
-  $('saved-count').textContent = Object.keys(saved).length.toLocaleString('en-CA');
+  const savedCount = Object.keys(saved).length;
+  $('saved-count').textContent = savedCount.toLocaleString('en-CA');
+  $('export').hidden = !savedCount;
   $('see-results').hidden = !active;
-  $('see-results').textContent = 'View '+filtered.length.toLocaleString('en-CA')+(filtered.length === 1 ? ' result' : ' results')+' ↓';
+  const count = filtered.length.toLocaleString('en-CA');
+  $('see-results').dataset.view = !filtered.length && ageView==='listed' && groups.ask.length ? 'ask' : ageView;
+  $('see-results').textContent = $('see-results').dataset.view === 'ask' && ageView === 'listed'
+    ? 'See '+groups.ask.length.toLocaleString('en-CA')+' with age unconfirmed ↓'
+    : 'View '+count+(filtered.length === 1 ? ' result' : ' results')+' ↓';
   renderCounts();
   renderSheet();
   const scope = $('scope-note');
@@ -496,9 +559,13 @@ function render() {
   if (!active) {
     $('status').textContent = province ? 'Search a community or browse all listings in '+name+'.' : 'Search a community, postal code or provider name to see matching facilities.';
   } else {
-    $('status').textContent = filtered.length.toLocaleString()+' matching facilities · '+Object.keys(saved).length+' in your shortlist';
-    if (!filtered.length) $('results').append(el('p',usingShortlist && !Object.keys(saved).length
+    const description = ageView === 'ask' ? ' with age unconfirmed'
+      : ageView === 'openings' ? (filtered.length === 1 ? ' dated opening report' : ' dated opening reports')
+      : filtered.length === 1 ? ' matching facility' : ' matching facilities';
+    $('status').textContent = count+description+(savedCount ? ' · '+savedCount+' in your shortlist' : '');
+    if (!filtered.length && !(groups.ask.length && ageView === 'listed')) $('results').append(el('p',usingShortlist && !Object.keys(saved).length
       ? 'Your shortlist is empty. Search a community and use “Add to shortlist” on a provider.'
+      : ageView !== 'listed' && groups.listed.length ? 'Choose Age listed to see other providers with these filters.'
       : 'No listings match this search. Try a nearby community, a shorter postal code or fewer service filters.','notice'));
   }
   if (!mapped) toggleMap(false);
@@ -522,6 +589,10 @@ function popup(rows) {
   for (const row of rows) {
     const entry = el('div');
     entry.append(el('strong',presentText(row.name,words)),el('p',presentAddress(row.address,cities,words)));
+    if (ageView === 'ask') entry.append(el('p',askLabel(),'age-question'));
+    const group = openingGroup(row, $('age').value);
+    if (group) entry.append(el('p','Opening reported · '+group,'opening-group'));
+    else if ($('age').value && row.vacancy) entry.append(el('p','Check which ages the opening covers'));
     if (row.contact_note) entry.append(el('p',row.contact_note));
     if (vacancyLabel(row)) entry.append(el('p',vacancyLabel(row)));
     entry.append(contactLinks(row));
@@ -576,7 +647,10 @@ function jumpToResults() {
 document.querySelector('a[href="#official-directory-list"]').addEventListener('click', () => {
   $('official-directory-list').open = true;
 });
-$('see-results').addEventListener('click',jumpToResults);
+$('see-results').addEventListener('click', () => {
+  if ($('see-results').dataset.view === 'ask' && ageView === 'listed') $('age-ask').click();
+  jumpToResults();
+});
 $('query').addEventListener('keydown',event => {
   if (event.key === 'Enter' && !event.isComposing && !$('see-results').hidden) {
     event.preventDefault();
@@ -588,6 +662,7 @@ for (const id of ['query','province','community',...serviceParams,'saved-only'])
   $(id).addEventListener(id === 'query' ? 'input' : 'change', () => {
     if (id === 'community' && $('community').value) $('province').value = $('community').selectedOptions[0].dataset.province;
     if (id === 'province') browseProvince = '';
+    if (['province','community','age'].includes(id)) ageView = 'listed';
     if (serviceParams.includes(id) && $(id).value && $('province').value) browseProvince = $('province').value;
     if (id === 'province' || id === 'community' || id === 'language') { updateCommunities(); updateServiceCoverage(); }
     if (['province','community', ...serviceParams].includes(id)) updatePublicLink();
