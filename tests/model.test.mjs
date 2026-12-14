@@ -106,3 +106,40 @@ test('contact shortcuts count overlapping listings and preserve unknown vacancy 
   assert.deepEqual(contactCounts([row,{phone:'  ',email:'abc@example.ca',vacancy:false},
     {phone:'123',email:'abc@example.ca',vacancy:true},{}]),{phone:2,email:2,reported:1,unknown:2});
 });
+
+import {callGroups,followUps,inquiry,vacancyDays,validDay} from '../web/model.mjs';
+test('shortlist keeps age matches first, then reachable contacts and newest reports',()=>{
+  const provider=(id,age,date,phone)=>({...row,id,ages:{under36:age},vacancy:true,vacancy_updated:date,phone});
+  const shared=provider('bc-a',null,'2026-10-10','604.555.0123');
+  const latest=provider('bc-b',true,'2026-09-30','1 (604) 555-0123');
+  const older=provider('bc-c',true,'2026-01-01','6045550123 ext 10');
+  const excluded=provider('bc-d',false,'2026-11-09','6045550123 ext 20');
+  const missing=provider('bc-e',null,'','');
+  const empty=provider('bc-f',null,'','');
+  const groups=callGroups([older,shared,empty,excluded,latest,missing],'under36','2026-12-13');
+  assert.deepEqual(groups.map(group=>group.map(item=>item.row.id)),[['bc-b','bc-a'],['bc-c'],['bc-e'],['bc-f'],['bc-d']]);
+  assert.equal(groups[0][1].ageFit,1);
+  assert.equal(groups[0][1].days,64);
+  assert.equal(vacancyDays({...shared,vacancy:null},'2026-12-13'),null);
+  assert.equal(vacancyDays(shared,'2026-09-10'),null);
+  assert.equal(vacancyDays({...shared,vacancy_updated:'2026-02-31'},'2026-12-13'),null);
+  const multi='6045550111, 6045550112';
+  assert.equal(callGroups([{...shared,phone:multi},{...latest,phone:multi}],'','2026-12-13').length,2);
+});
+test('recorded outcomes are distinct from directory vacancies and can be exported privately',()=>{
+  const storage={getItem:()=>JSON.stringify({
+    'ns-123':{note:'Private',reply:'No space',replyDate:'2026-12-03',followUp:'2027-01-01'},
+    'ns-abc':{reply:'Unknown choice',replyDate:'2026-10-09',followUp:'2026-02-29'},
+    'ns-def':{followUp:'2026-12-22'}
+  })};
+  const saved=loadSaved(storage);
+  assert.equal(saved['ns-abc'].reply,'');
+  assert.equal(saved['ns-abc'].replyDate,'');
+  assert.equal(saved['ns-abc'].followUp,'');
+  assert.deepEqual(followUps([row,{...row,id:'ns-abc'},{...row,id:'ns-def'}],saved).map(r=>r.id),['ns-def','ns-123']);
+  assert.equal(vacancyLabel(row),'');
+  assert.match(csv([row],saved),/"No space","2026-12-03","2027-01-01"/);
+  assert.equal(validDay('2028-02-29'),'2028-02-29');
+  assert.match(inquiry('Preschool age','2027-03'),/Preschool age group starting in March 2027/);
+  assert.doesNotMatch(inquiry('','2027-15'),/starting in|Private|No space/);
+});

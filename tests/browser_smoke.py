@@ -11,6 +11,65 @@ ROOT=Path(__file__).resolve().parents[1]
 class QuietHandler(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
 
+def check_call_plan(browser,base):
+ page=browser.new_page(viewport={'width':320,'height':820})
+ page.route('**/assets/tool-metrics.js',lambda route:route.fulfill(status=200,body=''))
+ sample=json.loads((ROOT/'web/data/latest.json').read_text())
+ row=next(r for r in sample['facilities'] if r['province']=='BC')
+ sample['facilities']=[
+  dict(row,id='bc-alpha',name='Alpha',city='Langley',ages={'preschool':None},phone='604-555-0111',vacancy=None),
+  dict(row,id='bc-beta',name='Beta',city='Langley',ages={'preschool':True},phone='1 604 555 0111',vacancy=True,vacancy_updated='2025-01-01'),
+  dict(row,id='bc-gamma',name='Gamma',city='Langley',ages={'preschool':False},phone='604-555-0113')]
+ page.route('**/data/latest.json*',lambda route:route.fulfill(json=sample))
+ page.goto(base+'?province=BC&community=Langley')
+ page.locator('.card').first.wait_for()
+ requests=[]
+ page.on('request',lambda req: requests.append(req.url))
+ for key in ('alpha','beta','gamma'):
+  page.locator(f'[data-shortlist="bc-{key}"]').click()
+ page.locator('#call-sheet summary').click()
+ page.select_option('#sheet-age','preschool')
+ page.wait_for_selector('#sheet-bc-beta')
+ assert page.locator('#sheet-list section h3').all_text_contents()==['Beta','Alpha','Gamma']
+ assert '2 distinct numbers' in page.inner_text('#sheet-status')
+ assert page.locator('#sheet-list a[href^="tel:"]').count()==2
+ assert 'Ask about this age' in page.inner_text('#sheet-bc-alpha')
+ page.select_option('#sheet-bc-alpha select','No space')
+ page.select_option('#sheet-bc-beta select','Opening confirmed')
+ page.select_option('#sheet-bc-gamma select','Check again')
+ page.fill('#sheet-bc-alpha input','2027-04-19')
+ page.fill('#sheet-bc-beta input','2027-02-01')
+ page.locator('#callback-list button').first.click()
+ assert page.evaluate('document.activeElement.id')=='sheet-bc-beta'
+ page.locator('.card textarea').first.fill('Private text')
+ page.click('#draft-toggle')
+ page.fill('#start-month','2027-09')
+ assert 'September 2027' in page.inner_text('#draft-text')
+ assert 'Private text' not in page.inner_text('#draft-text')
+ assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+ assert not requests, requests
+ assert '2027' not in page.url and 'preschool' not in page.url
+ page.evaluate('window.print=()=>{}')
+ page.click('#print-sheet')
+ page.emulate_media(media='print')
+ assert page.locator('#sheet-list .private:visible').count()==0
+ assert page.is_hidden('#draft') and page.is_hidden('#callbacks')
+ assert '2027-04-19' not in page.inner_text('body')
+ page.emulate_media(media='screen')
+ page.set_viewport_size({'width':1280,'height':900})
+ page.reload()
+ page.locator('.card').first.wait_for()
+ if not page.locator('#call-sheet').evaluate('node=>node.open'):
+  page.locator('#call-sheet summary').click()
+ page.wait_for_selector('#sheet-bc-beta')
+ assert page.input_value('#sheet-bc-beta select')=='Opening confirmed'
+ assert page.input_value('#sheet-bc-alpha select')=='No space'
+ assert page.input_value('#sheet-bc-gamma select')=='Check again'
+ assert page.input_value('#sheet-bc-alpha input')=='2027-04-19'
+ assert 'Private text' in page.locator('.card textarea').first.input_value()
+ assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+ page.close()
+
 def check_contacts(page,base):
  for province,city,contact,scheme in [('ON','toronto','phone','tel:'),('MB','winnipeg','email','mailto:')]:
   page.goto(base+'records/'+province.lower()+'-'+city+'/')
@@ -355,6 +414,7 @@ def main():
     page.goto(base+'bc-child-care-funding/')
     page.wait_for_selector('#lab')
     page.screenshot(path=str(screenshots/'funding.png'),full_page=True)
+    check_call_plan(browser,base)
     assert not errors,errors;browser.close()
    print('Browser task, persistence, safe text, source failures and mobile layout passed')
   finally:server.shutdown()

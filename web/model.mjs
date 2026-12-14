@@ -75,15 +75,78 @@ export function matches(row,filters){
   const inCommunity = !filters.community || row.province.toLowerCase() + '-' + localityKey(row.city) === filters.community;
   return (!filters.language || offersLanguage(row, filters.language)) && inCommunity && (!q||hay.includes(q))&&(!filters.province||row.province===filters.province)&&(!filters.age||row.ages[filters.age]===true)&&(!filters.program||row.programs[filters.program]===true)&&(!filters.hours||row.operating[filters.hours]===true)&&(!filters.vacancy||filters.vacancy==='reported'&&row.vacancy===true||filters.vacancy==='unmarked'&&row.vacancy===false||filters.vacancy==='unknown'&&row.vacancy==null)&&(!filters.saved||filters.saved.includes(row.id));
 }
-export function loadSaved(storage){try{const data=JSON.parse(storage.getItem(STORAGE_KEY)||'{}');return data&&typeof data==='object'&&!Array.isArray(data)?Object.fromEntries(Object.entries(data).filter(([id,v])=>/^[a-z]{2}-[\w-]+$/.test(id)&&v&&typeof v==='object').map(([id,v])=>[id,{status:String(v.status||'To contact').slice(0,80),note:String(v.note||'').slice(0,3000),updated:String(v.updated||'')}])):{};}catch{return {};}}
+export const replyOptions = ['Opening confirmed', 'No space', 'Waitlist only', 'No reply', 'Check again'];
+export function validDay(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(value)) return '';
+  const parsed = new Date(value+'T00:00:00Z');
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0,10) === value ? value : '';
+}
+export function localDay(now=new Date()) {
+  return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
+export function vacancyDays(row, today) {
+  const date = validDay(row.vacancy_updated);
+  if (!date || typeof row.vacancy !== 'boolean' || date > today) return null;
+  return (Date.parse(today)-Date.parse(date))/86400000;
+}
+
+// Keep every saved facility. Similar names and shared phone numbers never
+// merge outcomes, and ambiguous numbers or different extensions stay apart.
+export function callGroups(rows, age, today) {
+  const ranked = rows.map(row => {
+    const ageFit = !age || row.ages[age] === true ? 0 : row.ages[age] == null ? 1 : 2;
+    const phone = phoneContact(row.phone);
+    const reach = phone.href ? 0 : row.phone?.trim() || hasEmail(row) ? 1 : 2;
+    return {row, ageFit, phone, reach, days:vacancyDays(row,today)};
+  }).sort((a,b) => a.ageFit - b.ageFit || a.reach - b.reach ||
+    (a.days ?? Infinity) - (b.days ?? Infinity) || compareProviders(a.row,b.row));
+  const groups = new Map();
+  for (const entry of ranked) {
+    const key = entry.phone.href || entry;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(entry);
+  }
+  return [...groups.values()];
+}
+
+export function followUps(rows, saved) {
+  return rows.filter(row=>validDay(saved[row.id]?.followUp)).sort((a,b)=>
+    saved[a.id].followUp.localeCompare(saved[b.id].followUp) || compareProviders(a,b));
+}
+
+export function inquiry(age, month) {
+  const group = age ? ' for the '+age+' group' : '';
+  const start = validDay(month+'-01')
+    ? ' starting in '+new Intl.DateTimeFormat('en-CA',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T00:00:00Z'))
+    : '';
+  return 'Hello, I’m looking for child care'+group+start+'. Do you have space or a waitlist? Could you share your hours, monthly fees, extra charges and how to apply? Thank you.';
+}
+
+export function loadSaved(storage) {
+  try {
+    const data = JSON.parse(storage.getItem(STORAGE_KEY)||'{}');
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+    return Object.fromEntries(Object.entries(data)
+      .filter(([id,v])=>/^[a-z]{2}-[\w-]+$/.test(id) && v && typeof v==='object' && !Array.isArray(v))
+      .map(([id,v])=>[id,{
+        status:String(v.status||'To contact').slice(0,80),
+        note:String(v.note||'').slice(0,3000),
+        updated:String(v.updated||''),
+        reply:replyOptions.includes(v.reply) ? v.reply : '',
+        replyDate:replyOptions.includes(v.reply) ? validDay(v.replyDate) : '',
+        followUp:validDay(v.followUp)
+      }]));
+  } catch { return {}; }
+}
 export function saveEntries(storage,entries){try{storage.setItem(STORAGE_KEY,JSON.stringify(entries));return true;}catch{return false;}}
 export function csv(rows,saved,sources=[]) {
   const quote=v=>'"'+String(v??'').replace(/^[\s]*[=+@-]/,"'$&").replaceAll('"','""')+'"';
   const on=sources.find(s=>s.id==='on');
   const credit=on?.phone_credit ? on.phone_credit+' Checked '+on.phone_checked_at.slice(0,10)+'. '+on.phone_terms : '';
-  return [['Name','Province or territory','Address','Phone','Contact status','Private note','Email','Official lookup','Ontario phone source'],
+  return [['Name','Province or territory','Address','Phone','Contact status','Private note','Email','Official lookup','Ontario phone source','Recorded outcome','Date recorded','Follow up'],
     ...rows.filter(r=>saved[r.id]).map(r=>[r.name,r.province,r.address,r.phone,saved[r.id].status,saved[r.id].note,
-      hasEmail(r) ? r.email : '',safeURL(r.official_url)||'',r.source==='on' && r.phone ? credit : ''])]
+      hasEmail(r) ? r.email : '',safeURL(r.official_url)||'',r.source==='on' && r.phone ? credit : '',
+      saved[r.id].reply,saved[r.id].replyDate,saved[r.id].followUp])]
     .map(row=>row.map(quote).join(',')).join('\r\n');
 }
 

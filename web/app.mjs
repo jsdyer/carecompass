@@ -1,4 +1,4 @@
-import {contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,matches,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
+import {callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,matches,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 try {
 const [config, words, initialCapture] = await Promise.all(
@@ -111,6 +111,7 @@ function updatePublicLink() {
 function persist(){
   const ok=saveEntries(storage,saved);
   const message=ok?'Shortlist saved on this device.':'Browser storage is unavailable. Keep this tab open and export your shortlist.';
+  if ($('call-storage').textContent !== message) $('call-storage').textContent=message;
   if ($('storage-status').textContent !== message) $('storage-status').textContent=message;
 }
 function link(text,url){const a=el('a',text);a.href=safeURL(url)||'#';a.target='_blank';a.rel='noopener noreferrer';return a;}
@@ -129,9 +130,9 @@ function phoneLine(row) {
   }
   return phones;
 }
-function contactLinks(row) {
+function contactLinks(row,shared=false) {
   const contacts = el('div',undefined,'actions');
-  contacts.append(phoneLine(row));
+  if (!shared) contacts.append(phoneLine(row));
   if (hasEmail(row)) {
     const email = el('a', row.province === 'MB' ? row.email : 'Email provider');
     email.href = 'mailto:'+row.email;
@@ -154,6 +155,9 @@ function hasPoint(row) {
   return !row.location_withheld && !excludedPoint(row) && Array.isArray(point) && point.length === 2 &&
     point.every(Number.isFinite) && Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 90;
 }
+function reportAge(days) {
+  return days === 0 ? 'Report dated today' : days === 1 ? 'Report dated yesterday' : days+' days since the vacancy report';
+}
 function card(row){const node=el('article',undefined,'card');node.append(el('span',[row.province,row.type].filter(Boolean).join(' · '),'eyebrow'),el('h2',presentText(row.name, words)),el('p',presentAddress(row.address, cities, words),'address'));
   const badges=el('div',undefined,'badges');
   const youngAges = row.ages.infant != null || row.ages.toddler != null
@@ -164,7 +168,10 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
   if (row.address_kind) node.append(el('p',row.address_kind+'. Confirm the care location with the provider.','small'));
   if (row.source_edition) node.append(el('p',row.source_region+' directory edition: '+row.source_edition,'small'));
   const opening = vacancyLabel(row);
-  if (opening) node.append(el('p',opening,'vacancy'));
+  if (opening) {
+    const days = vacancyDays(row,localDay());
+    node.append(el('p',opening+(days===null?'':' · '+reportAge(days)),'vacancy'));
+  }
   if (row.province === 'ON' && /agency/i.test(row.type)) {
     node.append(el('p','Agency office. Contact it for participating child-care homes.','small'));
   }
@@ -236,7 +243,7 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
     (replacement || $('status')).focus();
   });
   node.append(button);
-  if(saved[row.id]){const form=el('div',undefined,'plan');const label=el('label','Contact status'),select=el('select');for(const status of ['To contact','Contacted','Waitlisted','Visit booked','Place offered','Not a fit']){const o=el('option',status);o.value=status;select.append(o);}select.value=saved[row.id].status;label.append(select);const notes=el('label','Private contact notes'),textarea=el('textarea');textarea.value=saved[row.id].note;textarea.placeholder='Fees, next call, questions…';textarea.maxLength=3000;notes.append(textarea);for(const input of [select,textarea])input.addEventListener(input===textarea?'input':'change',()=>{saved[row.id]={status:select.value,note:textarea.value,updated:new Date().toISOString()};persist();if(input===select)renderSheet();});form.append(label,notes);node.append(form);}return node;
+  if(saved[row.id]){const form=el('div',undefined,'plan');const label=el('label','Contact status'),select=el('select');for(const status of ['To contact','Contacted','Waitlisted','Visit booked','Place offered','Not a fit']){const o=el('option',status);o.value=status;select.append(o);}select.value=saved[row.id].status;label.append(select);const notes=el('label','Private contact notes'),textarea=el('textarea');textarea.value=saved[row.id].note;textarea.placeholder='Fees, next call, questions…';textarea.maxLength=3000;notes.append(textarea);for(const input of [select,textarea])input.addEventListener(input===textarea?'input':'change',()=>{Object.assign(saved[row.id],{status:select.value,note:textarea.value,updated:new Date().toISOString()});persist();if(input===select)renderSheet();});form.append(label,notes);node.append(form);}return node;
 }
 const quick = [['phone','contact','Phone listed'], ['email','contact','Email listed'], ['reported','vacancy','Opening marked']];
 for (const [value,id] of quick) {
@@ -264,34 +271,148 @@ function renderCounts() {
     'Opening marks come from dated listings. Confirm space for your age group directly.' :
     'Ask providers about space and waitlists.'].filter(Boolean).join(' ') : '';
 }
+for (const option of $('age').options) {
+  if (option.value) $('sheet-age').append(new Option(option.textContent,option.value));
+}
+function preferredAge() {
+  const key = $('sheet-age').value === 'search' ? $('age').value : $('sheet-age').value;
+  const label = [...$('sheet-age').options].find(o=>o.value===key)?.textContent;
+  return {key, label:key ? label : ''};
+}
+function updateDraft() {
+  $('draft-text').textContent = inquiry(preferredAge().label,$('start-month').value);
+  $('copy-result').textContent = '';
+}
+$('start-month').addEventListener('input',updateDraft);
+$('draft-toggle').addEventListener('click',()=>{
+  $('draft').hidden = !$('draft').hidden;
+  $('draft-toggle').setAttribute('aria-expanded',String(!$('draft').hidden));
+  updateDraft();
+});
+$('copy-inquiry').addEventListener('click',async()=>{
+  try {
+    await navigator.clipboard.writeText($('draft-text').textContent);
+    $('copy-result').textContent = 'Inquiry copied. Paste it into your message.';
+  } catch {
+    $('draft-text').focus();
+    $('copy-result').textContent = 'Select the text above and copy it manually.';
+  }
+});
+
+function renderFollowUps(rows) {
+  const callbacks = followUps(rows,saved);
+  $('callbacks').hidden = !callbacks.length;
+  const today = localDay();
+  $('callback-list').replaceChildren(...callbacks.map(row=>{
+    const date = saved[row.id].followUp;
+    const prefix = date < today ? 'Overdue · ' : date === today ? 'Today · ' : '';
+    const jump = el('button',prefix+date+' · '+presentText(row.name,words),'quiet');
+    jump.type = 'button';
+    jump.addEventListener('click',()=>{
+      const target = $('sheet-'+row.id);
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:'start'});
+    });
+    return jump;
+  }));
+}
+function responseFields(row,rows) {
+  const record = saved[row.id];
+  const fields = el('div',undefined,'sheet-reply private');
+  const reply = el('select');
+  reply.append(new Option('No outcome recorded',''),...replyOptions.map(name=>new Option(name,name)));
+  reply.value = record.reply || '';
+  const response = el('label','My call outcome');
+  const stamp = el('span',undefined,'small');
+  const updateStamp = () => { stamp.textContent = record.replyDate ? 'Recorded '+record.replyDate : ''; };
+  updateStamp();
+  response.append(reply,stamp);
+  const follow = el('label','Follow up on');
+  const input = el('input');
+  input.type='date';
+  input.autocomplete='off';
+  input.value=record.followUp || '';
+  follow.append(input);
+  reply.addEventListener('change',()=>{
+    record.reply = reply.value;
+    record.replyDate = reply.value ? localDay() : '';
+    record.updated = new Date().toISOString();
+    updateStamp();
+    persist();
+  });
+  input.addEventListener('input',()=>{
+    if (input.validity.badInput) return;
+    record.followUp = validDay(input.value);
+    record.updated = new Date().toISOString();
+    persist();
+    renderFollowUps(rows);
+  });
+  fields.append(response,follow);
+  return fields;
+}
+function sheetEntry({row,ageFit,days},age,shared,rows) {
+  const entry = el('section');
+  entry.id='sheet-'+row.id;
+  entry.tabIndex=-1;
+  const title = el('h3',presentText(row.name,words));
+  title.id='sheet-name-'+row.id;
+  entry.setAttribute('aria-labelledby',title.id);
+  entry.append(el('strong',saved[row.id].status,'eyebrow'),title,
+    el('p',presentAddress(row.address,cities,words)+' · '+row.province));
+  if (age.key) entry.append(el('p',age.label+' · '+['Age group listed','Ask about this age','Age group not marked'][ageFit],'age-result'));
+  const ages = [['infant','Infant'],['toddler','Toddler'],['under36','Under 3'],['preschool','Preschool'],['school','School age']]
+    .filter(([key])=>row.ages[key]===true).map(([,label])=>label);
+  if (row.age_range || ages.length || !age.key) {
+    entry.append(el('p',row.age_range || ages.join(' · ') || 'Ask about ages'));
+  }
+  entry.append(el('p',vacancyLabel(row)||'No opening information supplied.'));
+  if (days !== null) entry.append(el('p',reportAge(days),'report-age'));
+  const contacts = contactLinks(row,shared);
+  if (hasEmail(row)) contacts.querySelector('a[href^="mailto:"]').textContent=row.email;
+  if (contacts.childElementCount) entry.append(contacts);
+  if (row.contact_note) entry.append(el('p',row.contact_note,'small'));
+  if (safeURL(row.inspection_url)) entry.append(link('Official inspection information ↗',row.inspection_url));
+  const source=data.sources.find(source=>source.id===row.province.toLowerCase());
+  const checked=source?.checked_at || data.checked_at;
+  if(typeof checked==='string') entry.append(el('p','Directory check · '+checked.slice(0,10),'small'));
+  entry.append(responseFields(row,rows),
+    el('p','Start or waitlist ____________________','write-in'),el('p','Monthly cost ______________________','write-in'),
+    el('p','Follow up _________________________','write-in'));
+  return entry;
+}
 function renderSheet() {
   const total = Object.keys(saved).length;
   $('call-sheet').hidden = !total;
-  if (!total || !$('call-sheet').open) { $('sheet-list').replaceChildren(); return; }
+  $('sheet-list').replaceChildren();
+  $('callback-list').replaceChildren();
+  if (!total || !$('call-sheet').open) return;
   const rows = directoryRows.filter(row => Object.hasOwn(saved,row.id));
+  const age = preferredAge();
+  const groups = callGroups(rows,age.key,localDay());
+  const numbers = new Set(rows.flatMap(row=>phoneParts(row.phone)).map(part=>part.href).filter(Boolean)).size;
   const pending = rows.filter(row=>saved[row.id].status==='To contact').length;
   const missing = total-rows.length;
-  $('sheet-status').textContent = rows.length+' listed · '+pending+' marked “To contact”'+
+  $('order-hint').textContent = (age.key ? age.label+' matches first, then unknown ages and other groups. ' : '')+
+    'Within each group, single phone numbers come first, then newer vacancy reports. An opening may be for another age.';
+  $('sheet-status').textContent = rows.length+' listed · '+numbers+' distinct '+(numbers===1?'number':'numbers')+
+    ' · '+pending+' marked “To contact”'+
     (missing?' · '+missing+' missing from this directory edition. Their saved notes remain on this device if storage is available.':'');
   $('print-sheet').disabled = !rows.length;
-  $('sheet-list').replaceChildren(...rows.map(row=>{
-    const entry = el('section');
-    entry.append(el('strong',saved[row.id].status,'eyebrow'),el('h3',presentText(row.name,words)),
-      el('p',presentAddress(row.address,cities,words)+' · '+row.province));
-    const ages = [['infant','Infant'],['toddler','Toddler'],['under36','Under 3'],['preschool','Preschool'],['school','School age']]
-      .filter(([key])=>row.ages[key]===true).map(([,label])=>label);
-    entry.append(el('p',row.age_range || ages.join(' · ') || 'Ask about ages'),
-      el('p',vacancyLabel(row)||'No opening information supplied.'),contactLinks(row));
-    if (hasEmail(row)) entry.querySelector('a[href^="mailto:"]').textContent=row.email;
-    if (safeURL(row.inspection_url)) entry.append(link('Official inspection information ↗',row.inspection_url));
-    const source=data.sources.find(source=>source.id===row.province.toLowerCase());
-    const checked=source?.checked_at || data.checked_at;
-    if(typeof checked==='string') entry.append(el('p','Directory check · '+checked.slice(0,10),'small'));
-    entry.append(el('p','Start or waitlist ____________________','write-in'),el('p','Monthly cost ______________________','write-in'),
-      el('p','Follow up _________________________','write-in'));
-    return entry;
-  }));
+  updateDraft();
+  renderFollowUps(rows);
+  for (const group of groups) {
+    const shared = group.length > 1;
+    const block = shared ? el('div',undefined,'call-group shared') : $('sheet-list');
+    if (shared) {
+      const title = el('p');
+      title.append(el('strong','One number · '+group.length+' listings · '),phoneLine(group[0].row));
+      block.append(title);
+      $('sheet-list').append(block);
+    }
+    for (const item of group) block.append(sheetEntry(item,age,shared,rows));
+  }
 }
+$('sheet-age').addEventListener('change',renderSheet);
 $('call-sheet').addEventListener('toggle',renderSheet);
 $('print-sheet').addEventListener('click',()=>{
   document.body.classList.add('printing-sheet');
