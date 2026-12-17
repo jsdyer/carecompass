@@ -7,11 +7,11 @@
 </div>
 </header><main><noscript><style>.searchpanel,.filter-panel,.directory-actions,.toolbar,.capture-tools:has(#open-capture),#clear-saved{display:none}</style><p class="notice"><a href="./records/">Browse child-care community guides</a> or <a href="#official-directory-list">open your provincial or territorial directory</a>. The interactive search and private shortlist require JavaScript.</p></noscript><div id="archive" class="notice" hidden><strong id="archive-description"></strong> <button class="quiet" id="restore-directory" type="button">Back to published directory</button></div>
 <section class="searchpanel" aria-label="Find child care">
-<div class="location"><label>Community, postal code or provider<input id="query" type="search" enterkeyhint="search" placeholder="Try Langley or Halifax" autocomplete="off" aria-describedby="location-hint"></label>
+<div class="location"><label>Community, postal code or provider<input id="query" type="search" enterkeyhint="search" placeholder="Try Richmond, BC or Halifax" autocomplete="off" aria-describedby="location-hint"></label>
 <div id="place-options" role="group" aria-label="Search by exact community" hidden></div></div>
 <label>Province or territory<select id="province"><option value="">All regions</option>{{PROVINCE_OPTIONS}}</select></label>
 <label>Community<select id="community"><option value="">Choose a community</option>{{COMMUNITY_OPTIONS}}</select></label>
-<label>Age group<select id="age"><option value="">Any age / unknown</option><option value="under36">Under 3 years</option><option value="infant">Infant</option><option value="toddler">Toddler</option><option value="preschool">Preschool age</option><option value="school">School age</option></select><span class="small" id="age-coverage" hidden></span></label>
+<label>Age group<select id="age" aria-describedby="age-supplied age-coverage"><option value="">Any age / unknown</option><option value="under36">Under 3 years</option><option value="infant">Infant</option><option value="toddler">Toddler</option><option value="preschool">Preschool age</option><option value="school">School age</option></select><span class="small" id="age-supplied" hidden></span><span class="small" id="age-coverage" hidden></span></label>
 <div class="search-links">
   <span id="location-hint">Choose a suggestion to search only that community. Search text stays on this device.</span>
   <details><summary id="coverage-count">Searchable directories</summary><p id="coverage-names">{{PROVINCE_NAMES}}</p></details>

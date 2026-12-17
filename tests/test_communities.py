@@ -6,7 +6,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from communities import build_guides, display_words, listing_contacts, local_key, phone_link, place_page
+from communities import directory_city, build_guides, display_words, listing_contacts, local_key, phone_link, place_page
 from refresh import ns
 
 
@@ -15,6 +15,13 @@ class CommunityTests(unittest.TestCase):
         self.assertEqual(local_key(" LANGLEY, BC. "), "langley")
         self.assertEqual(local_key("Fort St. John"), "fort-st-john")
         self.assertNotEqual(local_key("Fort Langley"), "langley")
+
+    def test_qualified_cities_in_guides_use_their_own_province(self):
+        for value in ("Richmond - BC", "Richmond,BC", "Richmond B.C.", "Richmond British Columbia"):
+            self.assertEqual(directory_city(value, "BC", "British Columbia"), "Richmond")
+        self.assertEqual(directory_city("Toronto  Ontario", "ON", "Ontario"), "Toronto")
+        self.assertEqual(directory_city("Richmond BC", "ON", "Ontario"), "Richmond BC")
+        self.assertEqual(directory_city("Fort Langley", "BC", "British Columbia"), "Fort Langley")
 
     def test_unknown_flags_do_not_imply_an_age_group(self):
         def row(**fields):

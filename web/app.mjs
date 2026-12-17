@@ -1,6 +1,6 @@
 import {canFindStops,busPanel} from './nearby.mjs';
 import {snapshot,inspectionPanel,reviewRows,renderChanges,verifyHistoryDigest} from './changes.mjs';
-import {showTownLink,publishedPlaces,placeOptions} from './community.mjs';
+import {showTownLink,locationIndex,placeOptions} from './community.mjs';
 import {postalSearch,postalCoverage,providerLookup,latestOpening,manitobaNotice,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 try {
@@ -23,7 +23,8 @@ function selectValue(id, value) {
 const publishedNames = new Map(Array.from($('province').options, o => [o.value, o.textContent]));
 let localityKeys;
 const guideOptions = new Map(Array.from($('community').options).filter(o=>o.value).map(o=>[o.value,o]));
-const places = publishedPlaces(initialCapture.facilities);
+let locations;
+const ageCoverage = new Map();
 function ensureTown(place) {
   if (!place || Array.from($('community').options).some(o=>o.value===place.key)) return;
   const group = el('optgroup');
@@ -33,11 +34,11 @@ function ensureTown(place) {
   group.append(option);
   $('community').append(group);
 }
-function showPlaceOptions(query, province, enabled) {
+function showPlaceOptions(query, province, enabled, placeQuery) {
   const box = $('place-options'), exact = $('exact-options');
   exact.replaceChildren();
   exact.hidden = true;
-  const matches = enabled ? placeOptions(places, query, province) : [];
+  const matches = !enabled ? [] : placeQuery ? [placeQuery] : placeOptions(locations.places, query, province);
   box.replaceChildren();
   box.hidden = !matches.length;
   if (box.hidden) return;
@@ -100,10 +101,18 @@ function updateCaptureCoverage() {
   selectValue('province', selected);
   $('coverage-count').textContent = data.facilities.length.toLocaleString('en-CA')+' listings in '+names.length+' '+(names.length === 1 ? 'region' : 'regions');
   $('coverage-names').textContent = new Intl.ListFormat('en-CA').format(names.map(([, name]) => name));
-  directoryRows = [...data.facilities].sort(compareProviders);
+  locations = locationIndex(data.facilities, [...publishedNames, ...names]);
+  ageCoverage.clear();
+  for (const row of locations.directory) {
+    const scope = ageCoverage.get(row.province) || {listed:0, total:0};
+    scope.total++;
+    if (Object.values(row.ages).includes(true)) scope.listed++;
+    ageCoverage.set(row.province, scope);
+  }
+  directoryRows = locations.directory.sort(compareProviders);
   cities = new Map(Object.values(config.community_guides).flatMap(regions =>
     Object.values(regions).flat().map(name => [name.toUpperCase(), name])));
-  localityKeys = new Set(data.facilities.map(r => r.province.toLowerCase() + '-' + localityKey(r.city)));
+  localityKeys = new Set(directoryRows.map(r => r.province.toLowerCase() + '-' + localityKey(r.city)));
 }
 function updateCommunities() {
   const province = $('province').value;
@@ -173,13 +182,16 @@ const requestedTown = params.get('community');
 if (requestedTown && params.getAll('community').length === 1 && params.getAll('province').length === 1 &&
     $('province').value && params.get('province') === $('province').value) {
   const code = $('province').value;
-  const key = code.toLowerCase() + '-' + localityKey(requestedTown);
+  // Older links may include a repeated province from the original city field.
+  const region = locations.split(requestedTown);
+  const town = region ? (region.province === code ? region.city : '') : requestedTown;
+  const key = code.toLowerCase() + '-' + localityKey(town);
   if (localityKeys.has(key) && !Array.from($('community').options).some(o => o.value === key)) {
     // A school directory may use title case where a provincial feed uses capitals.
     // Match the full locality in this province. Display only the published label.
-    const name = requestedTown.trim().normalize('NFC').toUpperCase();
-    const match = data.facilities.find(r => r.province === code && !/[0-9@#]/.test(r.city) &&
-      r.city.trim().normalize('NFC').toUpperCase() === name && localityKey(r.city) === localityKey(requestedTown));
+    const name = town.trim().normalize('NFC').toUpperCase();
+    const match = directoryRows.find(r => r.province === code && !/[0-9@#]/.test(r.city) &&
+      r.city.trim().normalize('NFC').toUpperCase() === name && localityKey(r.city) === localityKey(town));
     if (match) ensureTown({city:match.city,province:code,key});
   }
   selectValue('community', key);
@@ -615,7 +627,7 @@ function showAgeResults(groups) {
   } else if (!listed.length) {
     message = 'No listing confirms this age. Try Providers to ask before ruling out this area.';
   } else {
-    message = ask.length ? 'Some listings omit this age. Choose Providers to ask to check them separately.'
+    message = ask.length ? ask.length.toLocaleString('en-CA')+(ask.length === 1 ? ' more listing lacks' : ' more listings lack')+' details for this age. Choose Providers to ask to check them separately.'
       : 'Call to confirm current openings for this age.';
   }
   if (ageView === 'listed' && openings.length)
@@ -668,15 +680,19 @@ function render() {
   const usingShortlist = $('saved-only').checked;
   const hasServices = serviceParams.some(id => $(id).value);
   const active = !!(q || community || (province && browseProvince === province) || hasServices || usingShortlist);
-  const filters = {q, province, community, contact:$('contact').value, age:$('age').value, program:$('program').value, hours:$('hours').value,
+  // A city paired with a province is an exact directory search. Typing alone
+  // never sets the shareable URL. Do not override a conflicting selected filter.
+  const place = locations.qualifiedPlace(q);
+  const conflict = place && ((province && place.province !== province) || (community && place.key !== community));
+  const filters = {q:place ? '' : q, province, community:place?.key || community, contact:$('contact').value, age:$('age').value, program:$('program').value, hours:$('hours').value,
     language:$('language').value, vacancy:$('vacancy').value, ...(usingShortlist ? {saved:Object.keys(saved)} : {})};
-  const groups = ageResults(active ? directoryRows : [], filters);
+  const groups = ageResults(active && !conflict ? directoryRows : [], filters);
   filtered = groups[ageView];
   showPostalSearch(filters);
   const canShare = !usingShortlist && data===initialCapture;
-  showPlaceOptions(q, province, canShare && !community);
-  showLocalGuides(canShare && !q ? community : '');
-  showTownLink($('school-link'),canShare ? filtered : [],q,community);
+  showPlaceOptions(q, province, canShare && !community && !conflict, place);
+  showLocalGuides(canShare && !conflict && (place || !q) ? filters.community : '');
+  showTownLink($('school-link'),canShare ? filtered : [],q,filters.community);
   showAgeResults(groups);
   const name = $('province').selectedOptions[0]?.textContent;
   $('browse-province').hidden = !province || !!q || !!community || hasServices || usingShortlist || browseProvince === province;
@@ -709,9 +725,17 @@ function render() {
   };
   // Keep the warning next to the affected results, including cross-province searches.
   const visible = new Set(filtered.map(row => row.source));
-  const relevant = data.sources.filter(s => province ? s.id.toUpperCase() === province : !active || visible.has(s.id));
-  scope.textContent = messages[province] || '';
-  if (filtered.length && (province === 'MB' || province === 'ON')) {
+  const region = province || place?.province;
+  const ageScope = region || (visible.size === 1 ? filtered[0]?.province : '');
+  const coverage = ageCoverage.get(ageScope);
+  const ageNote = $('age-supplied');
+  ageNote.hidden = !coverage || coverage.listed === coverage.total;
+  ageNote.textContent = ageNote.hidden ? '' : ageScope+' · '+coverage.listed.toLocaleString('en-CA')+
+    ' of '+coverage.total.toLocaleString('en-CA')+' listings specify an age group. '+
+    ($('age').disabled ? 'Ask providers directly.' : 'Choose an age to see providers with missing details separately.');
+  const relevant = data.sources.filter(s => region ? s.id.toUpperCase() === region : !active || visible.has(s.id));
+  scope.textContent = messages[region] || '';
+  if (filtered.length && (region === 'MB' || region === 'ON')) {
     const phones = filtered.filter(r => r.phone?.trim()).length;
     const emails = filtered.filter(hasEmail).length;
     scope.prepend(el('strong','These results include '+phones.toLocaleString('en-CA')+' with a phone'+
@@ -772,9 +796,12 @@ function render() {
     const description = ageView === 'ask' ? ' with age unconfirmed'
       : ageView === 'openings' ? (filtered.length === 1 ? ' dated opening report' : ' dated opening reports')
       : filtered.length === 1 ? ' matching facility' : ' matching facilities';
-    const where = community ? ' in '+$('community').selectedOptions[0].textContent+', '+province : '';
+    const where = community ? ' in '+$('community').selectedOptions[0].textContent+', '+province
+      : place && !conflict ? ' in '+(guideOptions.get(place.key)?.textContent || presentText(place.city, words))+', '+place.province : '';
     $('status').textContent = count+description+where+(savedCount ? ' · '+savedCount+' in your shortlist' : '');
-    if (!filtered.length && !(groups.ask.length && ageView === 'listed')) $('results').append(el('p',usingShortlist && !Object.keys(saved).length
+    if (!filtered.length && !(groups.ask.length && ageView === 'listed')) $('results').append(el('p',conflict
+      ? 'That community falls outside the selected location. Clear the community or region filter to search there.'
+      : usingShortlist && !Object.keys(saved).length
       ? 'Your shortlist is empty. Search a community and use “Add to shortlist” on a provider.'
       : ageView !== 'listed' && groups.listed.length ? 'Choose Age listed to see other providers with these filters.'
       : 'No listings match this search. Try a nearby community, a shorter postal code or fewer service filters.','notice'));

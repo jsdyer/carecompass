@@ -16,6 +16,19 @@ PROGRAM_LABELS = {"full_day": "Full day", "part_day": "Part day", "preschool": "
 HOUR_LABELS = {"weekend": "Weekends", "early": "Before 6 a.m.", "late": "After 7 p.m.", "overnight": "Overnight"}
 
 
+def directory_city(value, code, name):
+    """Use the same province-qualified locality groups as the interactive filter."""
+    def suffix(s):
+        text = " ".join(s.split()).replace(".", "").casefold()
+        return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
+    region = {suffix(code), suffix(name)}
+    value = value.strip()
+    for divider in re.finditer(r",\s*|\s+-\s+|\s+", value):
+        if divider.start() and suffix(value[divider.end():]) in region:
+            return value[:divider.start()].strip()
+    return value
+
+
 def local_key(value):
     """Match published locality variants while retaining separate named communities."""
     value = re.sub(r",\s*(?:(?:AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT)\.?)?\s*$", "", value.strip(), flags=re.I)
@@ -388,16 +401,19 @@ def build_guides(stage, tool, live, extra_paths=()):
     base = "https://coolcode.ca" + tool["url"]
     sources = province_sources(data)
     rows = defaultdict(list)
+    towns = set()
     for facility in data["facilities"]:
+        code = facility["province"]
+        city = directory_city(facility.get("city") or "", code, province_name(code, sources.get(code, {})))
+        # Keep address-like or missing locality fields out of the public lookup.
+        if city and not re.search(r'[0-9@#]', city):
+            towns.add((code, city))
         excluded = config.get("excluded_map_points", {}).get(facility["province"], [])
         if facility.get("coordinates") in excluded:
             facility = dict(facility, coordinates=None, excluded_point=True)
-        rows[(facility["province"], local_key(facility.get("city", "")))].append(facility)
+        rows[(code, local_key(city))].append(facility)
     # Filters can also be opened by exact community outside the curated guide list.
-    # Keep address-like or missing locality fields out of the public lookup.
-    towns = sorted({(r['province'], r['city']) for r in data['facilities']
-                    if r.get('city') and not re.search(r'[0-9@#]', r['city'])})
-    (stage / 'data/communities.json').write_text(json.dumps(towns, ensure_ascii=False), encoding='utf-8')
+    (stage / 'data/communities.json').write_text(json.dumps(sorted(towns), ensure_ascii=False), encoding='utf-8')
     paths = ["records/", *extra_paths]
     sections, options, navigation = [], [], []
     for province, regions in groups.items():

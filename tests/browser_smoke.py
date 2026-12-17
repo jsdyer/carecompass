@@ -30,13 +30,25 @@ def check_location_and_archive(browser,base):
  row=next(r for r in source['facilities'] if r['province']=='BC')
  sample=fixture_capture(dict(source,facilities=[
   dict(row,id='bc-east',postal='V3A 4G4',city='LANGLEY',name='East',ages={'under36':True},vacancy=True,vacancy_updated='2025-01-01',vacancy_by_age={'under36':True}),
-  dict(row,id='bc-west',postal='V3A 4G2',city='Langley, BC',name='West',ages={'under36':False},vacancy=False,vacancy_updated='2025-02-01'),
+  dict(row,id='bc-west',postal='V3A 4G2',city='Langley - BC',name='West',ages={'under36':False},vacancy=False,vacancy_updated='2025-02-01'),
   dict(row,id='bc-north',city='FORT LANGLEY',name='North',ages={'under36':True}),
   dict(row,id='bc-south',city='Surrey',address='1 Langley Street',name='South',ages={'under36':True})]))
  page.route('**/data/latest.json*',lambda route:route.fulfill(json=sample))
  page.goto(base)
  page.wait_for_function("document.querySelector('#status').textContent.includes('Search a community')")
  assert page.is_visible('#age') and not page.evaluate('document.querySelector("#filter-panel").open')
+ for label in ('Langley, BC', 'langley b.c.', 'Langley British Columbia'):
+  page.fill('#query',label)
+  assert page.locator('#results h2').all_inner_texts()==['East','West']
+  assert '2 matching facilities in Langley, BC' in page.inner_text('#status')
+  assert 'Langley' not in page.url
+  assert page.locator('#place-options button').count()==1
+  page.wait_for_selector('#school-link a')
+  assert page.locator('#school-link a').get_attribute('href')=='https://coolcode.ca/schoolcompass/?province=BC&community=Langley'
+  assert page.locator('#guide-link a').get_attribute('href')=='./records/bc-langley/'
+ page.select_option('#age','under36')
+ assert page.locator('#results h2').all_inner_texts()==['East']
+ page.select_option('#age','')
  page.fill('#query','v3a4g4')
  assert 'mailing addresses' in page.inner_text('#postal-options')
  assert 'v3a' not in page.url.lower()
@@ -93,7 +105,13 @@ def check_location_and_archive(browser,base):
   page.wait_for_selector('#results h2')
   assert page.input_value('#community')=='bc-fort-langley'
   assert page.locator('#results h2').all_inner_texts()==['North']
- for query in ('Fort+Lang','Langley&community=Fort+Langley','Fort+Langley&province=ON'):
+ page.fill('#query', 'Langley BC')
+ assert 'outside the selected location' in page.inner_text('#results')
+ assert page.is_hidden('#school-link') and page.is_hidden('#guide-link')
+ page.goto(base+'?province=BC&community=Langley+-+BC')
+ page.wait_for_selector('#results h2')
+ assert page.input_value('#community')=='bc-langley'
+ for query in ('Fort+Lang','Langley%2C+ON','Langley&community=Fort+Langley','Fort+Langley&province=ON'):
   page.goto(base+'?province=BC&community='+query)
   warning=page.get_by_text('Results cover a wider area',exact=False)
   warning.wait_for()
@@ -515,6 +533,11 @@ def main():
      assert page.locator('#age-coverage').is_visible()
     page.locator('#province').select_option('BC')
     assert page.locator('#community').input_value()=='' and 'community=' not in page.url
+    bc = [r for r in current['facilities'] if r['province']=='BC']
+    supplied = sum(any(v is True for v in r["ages"].values()) for r in bc)
+    if supplied<len(bc):
+     assert page.locator('#age-supplied').is_visible()
+     assert f'BC · {supplied:,} of {len(bc):,}' in page.inner_text('#age-supplied')
     nb = [r for r in current['facilities'] if r['province']=='NB']
     if nb:
      page.goto(base+'?province=NB'); page.locator('.card').first.wait_for()

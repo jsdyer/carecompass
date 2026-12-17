@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {directoryIndex, schoolKeys, oneTown, publishedPlaces, placeOptions} from '../web/community.mjs';
+import {locationIndex, directoryIndex, schoolKeys, oneTown, publishedPlaces, placeOptions} from '../web/community.mjs';
 
 const row=(province,city)=>({province,city});
 test('Require a single published community and province, never a fuzzy name or private fields',()=>{
@@ -46,4 +46,22 @@ test('Selected community links retain only matched directory spellings and respe
   assert.deepEqual(destinations([...fort,row('ON','Fort St. James')],'bc-fort-st-james'),[]);
   assert.deepEqual(schoolKeys(fort,'',''),[]);
   assert.deepEqual(schoolKeys([], '123 Personal Street','on-toronto'),[]);
+});
+
+test('City and province searches use published towns and do not alter the saved capture',()=>{
+  const source=[row('BC','RICHMOND'),row('BC','Richmond - BC'),row('ON','Richmond'),
+    row('ON','Richmond Hill'),row('ON','Toronto  Ontario'),row('QC','Montréal'),row('NS','HALIFAX')];
+  const regions=[['BC','British Columbia'],['ON','Ontario'],['QC','Québec'],['NS','Nova Scotia']];
+  const index=locationIndex(source,regions);
+  for(const [query,key] of [['Richmond, BC','bc-richmond'],['Richmond B.C.','bc-richmond'],
+      ['Richmond British Columbia','bc-richmond'],['Richmond ON','on-richmond'],['Toronto,Ontario','on-toronto'],
+      ['Montreal Quebec','qc-montreal'],['Halifax Nova Scotia','ns-halifax']]) {
+    assert.equal(index.qualifiedPlace(query)?.key,key,query);
+  }
+  for (const query of ['Richmond','Richmond, AB','Rich BC','1 Richmond Street, BC','Richmond Hills ON','V3A 4G4','Hands On']) {
+    assert.equal(index.qualifiedPlace(query),undefined);
+  }
+  assert.equal(source[1].city,'Richmond - BC');
+  assert.deepEqual(index.directory.map(r=>r.city),['RICHMOND','Richmond','Richmond','Richmond Hill','Toronto','Montréal','HALIFAX']);
+  assert.equal(locationIndex([row('QC','Richmond BC')],regions).directory[0].city,'Richmond BC');
 });

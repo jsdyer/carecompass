@@ -81,6 +81,42 @@ export function showTownLink(box,rows,query,selection) {
   });
 }
 
+// City fields in some feeds repeat the province ("Richmond - BC", "Toronto
+// Ontario"). Fold only a suffix from the row's own region. Keep the source
+// download unchanged and use the same groups as the generated guides.
+export function locationIndex(rows, regions) {
+  const fold = value => value.normalize('NFD').replace(/\p{M}/gu,'').toUpperCase()
+    .replaceAll('.','').replace(/\s+/g,' ').trim();
+  const codes = new Map();
+  for (const [code, name] of regions) {
+    if (!/^[A-Z]{2}$/.test(code)) continue;
+    codes.set(code, code);
+    if (name) codes.set(fold(name), code);
+  }
+  function split(value) {
+    const input = String(value || '').trim();
+    // Try longer province names first, preserving spaces inside city names.
+    for (const divider of input.matchAll(/,\s*|\s+-\s+|\s+/g)) {
+      const city = input.slice(0, divider.index).trim();
+      const province = codes.get(fold(input.slice(divider.index + divider[0].length)));
+      if (city && province) return {city, province};
+    }
+  }
+  const directory = rows.map(row=>{
+    const place = split(row.city);
+    return place && place.province===row.province ? {...row,city:place.city} : row;
+  });
+  const places = publishedPlaces(directory);
+  const index = new Map(places.map(place=>[place.key, place]));
+  function qualifiedPlace(query) {
+    if (query.length>150 || !/^[\p{L}\p{M} .’'ʼ,-]+$/u.test(query)) return;
+    const place = split(query);
+    if (!place || place.city.includes(',')) return;
+    return index.get(place.province.toLowerCase()+'-'+localityKey(place.city));
+  }
+  return {directory, places, qualifiedPlace, split};
+}
+
 // Match locality labels only. A provider name or postal fragment can match the
 // broad search but must never turn into a saved address or a shared URL.
 export function publishedPlaces(rows) {
