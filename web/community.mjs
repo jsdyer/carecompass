@@ -1,3 +1,5 @@
+import {localityKey} from './model.mjs';
+
 // Derive the destination from published places only. Never forward search text.
 function townKey(code,city) {
   if(!/^[A-Z]{2}$/.test(code) || typeof city!=='string' || !/^[\p{L}\p{M} .’'ʼ,-]{2,100}$/u.test(city)) return '';
@@ -58,4 +60,30 @@ export function showTownLink(box,rows,query) {
     box.replaceChildren(a);
     box.hidden=false;
   });
+}
+
+// Match locality labels only. A provider name or postal fragment can match the
+// broad search but must never turn into a saved address or a shared URL.
+export function publishedPlaces(rows) {
+  const places=new Map();
+  for(const {province,city} of rows) {
+    if(!townKey(province,city) || city.includes(',')) continue;
+    const slug=localityKey(city);
+    if(!slug) continue;
+    const key=province.toLowerCase()+'-'+slug;
+    const current=places.get(key);
+    if(!current || current.city===current.city.toUpperCase() && city!==city.toUpperCase()) {
+      places.set(key,{province,city,slug,key});
+    }
+  }
+  return [...places.values()];
+}
+export function placeOptions(places, query, province='') {
+  const term=localityKey(query);
+  if(term.length<2 || /[^\p{L}\p{M} .’'ʼ-]/u.test(query)) return [];
+  return places.filter(p=>(!province || p.province===province) &&
+      (p.slug.startsWith(term)||p.slug.includes('-'+term)))
+    .sort((a,b)=> Number(b.slug===term)-Number(a.slug===term) ||
+      Number(b.slug.startsWith(term))-Number(a.slug.startsWith(term)) ||
+      a.slug.localeCompare(b.slug) || a.province.localeCompare(b.province)).slice(0,3);
 }

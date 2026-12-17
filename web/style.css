@@ -197,3 +197,36 @@ footer {font-size:.9rem}
   #status {margin-block:.2rem}
   .toolbar {gap:.5rem}
 }
+
+/* Search by a published locality without sending typed locations to a geocoder. */
+@media(min-width:55.01rem) {
+  main>.searchpanel {grid-template-columns:minmax(16rem,1.4fr) repeat(3,minmax(0,1fr))}
+  .search-links {grid-column:span 3}
+}
+#location-hint {flex-basis:100%;color:#ffede7}
+#age-coverage {color:white;font-weight:400;display:block;margin-top:.4rem;line-height:1.35}
+#place-options {display:grid;gap:.4rem;margin-top:.55rem}
+#place-options strong {font-size:.88rem;font-weight:550}
+main>.searchpanel #place-options button {
+  display:flex;align-items:center;justify-content:space-between;gap:.5rem;
+  width:100%;background:#fff6eb;border:1px solid #ffb49f;text-align:left;
+  padding:.45rem .7rem;font-size:.94rem;overflow-wrap:anywhere
+}
+#place-options button::after {content:'→';font-size:1.15rem}
+main>.searchpanel #place-options button:hover {background:#ffe39b}
+#exact-options {display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1rem;padding:.8rem 1rem;border-radius:.9rem;background:var(--peach);margin-bottom:.6rem}
+.place-links {display:flex;flex-wrap:wrap;gap:.45rem 1.2rem;font-weight:650}
+.place-links a {display:inline-block;padding:.35rem 0}
+#scope-note {margin:.75rem 0}
+#scope-note details {margin:0}
+#scope-note .region-alert + .region-alert {border-top:1px solid #e2c994;padding-top:.65rem;margin-top:.65rem}
+#archive {display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap;margin-bottom:1rem}
+@media(max-width:55rem) {
+  .searchpanel label:has(#age),.search-links {grid-column:1/-1}
+  main>.searchpanel {gap:.8rem}
+  main>.searchpanel .search-links {grid-row:auto;order:2}
+  main>.searchpanel input,main>.searchpanel select {min-height:2.9rem}
+  #location-hint {display:none}
+  .search-links {font-size:.87rem}
+  .place-links {gap:0 1rem}
+}

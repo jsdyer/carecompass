@@ -11,6 +11,78 @@ ROOT=Path(__file__).resolve().parents[1]
 class QuietHandler(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
 
+def fixture_capture(sample):
+ # A small test directory needs its own totals and matching source metadata.
+ counts={}
+ for row in sample['facilities']:
+  counts[row['source']]=counts.get(row['source'],0)+1
+ return dict(sample,record_count=len(sample['facilities']),
+             sources=[dict(source,record_count=counts[source['id']]) for source in sample['sources'] if source['id'] in counts],
+             retained_sources=[s for s in sample.get('retained_sources',[]) if s in counts])
+
+def check_location_and_archive(browser,base):
+ page=browser.new_page(viewport={'width':320,'height':820})
+ page.route('**/assets/tool-metrics.js',lambda route:route.fulfill(status=200,body=''))
+ page.route('**/schoolcompass/data/communities.json', lambda route:route.fulfill(json=[['BC','Langley']]))
+ errors=[]
+ page.on('pageerror',lambda e:errors.append(str(e)))
+ source=json.loads((ROOT/'web/data/latest.json').read_text())
+ row=next(r for r in source['facilities'] if r['province']=='BC')
+ sample=fixture_capture(dict(source,facilities=[
+  dict(row,id='bc-east',city='LANGLEY',name='East',ages={'under36':True},vacancy=True,vacancy_updated='2025-01-01',vacancy_by_age={'under36':True}),
+  dict(row,id='bc-west',city='Langley, BC',name='West',ages={'under36':False},vacancy=False,vacancy_updated='2025-02-01'),
+  dict(row,id='bc-north',city='Fort Langley',name='North',ages={'under36':True}),
+  dict(row,id='bc-south',city='Surrey',address='1 Langley Street',name='South',ages={'under36':True})]))
+ page.route('**/data/latest.json*',lambda route:route.fulfill(json=sample))
+ page.goto(base)
+ page.wait_for_function("document.querySelector('#status').textContent.includes('Search a community')")
+ assert page.is_visible('#age') and not page.evaluate('document.querySelector("#filter-panel").open')
+ page.fill('#query','1 Langley Street')
+ assert page.is_hidden('#place-options') and 'Langley' not in page.url
+ page.fill('#query','langley')
+ assert page.locator('#results h2').count()==4
+ assert page.locator('#place-options button').count()==2
+ page.press('#query','Enter')
+ assert page.inner_text('#exact-options button')=='Only Langley, BC · 2'
+ page.click('#exact-options button')
+ assert page.is_hidden('#exact-options')
+ assert page.input_value('#query')=='' and page.input_value('#community')=='bc-langley'
+ assert page.locator('#results h2').all_inner_texts()==['East','West']
+ assert '2025' in page.inner_text('#opening-summary')
+ assert 'community=Langley' in page.url
+ assert page.locator('#guide-link a').get_attribute('href')=='./records/bc-langley/'
+ assert page.locator('#fee-link a').get_attribute('href')=='./bc-child-care-funding/?region=Fraser+Valley'
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ page.click('#fee-link a')
+ page.wait_for_selector('#lab')
+ assert page.input_value('#region')=='Fraser Valley'
+ page.goto(base+'?province=BC&community=Langley')
+ page.locator('.card').first.wait_for()
+ page.select_option('#age','under36')
+ assert '2025' in page.inner_text('#age-explanation')
+ page.click('[data-shortlist="bc-east"]')
+ page.fill('.card textarea','private note')
+ page.get_by_text('Save or reopen a directory capture',exact=True).click()
+ def load_capture(data):
+  page.locator('#open-capture').set_input_files({'name':'directory.json','mimeType':'application/json','buffer':json.dumps(data).encode()})
+ duplicate=dict(sample,facilities=sample['facilities'][:3]+[sample['facilities'][0]])
+ load_capture(duplicate)
+ page.wait_for_function("document.querySelector('#capture-feedback').textContent.includes('more than once')")
+ assert page.is_hidden('#archive') and page.input_value('.card textarea')=='private note'
+ load_capture(fixture_capture(dict(sample,facilities=sample['facilities'][2:])))
+ page.wait_for_selector('#archive')
+ assert page.is_hidden('#guide-link') and page.is_hidden('#school-link') and page.is_hidden('#fee-link')
+ page.click('#restore-directory')
+ assert page.is_hidden('#archive') and page.locator('#coverage-count').inner_text().startswith('4 listings')
+ page.fill('#query','Fort Langley')
+ page.locator('#place-options button').first.click()
+ assert page.locator('#results h2').all_inner_texts()==['North']
+ page.reload()
+ page.wait_for_selector('#results h2')
+ assert page.locator('#results h2').all_inner_texts()==['North']
+ assert not errors,errors
+ page.close()
+
 def check_age_results(browser,base):
  page=browser.new_page(viewport={'width':320,'height':820})
  page.route('**/assets/tool-metrics.js',lambda route:route.fulfill(status=200,body=''))
@@ -25,7 +97,7 @@ def check_age_results(browser,base):
   dict(common,id='bc-other',name='Other',ages={'under36':False}),
   dict(common,id='bc-different',name='Different',vacancy_by_age={'preschool':True}),
   dict(common,id='bc-elsewhere',name='Elsewhere',city='Fort Langley')]
- page.route('**/data/latest.json*',lambda route:route.fulfill(json=sample))
+ page.route('**/data/latest.json*',lambda route:route.fulfill(json=fixture_capture(sample)))
  page.route('**/schoolcompass/data/communities.json', lambda route:route.fulfill(json=[['BC','Langley']]))
  page.goto(base+'?province=BC&community=Fort+Langley')
  page.wait_for_selector('#results h2')
@@ -82,7 +154,7 @@ def check_call_plan(browser,base):
   dict(row,id='bc-alpha',name='Alpha',city='Langley',ages={'preschool':None},phone='604-555-0111',vacancy=None),
   dict(row,id='bc-beta',name='Beta',city='Langley',ages={'preschool':True},phone='1 604 555 0111',vacancy=True,vacancy_updated='2025-01-01'),
   dict(row,id='bc-gamma',name='Gamma',city='Langley',ages={'preschool':False},phone='604-555-0113')]
- page.route('**/data/latest.json*',lambda route:route.fulfill(json=sample))
+ page.route('**/data/latest.json*',lambda route:route.fulfill(json=fixture_capture(sample)))
  page.goto(base+'?province=BC&community=Langley')
  page.locator('.card').first.wait_for()
  requests=[]
@@ -193,6 +265,10 @@ def main():
     page.goto(f'http://127.0.0.1:{server.server_port}/{ROOT.name}/')
     page.wait_for_function("document.querySelector('#status').textContent.includes('Search a community')")
     assert page.locator('.card').count()==0 and page.locator('#show-map').is_hidden()
+    if page.locator('#scope-note .region-alert').count():
+     assert page.locator('#scope-note .region-alert').first.is_hidden()
+     page.click('#scope-note summary')
+     assert page.locator('#scope-note .region-alert').first.is_visible()
     page.locator('#province').select_option('BC')
     assert page.locator('.card').count()==0 and 'provincial funding' in page.locator('#scope-note').inner_text()
     page.locator('#browse-province').click()
@@ -253,10 +329,10 @@ def main():
     # A shared point must keep all providers, including one without a phone.
     sample=json.loads((ROOT/'web/data/latest.json').read_text())
     row=next(r for r in sample['facilities'] if r['province']=='BC' and r.get('coordinates'))
-    sample['facilities']=[dict(row,id='one',name='Surrey Alpha',phone='6045550112 ext 4'),
-                          dict(row,id='two',name='Surrey Beta',phone=''),
-                          dict(row,id='three',name='Surrey Gamma',location_withheld=True)]
-    page.locator('#open-capture').set_input_files({'name':'shared.json','mimeType':'application/json','buffer':json.dumps(sample).encode()})
+    sample['facilities']=[dict(row,id='bc-one',name='Surrey Alpha',phone='6045550112 ext 4'),
+                          dict(row,id='bc-two',name='Surrey Beta',phone=''),
+                          dict(row,id='bc-three',name='Surrey Gamma',location_withheld=True)]
+    page.locator('#open-capture').set_input_files({'name':'shared.json','mimeType':'application/json','buffer':json.dumps(fixture_capture(sample)).encode()})
     page.wait_for_function("document.querySelector('#map-status').textContent.includes('2 of 3 listings')")
     page.locator('.card').nth(1).get_by_role('button',name='Show on map').click()
     popup=page.locator('.map-contacts')
@@ -269,15 +345,15 @@ def main():
     page.locator('#query').fill('Gamma')
     assert page.locator('#map-panel').is_hidden() and 'No map points' in page.locator('#map-status').inner_text()
     page.locator('#query').fill('Surrey')
-    sample['facilities']=[dict(row,id='four',province='MB',source='mb',name='Placeholder',coordinates=[-98.813876,53.760861])]
+    sample['facilities']=[dict(row,id='mb-four',province='MB',source='mb',name='Placeholder',coordinates=[-98.813876,53.760861])]
     page.locator('#reset').click()
-    page.locator('#open-capture').set_input_files({'name':'placeholder.json','mimeType':'application/json','buffer':json.dumps(sample).encode()})
+    page.locator('#open-capture').set_input_files({'name':'placeholder.json','mimeType':'application/json','buffer':json.dumps(fixture_capture(sample)).encode()})
     page.locator('#query').fill('Placeholder')
     page.get_by_text('Map omitted.',exact=False).wait_for()
     assert page.locator('#show-map').is_hidden()
     page.set_viewport_size({'width':1280,'height':1000})
     previous=json.loads((ROOT/'web/data/latest.json').read_text());previous['facilities']=previous['facilities'][:1];previous['checked_at']='2025-01-01T00:00:00Z'
-    page.locator('#open-capture').set_input_files({'name':'earlier.json','mimeType':'application/json','buffer':json.dumps(previous).encode()})
+    page.locator('#open-capture').set_input_files({'name':'earlier.json','mimeType':'application/json','buffer':json.dumps(fixture_capture(previous)).encode()})
     page.wait_for_function("document.querySelector('#storage-status').textContent.includes('2025-01-01')")
     page.locator('#reset').click()
     assert page.locator('.card').count()==0
@@ -487,6 +563,7 @@ def main():
     page.goto(base+'bc-child-care-funding/')
     page.wait_for_selector('#lab')
     page.screenshot(path=str(screenshots/'funding.png'),full_page=True)
+    check_location_and_archive(browser,base)
     check_age_results(browser,base)
     check_call_plan(browser,base)
     assert not errors,errors;browser.close()

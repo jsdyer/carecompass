@@ -408,7 +408,9 @@ def build_guides(stage, tool, live, extra_paths=()):
                     href = fee_links.get(city.casefold(), "../../" + funding.PATH)
                     body = '<p>' + anchor(href, "How much of a B.C. child care fee does the province cover?") + ' Compare regional examples and provider rules.</p>' + body
                 render(stage, base, path, title, desc, body, live)
-                province_options.append(f'<option data-province="{province}" value="{escape(slug)}">{escape(city)}</option>')
+                fee_path = fee_links.get(city.casefold()) if province == "BC" else None
+                fee_attr = f' data-fees="{escape(fee_path.removeprefix("../../"))}"' if fee_path else ""
+                province_options.append(f'<option data-province="{province}" value="{escape(slug)}"{fee_attr}>{escape(city)}</option>')
         if province_sections:
             navigation.append(anchor("#" + province.lower(), name))
             if province == "BC" and funding.PATH in extra_paths:

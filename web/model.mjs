@@ -189,6 +189,15 @@ export function csv(rows,saved,sources=[]) {
 }
 
 // Counts cover the whole filtered list, including cards beyond the first page.
+export function latestOpening(rows, today=localDay()) {
+  let newest = '';
+  for (const row of rows) {
+    if (row.vacancy === true && vacancyDays(row,today) !== null && row.vacancy_updated > newest)
+      newest = row.vacancy_updated;
+  }
+  return newest;
+}
+
 export function contactCounts(rows) {
   const totals = {phone:0, email:0, reported:0, unknown:0};
   for (const row of rows) {
@@ -198,4 +207,66 @@ export function contactCounts(rows) {
     else if (typeof row.vacancy !== 'boolean') totals.unknown++;
   }
   return totals;
+}
+
+// Both the hosted copy and reopened schema-1 exports feed the same lookup by
+// facility ID. Reconcile each source independently before that lookup is used.
+export function validateCapture(data, published) {
+  const stamp = value => typeof value === 'string' && validDay(value.slice(0,10)) && Number.isFinite(Date.parse(value));
+  const flag = value => value === null || typeof value === 'boolean';
+  const flags = value => value && typeof value === 'object' && !Array.isArray(value) && Object.values(value).every(flag);
+  if (data?.schema !== 1 || !stamp(data.checked_at) || !Array.isArray(data.facilities) ||
+      !data.facilities.length || data.facilities.length > 100000 || !Array.isArray(data.sources) || !data.sources.length)
+    throw Error('Choose a complete Care Compass directory JSON.');
+  if (data.record_count !== undefined && data.record_count !== data.facilities.length)
+    throw Error('The directory total does not match the number of listings.');
+  const counts = new Map();
+  for (const source of data.sources) {
+    if (typeof source?.id !== 'string' || !/^[a-z]{2}$/.test(source.id) || counts.has(source.id) ||
+        !Number.isInteger(source.record_count) || source.record_count < 0 ||
+        !stamp(source.checked_at ?? data.checked_at) || (source.phone_credit && !stamp(source.phone_checked_at)))
+      throw Error('A directory source is incomplete or repeated.');
+    counts.set(source.id, 0);
+  }
+  const ids = new Set();
+  for (const row of data.facilities) {
+    if (!counts.has(row?.source) || row.source.toUpperCase() !== row.province ||
+        typeof row.id !== 'string' || !/^[a-z]{2}-[\w-]+$/.test(row.id) || !row.id.startsWith(row.source+'-'))
+      throw Error('A listing does not match its directory source.');
+    if (ids.has(row.id)) throw Error('The same listing ID appears more than once.');
+    ids.add(row.id);
+    counts.set(row.source, counts.get(row.source)+1);
+    if (typeof row.name !== 'string' || !row.name.trim() || !Array.isArray(row.inspection_dates) ||
+        !flags(row.ages) || !flags(row.programs) || !flags(row.operating) ||
+        (row.vacancy != null && !flag(row.vacancy)) || (row.vacancy_by_age && !flags(row.vacancy_by_age)) ||
+        ['phone','email','city','address','languages','type'].some(k=>row[k]!=null && typeof row[k]!=='string'))
+      throw Error('A listing contains missing or invalid details.');
+  }
+  for (const source of data.sources) {
+    if (counts.get(source.id) !== source.record_count)
+      throw Error('The '+source.id.toUpperCase()+' listing count does not match its directory total.');
+  }
+  if (published) checkReassignedContacts(published.facilities, data.facilities, ids);
+}
+
+// Mirror the collector's narrow identity check for older visitor files. A move,
+// renaming or shared location is insufficient evidence of an ID swap.
+function checkReassignedContacts(current, archive, archiveIDs) {
+  const unique = rows => {
+    const owners = new Map();
+    for (const row of rows) {
+      const parts = [row.name, row.city, row.address].map(v=>v?.trim().toLowerCase());
+      if (!parts.every(Boolean) || row.location_withheld) continue;
+      const identity = JSON.stringify([row.source, ...parts]);
+      owners.set(identity, owners.has(identity) ? null : row.id);
+    }
+    return owners;
+  };
+  const publishedIDs = new Set(current.map(row=>row.id));
+  const publishedOwners = unique(current);
+  for (const [identity, oldID] of unique(archive)) {
+    const currentID = publishedOwners.get(identity);
+    if (currentID && oldID && currentID !== oldID && publishedIDs.has(oldID) && archiveIDs.has(currentID))
+      throw Error('A provider and its address changed listing IDs. This could mix up saved contacts.');
+  }
 }

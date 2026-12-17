@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {ageResults,openingGroup,contactCounts,localityKey,presentText,presentAddress,compareProviders,phoneContact,phoneParts,matches,loadSaved,saveEntries,csv,safeURL,vacancyLabel} from '../web/model.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {latestOpening,ageResults,openingGroup,contactCounts,localityKey,presentText,presentAddress,compareProviders,phoneContact,phoneParts,matches,loadSaved,saveEntries,csv,safeURL,vacancyLabel} from '../web/model.mjs';
 const row={id:'ns-123',province:'NS',name:'A New Provider',address:'15 Main Street',city:'Halifax',postal:'B3J 1A1',phone:'902',ages:{under36:true,preschool:null},programs:{full_day:true},operating:{weekend:null},vacancy:null};
 test('arbitrary provider and postal input are searched without a preset whitelist',()=>{assert.ok(matches(row,{q:'new provider'}));assert.ok(matches(row,{q:'b3j1a1'}));assert.ok(!matches(row,{q:'elsewhere'}));});
 test('unknown service and vacancy never pass a positive filter',()=>{assert.ok(matches(row,{age:'under36'}));assert.ok(!matches(row,{age:'preschool'}));assert.ok(!matches(row,{hours:'weekend'}));assert.ok(matches(row,{vacancy:'unknown'}));assert.ok(!matches(row,{vacancy:'reported'}));assert.equal(vacancyLabel(row),'');});
@@ -176,4 +176,12 @@ test('dated opening reports require a matching B.C. listing and service-specific
   assert.equal(openingGroup(older,'school'),'Grade 1 to age 12');
   assert.equal(openingGroup(older,'preschool'),'Licensed preschool');
   assert.equal(openingGroup({...older,vacancy_by_age:{preschool:true}},'preschool'),'Ages 3 to 5');
+});
+
+test('The latest positive report excludes negatives, invalid dates, future dates and unknowns',()=>{
+  const report={vacancy:true,vacancy_updated:'2026-07-31'};
+  const other=[{...report,vacancy_updated:'2027-01-01'},{...report,vacancy_updated:'2026-09-31'},
+    {vacancy:false,vacancy_updated:'2026-10-01'},{vacancy:null,vacancy_updated:'2026-10-02'}];
+  assert.equal(latestOpening(other,'2026-12-16'),'');
+  assert.equal(latestOpening([report,...other,{...report,vacancy_updated:'2026-08-07'}],'2026-12-16'),'2026-08-07');
 });

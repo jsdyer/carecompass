@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateCapture} from '../web/model.mjs';
+import {readFileSync} from 'node:fs';
+
+const facility=(source,id)=>({source,id:source+'-'+id,province:source.toUpperCase(),name:'Example',
+  ages:{infant:null},operating:{},programs:{},inspection_dates:[]});
+function sample(){
+  return {schema:1,checked_at:'2026-01-01T00:00:00Z',record_count:2,
+    sources:[{id:'bc',record_count:1},{id:'ab',record_count:1}],
+    facilities:[facility('bc',1),facility('ab',1)]};
+}
+test('The full publication and an earlier schema-1 export reconcile',()=>{
+  validateCapture(JSON.parse(readFileSync(new URL('../web/data/latest.json',import.meta.url))));
+  const old=sample();
+  delete old.record_count;
+  validateCapture(old);
+});
+test('Repeated and orphaned identities cannot attach saved details to more than one listing',()=>{
+  const data=sample();
+  data.facilities[1]=facility('bc',1);
+  assert.throws(()=>validateCapture(data),/ID appears/);
+  for (const bad of [{id:'ab-1'},{province:'ON'},{source:'on'},{id:'constructor'}]){
+    const mismatch=sample();
+    Object.assign(mismatch.facilities[0],bad);
+    assert.throws(()=>validateCapture(mismatch),/directory source/);
+  }
+});
+test('Preserving the total cannot hide a missing regional list',()=>{
+  const data=sample();
+  data.facilities[1]=facility('bc',2);
+  assert.throws(()=>validateCapture(data),/BC listing count/);
+  data.facilities.pop();
+  assert.throws(()=>validateCapture(data),/directory total/);
+});
+test('Reject unsupported captures and invalid later rows before building cards',()=>{
+  for (const change of [d=>d.checked_at='2026-02-30',d=>d.sources.push(d.sources[0]),
+    d=>d.facilities[1].phone={},d=>d.facilities[1].ages.infant='true',d=>d.sources[1].record_count='1']){
+    const data=sample();
+    change(data);
+    assert.throws(()=>validateCapture(data));
+  }
+});
+
+test('Equal counts and a complete ID set cannot hide a swap of two unique contacts',()=>{
+  const published=sample();
+  published.sources=[{id:'bc',record_count:2}];
+  published.facilities=[1,2].map(id=>({...facility('bc',id),city:'Langley',address:id+' Main St'}));
+  const archive=structuredClone(published);
+  archive.facilities.reverse();
+  validateCapture(archive,published); // order alone does not matter
+  [archive.facilities[0].id,archive.facilities[1].id]=['bc-1','bc-2'];
+  assert.throws(()=>validateCapture(archive,published),/mix up saved contacts/);
+  archive.facilities[0].address='1 Main St';
+  validateCapture(archive,published); // shared premises
+  archive.facilities[0].address='15 Main St';
+  archive.facilities[1].id='bc-retired';
+  validateCapture(archive,published); // renamed/moved provider and retired ID
+});
