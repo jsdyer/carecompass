@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "checked_at": "2026-11-29T12:36:19.641Z",
-  "last_attempt_at": "2026-12-17T02:02:17.154421+00:00",
+  "last_attempt_at": "2026-12-17T03:03:36.187665+00:00",
   "record_count": 22969,
   "retained_sources": [
     "yt",
@@ -19,7 +19,7 @@
       "record_count": 76,
       "checked_at": "2026-12-17T01:56:09.037431+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-17T02:02:17.154421+00:00",
+      "last_attempt_at": "2026-12-17T03:03:36.187665+00:00",
       "check_failed_at": "permission_page",
       "check_error": "Territorial source download failed: https://yukon.ca/en/copyright (HTTP Error 403: Forbidden)",
       "directory_check_result": "unavailable",
@@ -30,7 +30,7 @@
       "record_count": 55,
       "checked_at": "2026-12-17T01:56:18.897877+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-17T02:02:17.154421+00:00",
+      "last_attempt_at": "2026-12-17T03:03:36.187665+00:00",
       "check_failed_at": "permission_page",
       "check_error": "Territorial source download failed: https://www.gov.nu.ca/en/copyright (HTTP Error 403: Forbidden)",
       "independent_checked_at": "2026-12-17T01:56:18.897877+00:00"
@@ -38,75 +38,75 @@
     {
       "id": "nt",
       "record_count": 127,
-      "checked_at": "2026-12-17T02:06:47.260095+00:00",
+      "checked_at": "2026-12-17T03:06:38.076992+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-17T02:02:17.154421+00:00"
+      "last_attempt_at": "2026-12-17T03:03:36.187665+00:00"
     },
     {
       "id": "bc",
       "record_count": 6121,
-      "checked_at": "2026-12-17T02:07:03.132955+00:00",
+      "checked_at": "2026-12-17T03:06:55.540877+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-17T02:02:17.154421+00:00",
+      "last_attempt_at": "2026-12-17T03:03:36.187665+00:00",
       "collection_method": "arcgis"
     },
     {
       "id": "ns",
       "record_count": 338,
-      "checked_at": "2026-12-17T02:07:04.708398+00:00",
+      "checked_at": "2026-12-17T03:06:57.031038+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-17T02:02:17.154421+00:00"
+      "last_attempt_at": "2026-12-17T03:03:36.187665+00:00"
     },
     {
       "id": "nb",
       "record_count": 961,
-      "checked_at": "2026-12-17T02:07:08.504397+00:00",
+      "checked_at": "2026-12-17T03:06:59.552361+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-17T02:02:17.154421+00:00"
+      "last_attempt_at": "2026-12-17T03:03:36.187665+00:00"
     },
     {
       "id": "on",
       "record_count": 6368,
-      "checked_at": "2026-12-17T02:07:09.613844+00:00",
+      "checked_at": "2026-12-17T03:07:00.464071+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-17T02:02:17.154421+00:00"
+      "last_attempt_at": "2026-12-17T03:03:36.187665+00:00"
     },
     {
       "id": "ab",
       "record_count": 3087,
-      "checked_at": "2026-12-17T02:07:11.442665+00:00",
+      "checked_at": "2026-12-17T03:07:01.894204+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-17T02:02:17.154421+00:00"
+      "last_attempt_at": "2026-12-17T03:03:36.187665+00:00"
     },
     {
       "id": "qc",
       "record_count": 3804,
-      "checked_at": "2026-12-17T02:07:12.725334+00:00",
+      "checked_at": "2026-12-17T03:07:03.157580+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-17T02:02:17.154421+00:00"
+      "last_attempt_at": "2026-12-17T03:03:36.187665+00:00"
     },
     {
       "id": "mb",
       "record_count": 1239,
       "checked_at": "2026-12-14T07:42:45.504499+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-17T02:02:17.154421+00:00",
+      "last_attempt_at": "2026-12-17T03:03:36.187665+00:00",
       "check_failed_at": "short_inventory",
-      "check_error": "Manitoba finder returned 644 records, below the required 900"
+      "check_error": "Manitoba finder returned 643 records, below the required 900"
     },
     {
       "id": "nl",
       "record_count": 271,
-      "checked_at": "2026-12-17T02:07:35.273863+00:00",
+      "checked_at": "2026-12-17T03:07:24.628608+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-17T02:02:17.154421+00:00"
+      "last_attempt_at": "2026-12-17T03:03:36.187665+00:00"
     },
     {
       "id": "sk",
       "record_count": 408,
       "checked_at": "2026-12-14T07:42:53.453548+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-17T02:02:17.154421+00:00",
+      "last_attempt_at": "2026-12-17T03:03:36.187665+00:00",
       "check_failed_at": "interactive_registry",
       "check_error": "Saskatchewan replaced its directory with an interactive registry"
     },
