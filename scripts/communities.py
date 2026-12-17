@@ -376,6 +376,11 @@ def build_guides(stage, tool, live, extra_paths=()):
         if facility.get("coordinates") in excluded:
             facility = dict(facility, coordinates=None, excluded_point=True)
         rows[(facility["province"], local_key(facility.get("city", "")))].append(facility)
+    # Filters can also be opened by exact community outside the curated guide list.
+    # Keep address-like or missing locality fields out of the public lookup.
+    towns = sorted({(r['province'], r['city']) for r in data['facilities']
+                    if r.get('city') and not re.search(r'[0-9@#]', r['city'])})
+    (stage / 'data/communities.json').write_text(json.dumps(towns, ensure_ascii=False), encoding='utf-8')
     paths = ["records/", *extra_paths]
     sections, options, navigation = [], [], []
     for province, regions in groups.items():

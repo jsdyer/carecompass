@@ -1,3 +1,4 @@
+import {showTownLink} from './community.mjs';
 import {ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 try {
@@ -93,7 +94,24 @@ updateCaptureCoverage();
 selectValue('province', config.default_province);
 selectValue('province', params.get('province'));
 if (params.get('province') === $('province').value) browseProvince = $('province').value;
-selectValue('community', $('province').value.toLowerCase() + '-' + localityKey(params.get('community')));
+// A shared town can be smaller than the communities with dedicated guides.
+const requestedTown = params.get('community');
+if (requestedTown && params.get('province') === $('province').value) {
+  const code = $('province').value;
+  const key = code.toLowerCase() + '-' + localityKey(requestedTown);
+  if (localityKeys.has(key) && !Array.from($('community').options).some(o => o.value === key)) {
+    const match = data.facilities.find(r => r.province === code && r.city === requestedTown);
+    if (match && !/[0-9@#]/.test(match.city)) {
+      const group = document.createElement('optgroup');
+      group.label = publishedNames.get(code) || code;
+      const option = new Option(match.city, key);
+      option.dataset.province = code;
+      group.append(option);
+      $('community').append(group);
+    }
+  }
+}
+selectValue('community', $('province').value.toLowerCase() + '-' + localityKey(requestedTown));
 for (const name of serviceParams) selectValue(name, params.get(name));
 updateServiceCoverage();
 updateCommunities();
@@ -486,6 +504,7 @@ function render() {
     language:$('language').value, vacancy:$('vacancy').value, ...(usingShortlist ? {saved:Object.keys(saved)} : {})};
   const groups = ageResults(active ? directoryRows : [], filters);
   filtered = groups[ageView];
+  showTownLink($('school-link'),usingShortlist || data!==initialCapture ? [] : filtered,q);
   showAgeResults(groups);
   const name = $('province').selectedOptions[0]?.textContent;
   $('browse-province').hidden = !province || !!q || !!community || hasServices || usingShortlist || browseProvince === province;

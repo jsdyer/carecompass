@@ -26,7 +26,15 @@ def check_age_results(browser,base):
   dict(common,id='bc-different',name='Different',vacancy_by_age={'preschool':True}),
   dict(common,id='bc-elsewhere',name='Elsewhere',city='Fort Langley')]
  page.route('**/data/latest.json*',lambda route:route.fulfill(json=sample))
+ page.route('**/schoolcompass/data/communities.json', lambda route:route.fulfill(json=[['BC','Langley']]))
+ page.goto(base+'?province=BC&community=Fort+Langley')
+ page.wait_for_selector('#results h2')
+ assert page.locator('#results h2').all_inner_texts()==['Elsewhere']
+ assert page.locator('#school-link').is_hidden()
  page.goto(base+'?province=BC&community=Langley&age=under36')
+ page.wait_for_selector('#school-link a')
+ assert page.locator('#school-link a').get_attribute('href')=='https://coolcode.ca/schoolcompass/?province=BC&community=Langley'
+ assert page.locator('#school-link a').get_attribute('referrerpolicy')=='no-referrer'
  page.wait_for_selector('#age-ask')
  assert page.inner_text('#age-listed strong')=='2' and page.inner_text('#age-ask strong')=='2'
  assert page.locator('#results h2').all_inner_texts()==['Different','Listed']
