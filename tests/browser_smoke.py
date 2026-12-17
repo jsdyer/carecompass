@@ -425,6 +425,12 @@ def main():
      assert page.locator('#show-map').is_hidden()
      assert page.get_by_role('link',name='Official provider listing',exact=True).count() > 0
      assert 'Family' in page.locator('#scope-note').inner_text()
+     if code == 'SK':
+      source = next(s for s in current['sources'] if s['id']=='sk')
+      if source.get('check_failed_at') == 'interactive_registry':
+       assert source['checked_at'][:10] in page.inner_text('#scope-note')
+       assert 'Check the official registry' in page.inner_text('#scope-note')
+       assert page.locator('#scope-note a').get_attribute('href') == source['url']
      if code == 'PE':
       source = next(s for s in current['sources'] if s['id']=='pe')
       assert source['checked_at'][:10] in page.locator('#scope-note').inner_text()

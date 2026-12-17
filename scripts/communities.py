@@ -339,6 +339,8 @@ def place_page(province, city, rows, source, checked, others, words, official):
              + timing + f'Directory checked {escape(checked[:10])}. Call to confirm current availability.</p>')
     if source.get("check_status") == "retained":
         body += "<p>The latest source check could not complete. These listings retain their last verified date; check the official directory for changes.</p>"
+        if source.get("check_failed_at") == "interactive_registry":
+            body += "<p>Saskatchewan changed its search page. Check the official registry above for current centres and contact details.</p>"
     if source.get("refresh_method") == "browser_review":
         body += "<p>This is a browser-reviewed capture, not a daily registry feed. Later builds preserve its review date. Open the official centre profile for changes and waiting-list registration.</p>"
     if source.get("coverage") and province in {"AB", "ON", "QC"}:

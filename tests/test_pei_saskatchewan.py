@@ -65,6 +65,33 @@ class ProvinceTests(unittest.TestCase):
             self.assertEqual(row['postal'], 'S7H 3K4')
             self.assertEqual(row['address'], address)
 
+    def test_sk_interactive_registry_requires_reviewed_shell_terms_and_baseline(self):
+        terms = b"""materials may be reproduced for non-commercial purposes.
+        identifiable information about private citizens may only be used with the individual's permission"""
+        shell = b"""<html><title>Regulated Child Care Facilities in Your Community</title>
+        <script>window.kbServiceRegistry = {registryID: '{1BAD8D1A-0A1F-46B1-B8D8-C58AA81DCA8E}'}</script>
+        <div class="section-service-registry"></div>
+        <script src="/assets/GoS/js/service-registry.min.js?v=123"></script></html>"""
+        rows, _ = directory(sk_page(sk_item()), self.sk)
+        stamp = '2026-12-14T07:42:53+00:00'
+        prior = {'facilities': rows, 'sources': [dict(self.sk, record_count=1, checked_at=stamp)]}
+        config = {'sources': [self.sk]}
+        with patch('saskatchewan.download', side_effect=[terms, shell]), patch('refresh.print'):
+            result = collect(config, prior)
+        self.assertEqual(result['checked_at'], stamp)
+        self.assertEqual(result['facilities'], rows)
+        self.assertEqual(result['retained_sources'], ['sk'])
+        self.assertEqual(result['sources'][0]['check_failed_at'], 'interactive_registry')
+        for text, page, baseline in [
+                (terms, shell, None), (terms, shell, dict(prior, facilities=[])), (b'changed', shell, prior),
+                (terms, shell.replace(b'1BAD8D1A',b'00000000'), prior),
+                (terms, shell.replace(b'</html>',b''), prior),
+                (terms, shell.replace(b'</div>',b'<li>partial result</li></div>'), prior),
+                (terms, shell.replace(b'</html>',b'<div class="map-result"></div></html>'), prior),
+                (terms, shell.replace(b'service-registry.min.js',b'unknown.js'), prior)]:
+            with patch('saskatchewan.download', side_effect=[text, page]), self.assertRaises(ValueError):
+                collect(config, baseline)
+
     def test_saskatchewan_completeness_changed_categories_and_duplicates_fail(self):
         html = sk_page(sk_item())
         for bad in (html.replace('1 results', '2 results'), html.replace('</html>', ''),

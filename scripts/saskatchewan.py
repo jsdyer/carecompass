@@ -19,10 +19,25 @@ def key(value):
     return re.sub(r'\s+', ' ', value).strip().casefold()
 
 
+class RegistryShell(ValueError):
+    """The reviewed dynamic child-care registry no longer embeds its inventory."""
+
+
 def directory(html, source):
     root = document(html)
     totals = list(root.walk(cls='nb-results'))
     containers = list(root.walk(cls='map-result'))
+    # The replacement Saskatchewan finder supplies an empty client-rendered
+    # registry. Never infer that it means zero centres or import unclassified rows.
+    mounts = list(root.walk('div', cls='section-service-registry'))
+    if (not totals and not containers and len(mounts) == 1 and not mounts[0].children
+            and html.strip().lower().endswith('</html>')
+            and 'Regulated Child Care Facilities in Your Community' in root.text()
+            and 'window.kbServiceRegistry = {' in html
+            and "registryID: '{1BAD8D1A-0A1F-46B1-B8D8-C58AA81DCA8E}'" in html
+            and any(node.attrs.get('src', '').split('?')[0] == '/assets/GoS/js/service-registry.min.js'
+                    for node in root.walk('script'))):
+        raise RegistryShell('Saskatchewan replaced its directory with an interactive registry')
     if len(totals) != 1 or len(containers) != 1 or '</html>' not in html.lower():
         raise ValueError('Saskatchewan directory layout changed or truncated')
     total = re.search(r'([\d,]+) results\b', totals[0].text())
