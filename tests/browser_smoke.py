@@ -31,7 +31,7 @@ def check_location_and_archive(browser,base):
  sample=fixture_capture(dict(source,facilities=[
   dict(row,id='bc-east',city='LANGLEY',name='East',ages={'under36':True},vacancy=True,vacancy_updated='2025-01-01',vacancy_by_age={'under36':True}),
   dict(row,id='bc-west',city='Langley, BC',name='West',ages={'under36':False},vacancy=False,vacancy_updated='2025-02-01'),
-  dict(row,id='bc-north',city='Fort Langley',name='North',ages={'under36':True}),
+  dict(row,id='bc-north',city='FORT LANGLEY',name='North',ages={'under36':True}),
   dict(row,id='bc-south',city='Surrey',address='1 Langley Street',name='South',ages={'under36':True})]))
  page.route('**/data/latest.json*',lambda route:route.fulfill(json=sample))
  page.goto(base)
@@ -80,6 +80,18 @@ def check_location_and_archive(browser,base):
  page.reload()
  page.wait_for_selector('#results h2')
  assert page.locator('#results h2').all_inner_texts()==['North']
+ for town in ('Fort+Langley','fort+langley','FORT+LANGLEY'):
+  page.goto(base+'?province=BC&community='+town)
+  page.wait_for_selector('#results h2')
+  assert page.input_value('#community')=='bc-fort-langley'
+  assert page.locator('#results h2').all_inner_texts()==['North']
+ for query in ('Fort+Lang','Langley&community=Fort+Langley','Fort+Langley&province=ON'):
+  page.goto(base+'?province=BC&community='+query)
+  warning=page.get_by_text('Results cover a wider area',exact=False)
+  warning.wait_for()
+  assert not page.input_value('#community')
+  page.select_option('#community','bc-langley')
+  assert not warning.count()
  assert not errors,errors
  page.close()
 

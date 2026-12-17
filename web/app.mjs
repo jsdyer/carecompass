@@ -170,18 +170,35 @@ selectValue('province', params.get('province'));
 if (params.get('province') === $('province').value) browseProvince = $('province').value;
 // A shared town can be smaller than the communities with dedicated guides.
 const requestedTown = params.get('community');
-if (requestedTown && params.get('province') === $('province').value) {
+if (requestedTown && params.getAll('community').length === 1 && params.getAll('province').length === 1 &&
+    $('province').value && params.get('province') === $('province').value) {
   const code = $('province').value;
   const key = code.toLowerCase() + '-' + localityKey(requestedTown);
   if (localityKeys.has(key) && !Array.from($('community').options).some(o => o.value === key)) {
-    const match = data.facilities.find(r => r.province === code && r.city === requestedTown);
-    if (match && !/[0-9@#]/.test(match.city)) ensureTown({city:match.city,province:code,key});
+    // A school directory may use title case where a provincial feed uses capitals.
+    // Match the full locality in this province. Display only the published label.
+    const name = requestedTown.trim().normalize('NFC').toUpperCase();
+    const match = places.find(place => place.key === key && place.city.trim().normalize('NFC').toUpperCase() === name);
+    if (match) ensureTown(match);
+    else {
+      // Preserve older exact links to published spellings with a province suffix.
+      const row = data.facilities.find(r => r.province === code && r.city === requestedTown);
+      if (row && !/[0-9@#]/.test(row.city)) ensureTown({city:row.city,province:code,key});
+    }
   }
+  selectValue('community', key);
 }
-selectValue('community', $('province').value.toLowerCase() + '-' + localityKey(requestedTown));
 for (const name of serviceParams) selectValue(name, params.get(name));
 updateServiceCoverage();
 updateCommunities();
+if (requestedTown && !$('community').value) {
+  const warning = el('p','We couldn’t match the community in this link. Results cover a wider area. Choose a community to narrow them.','notice');
+  warning.setAttribute('role','status');
+  $('filter-change').before(warning);
+  for (const id of ['province','community','query','reset','restore-directory']) {
+    $(id)?.addEventListener(id === 'query' ? 'input' : id === 'province' || id === 'community' ? 'change' : 'click', () => warning.remove(), {once:true});
+  }
+}
 let ageView = $('age').value && ['ask','openings'].includes(params.get('ageView')) ? params.get('ageView') : 'listed';
 if (serviceParams.some(name => name !== 'age' && $(name).value)) $('filter-panel').open = true;
 function updatePublicLink() {
