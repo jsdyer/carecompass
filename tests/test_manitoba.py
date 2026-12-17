@@ -91,3 +91,41 @@ class ManitobaTests(unittest.TestCase):
         records, detail = collect_pages(SOURCE, lambda n: page(n, [facility('1') if n == 1 else closed]))
         self.assertEqual(len(records), 1)
         self.assertEqual(detail['closed_records_excluded'], 1)
+
+    def test_small_consistent_result_retains_complete_source_without_advancing_date(self):
+        from unittest.mock import patch
+        from refresh import collect
+        source = dict(SOURCE, minimum_records=3, endpoint='https://example.org/search', licence_url='https://example.org/terms')
+        config = {'sources': [source]}
+        stamp = '2026-12-03T00:00:00+00:00'
+        prior = {'sources': [dict(source, record_count=3, checked_at=stamp, check_status='verified')],
+                 'facilities': [public_record(facility(str(i)), source) for i in range(10,13)]}
+        calls = []
+        def retrieve(s):
+            def fetch(n):
+                calls.append(n)
+                return page(n, [facility(str(n))])
+            return collect_pages(s, fetch)
+        with patch('refresh.collect_one', side_effect=retrieve), patch('refresh.print'):
+            data = collect(config, prior)
+            self.assertEqual(calls,[1,2,1])
+            self.assertEqual(data['checked_at'],stamp)
+            self.assertEqual(data['facilities'],prior['facilities'])
+            self.assertEqual(data['retained_sources'], ['mb'])
+            detail=data['sources'][0]
+            self.assertEqual(detail['check_failed_at'],'short_inventory')
+            self.assertEqual(detail['checked_at'],stamp)
+            self.assertIn('2 records',detail['check_error'])
+            for bad in (None, dict(prior,facilities=prior['facilities'][:2]),
+                        dict(prior,sources=[dict(prior['sources'][0],endpoint='changed')]),
+                        dict(prior,sources=[dict(prior['sources'][0],record_count=5)])):
+                with self.assertRaises(ValueError):
+                    collect(config, bad)
+
+    def test_small_malformed_finder_does_not_qualify_for_retention(self):
+        from manitoba import ShortInventory
+        for invalid in (dict(pageCount=7),dict(currentPage=True),dict(recordCount=0),
+                        dict(childCareFacilities=[]),dict(childCareFacilities=[dict(facility(),hideLocation=None)])):
+            with self.assertRaises(ValueError) as raised:
+                collect_pages(dict(SOURCE,minimum_records=3), lambda n: dict(page(n,[facility(str(n))]),**invalid))
+            self.assertNotIsInstance(raised.exception,ShortInventory)

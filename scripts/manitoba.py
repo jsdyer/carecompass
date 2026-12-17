@@ -135,11 +135,15 @@ def public_record(row, source):
     return result
 
 
+class ShortInventory(ValueError):
+    """A consistent, positive finder result below the reviewed publication floor."""
+
+
 def collect_pages(source, fetch):
     first = fetch(1)
     count, size, pages = (first.get(k) for k in ('recordCount', 'pageLength', 'pageCount'))
     if (any(type(n) is not int for n in (count, size, pages)) or size < 1
-            or count < source['minimum_records'] or not 1 <= pages <= 500
+            or count < 1 or not 1 <= pages <= 500
             or pages != (count + size - 1) // size):
         raise ValueError('Invalid Manitoba page inventory')
     records, seen, closed, withheld = [], set(), 0, 0
@@ -148,14 +152,17 @@ def collect_pages(source, fetch):
         if number == 1 or number % 10 == 0:
             print(f'Manitoba directory page {number} of {pages}', flush=True)
         page = first if number == 1 else fetch(number)
-        if (page.get('recordCount'), page.get('pageLength'), page.get('pageCount'), page.get('currentPage')) != (count, size, pages, number):
+        header = tuple(page.get(k) for k in ('recordCount', 'pageLength', 'pageCount', 'currentPage'))
+        if any(type(v) is not int for v in header) or header != (count, size, pages, number):
             raise ValueError('Manitoba inventory changed during collection')
         rows = page.get('childCareFacilities', [])
-        if len(rows) != min(size, count - (number - 1) * size):
+        if not isinstance(rows, list) or len(rows) != min(size, count - (number - 1) * size):
             raise ValueError('Incomplete Manitoba result page')
         page_ids = []
         for row in rows:
             normalized = public_record(row, source)
+            if not normalized.get('name'):
+                raise ValueError('Missing Manitoba facility name')
             if normalized['id'] in seen:
                 raise ValueError('Duplicate Manitoba facility across pages')
             seen.add(normalized['id'])
@@ -168,8 +175,14 @@ def collect_pages(source, fetch):
         if number == 1:
             first_ids = page_ids
     again = fetch(1)
-    if again.get('recordCount') != count or [r['facilityIdNumber'] for r in again.get('childCareFacilities', [])] != first_ids:
+    header = tuple(again.get(k) for k in ('recordCount', 'pageLength', 'pageCount', 'currentPage'))
+    if (any(type(v) is not int for v in header) or header != (count, size, pages, 1)
+            or [r['facilityIdNumber'] for r in again.get('childCareFacilities', [])] != first_ids):
         raise ValueError('Manitoba inventory changed during collection')
+    # A shrinking finder can still return well-formed pages. Never combine these
+    # rows with the baseline or advance its verification date.
+    if count < source['minimum_records']:
+        raise ShortInventory(f"Manitoba finder returned {count} records, below the required {source['minimum_records']}")
     detail = {**source, 'record_count': len(records), 'source_record_count': count,
               'closed_records_excluded': closed, 'locations_withheld': withheld,
               'source_updated': None, 'coverage_date': None}

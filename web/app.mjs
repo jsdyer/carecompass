@@ -556,6 +556,7 @@ function render() {
     if (s.check_status === 'retained') {
       const attempt = s.last_attempt_at ? ' on ' + s.last_attempt_at.slice(0,10) : '';
       notice = name + ' · The latest source check could not complete' + attempt + '. Showing the directory verified ' + date + '. ';
+      if (s.check_failed_at === 'short_inventory') notice += 'The latest provincial list was unusually short. Confirm the listing with Manitoba before relying on it. ';
       if (s.independent_checked_at) notice += 'An independent check confirmed the listings and reuse terms. ';
       if (s.indexed_review_at) notice += 'Indexed copies matched on review ' + s.indexed_review_at.slice(0,10) + '. ';
       if (s.check_failed_at === 'permission_page') notice += 'The automated check could not read the reuse terms. ';

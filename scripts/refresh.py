@@ -399,6 +399,7 @@ def capture(records, sources, attempted):
 
 def collect(config, previous=None, only=None):
     from territories import PermissionPageUnavailable, SourceUnavailable
+    from manitoba import ShortInventory
     sources, records = [], []
     attempted = datetime.now(timezone.utc).isoformat()
     ids = {s['id'] for s in config['sources']}
@@ -419,8 +420,13 @@ def collect(config, previous=None, only=None):
                     if detail.get('check_status') != 'reviewed': raise ValueError('Missing browser review status')
                 else:
                     detail.update(checked_at=datetime.now(timezone.utc).isoformat(), check_status='verified', last_attempt_at=attempted)
+            except ShortInventory as error:
+                if source['id'] != 'mb':
+                    raise
+                normalized, detail = retained_source(source, previous, error, attempted)
+                detail['check_failed_at'] = 'short_inventory'
             except (SourceUnavailable, urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as error:
-                # Schema, licence, changed-PDF and completeness errors are never caught.
+                # Schema, licence, changed-PDF and malformed page errors must still fail.
                 normalized, detail = retained_source(source, previous, error, attempted)
                 if isinstance(error, PermissionPageUnavailable):
                     detail['check_failed_at'] = 'permission_page'

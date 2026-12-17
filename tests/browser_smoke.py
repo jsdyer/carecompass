@@ -355,6 +355,11 @@ def main():
      page.goto(base+'?province=MB');page.locator('.card').first.wait_for()
      assert page.locator('#status').inner_text().startswith(f'{len(mb):,} matching')
      assert page.get_by_role('link',name='Official provider listing',exact=True).count() > 0
+     source = next(s for s in current['sources'] if s['id'] == 'mb')
+     if source.get('check_failed_at') == 'short_inventory':
+      warning = page.inner_text('#scope-note')
+      assert source['check_status'] == 'retained' and source['checked_at'][:10] in warning
+      assert 'unusually short' in warning and source['last_attempt_at'][:10] in warning
      page.goto(base+'records/mb-winnipeg/')
      page.get_by_role('link',name='Build a Winnipeg contact shortlist').click()
      page.locator('.card').first.wait_for()
