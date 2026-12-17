@@ -1,7 +1,7 @@
 import {canFindStops,busPanel} from './nearby.mjs';
 import {snapshot,inspectionPanel,reviewRows,renderChanges,verifyHistoryDigest} from './changes.mjs';
 import {showTownLink,publishedPlaces,placeOptions} from './community.mjs';
-import {providerLookup,latestOpening,manitobaNotice,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
+import {postalSearch,postalCoverage,providerLookup,latestOpening,manitobaNotice,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 try {
 const [config, words, initialCapture] = await Promise.all(
@@ -623,6 +623,44 @@ function showAgeResults(groups) {
   $('age-explanation').textContent = message;
 }
 
+function showPostalSearch(filters) {
+  const box = $('postal-options'), code = postalSearch(filters.q);
+  box.replaceChildren();
+  box.hidden = !code;
+  if (!code) return;
+  const prefix = code.slice(0,3);
+  const {total,covered,missing} = postalCoverage(directoryRows,filters.province,code.length);
+  const regions = missing.map(region=>publishedNames.get(region)||region);
+  const name = code.length === 6 ? 'Full postal codes' : 'Postal areas';
+  const message = [];
+  if (regions.length && !filtered.length) message.push(name+' are missing from the directory for '+new Intl.ListFormat('en-CA').format(regions)+'. Search by community there.');
+  if (covered > 0 && covered < total && filters.province)
+    message.push('Only '+covered.toLocaleString('en-CA')+' of '+total.toLocaleString('en-CA')+' listings in this province or territory include '+name.toLowerCase()+'.');
+  if (covered) message.push('Postal matches can include mailing addresses. Results are not ranked by distance.');
+  box.append(el('p',message.join(' ')));
+  if (code.length === 6) {
+    const wider = ageResults(directoryRows,{...filters,q:prefix})[ageView];
+    if (wider.length > filtered.length) {
+      const button = el('button','Search postal area '+prefix+' · '+wider.length.toLocaleString('en-CA'),'quiet');
+      button.type = 'button';
+      button.addEventListener('click',()=>{
+        $('query').value = prefix;
+        $('query').dispatchEvent(new Event('input'));
+        jumpToResults();
+      });
+      box.append(button);
+    }
+  }
+  const clear = el('button','Search by community instead','quiet');
+  clear.type = 'button';
+  clear.addEventListener('click',()=>{
+    $('query').value = '';
+    $('query').dispatchEvent(new Event('input'));
+    $('query').focus();
+  });
+  box.append(clear);
+}
+
 function render() {
   const province = $('province').value;
   const q = $('query').value.trim();
@@ -634,6 +672,7 @@ function render() {
     language:$('language').value, vacancy:$('vacancy').value, ...(usingShortlist ? {saved:Object.keys(saved)} : {})};
   const groups = ageResults(active ? directoryRows : [], filters);
   filtered = groups[ageView];
+  showPostalSearch(filters);
   const canShare = !usingShortlist && data===initialCapture;
   showPlaceOptions(q, province, canShare && !community);
   showLocalGuides(canShare && !q ? community : '');

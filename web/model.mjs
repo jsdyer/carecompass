@@ -79,7 +79,11 @@ export function matches(row,filters){
   if (filters.contact === 'phone' && !row.phone?.trim()) return false;
   if (filters.contact === 'email' && !hasEmail(row)) return false;
   const fold = value => value.normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase().replaceAll('ı', 'i').replace(/[\s\p{P}]+/gu,'');
-  const q=fold(filters.q || '');
+  // An area such as C1A can also occur *inside* an unrelated code
+  // (L0C 1A0). Anchor postal searches to the published postal field.
+  const postal = postalSearch(filters.q);
+  if (postal && !postalSearch(row.postal).startsWith(postal)) return false;
+  const q = !postal && fold(filters.q || '');
   const hay=q && fold([row.name,row.source_name,row.address,row.city,row.postal].join(' '));
   const inCommunity = !filters.community || row.province.toLowerCase() + '-' + localityKey(row.city) === filters.community;
   return (!filters.language || offersLanguage(row, filters.language)) && inCommunity && (!q||hay.includes(q))&&(!filters.province||row.province===filters.province)&&(!filters.age||row.ages[filters.age]===true)&&(!filters.program||row.programs[filters.program]===true)&&(!filters.hours||row.operating[filters.hours]===true)&&(!filters.vacancy||filters.vacancy==='reported'&&row.vacancy===true||filters.vacancy==='unmarked'&&row.vacancy===false||filters.vacancy==='unknown'&&row.vacancy==null)&&(!filters.saved||filters.saved.includes(row.id));
@@ -283,4 +287,24 @@ function checkReassignedContacts(current, archive, archiveIDs) {
     if (currentID && oldID && currentID !== oldID && publishedIDs.has(oldID) && archiveIDs.has(currentID))
       throw Error('A provider and its address changed listing IDs. This could mix up saved contacts.');
   }
+}
+
+// Only treat a complete Canadian code or its three-character area as postal
+// intent. Keep ordinary community, street and provider searches independent.
+export function postalSearch(value) {
+  const code = (value || '').toUpperCase().replace(/[\s-]+/g,'');
+  return /^[ABCEGHJKLMNPRSTVXY]\d[ABCEGHJKLMNPRSTVWXYZ](?:\d[ABCEGHJKLMNPRSTVWXYZ]\d)?$/.test(code) ? code : '';
+}
+export function postalCoverage(rows, province, length) {
+  const byRegion = new Map();
+  let total = 0, covered = 0;
+  for (const row of rows) {
+    if (province && row.province !== province) continue;
+    total++;
+    const hasCode = postalSearch(row.postal).length >= length;
+    if (hasCode) covered++;
+    byRegion.set(row.province, byRegion.get(row.province) || hasCode);
+  }
+  const missing = [...byRegion.keys()].filter(region => !byRegion.get(region)).sort();
+  return {total,covered,missing};
 }

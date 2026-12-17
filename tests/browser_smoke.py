@@ -29,14 +29,22 @@ def check_location_and_archive(browser,base):
  source=json.loads((ROOT/'web/data/latest.json').read_text())
  row=next(r for r in source['facilities'] if r['province']=='BC')
  sample=fixture_capture(dict(source,facilities=[
-  dict(row,id='bc-east',city='LANGLEY',name='East',ages={'under36':True},vacancy=True,vacancy_updated='2025-01-01',vacancy_by_age={'under36':True}),
-  dict(row,id='bc-west',city='Langley, BC',name='West',ages={'under36':False},vacancy=False,vacancy_updated='2025-02-01'),
+  dict(row,id='bc-east',postal='V3A 4G4',city='LANGLEY',name='East',ages={'under36':True},vacancy=True,vacancy_updated='2025-01-01',vacancy_by_age={'under36':True}),
+  dict(row,id='bc-west',postal='V3A 4G2',city='Langley, BC',name='West',ages={'under36':False},vacancy=False,vacancy_updated='2025-02-01'),
   dict(row,id='bc-north',city='FORT LANGLEY',name='North',ages={'under36':True}),
   dict(row,id='bc-south',city='Surrey',address='1 Langley Street',name='South',ages={'under36':True})]))
  page.route('**/data/latest.json*',lambda route:route.fulfill(json=sample))
  page.goto(base)
  page.wait_for_function("document.querySelector('#status').textContent.includes('Search a community')")
  assert page.is_visible('#age') and not page.evaluate('document.querySelector("#filter-panel").open')
+ page.fill('#query','v3a4g4')
+ assert 'mailing addresses' in page.inner_text('#postal-options')
+ assert 'v3a' not in page.url.lower()
+ page.get_by_role('button',name='Search postal area V3A').click()
+ assert page.input_value('#query')=='V3A'
+ assert 'East' in page.inner_text('#results') and 'West' in page.inner_text('#results')
+ page.get_by_role('button',name='Search by community instead').click()
+ assert page.input_value('#query')=='' and page.is_hidden('#postal-options')
  page.fill('#query','1 Langley Street')
  assert page.is_hidden('#place-options') and 'Langley' not in page.url
  page.fill('#query','langley')
@@ -107,7 +115,7 @@ def check_openings_and_stops(browser,base,current):
  doc=json.loads((ROOT/'web/data/boarding-stops.json').read_text())
  page.clock.set_fixed_time(datetime.fromisoformat(doc['through']+'T15:00:00').replace(tzinfo=timezone.utc))
  key,code,_,lat,lon=next(s for s in doc['stops'] if 49_000_000<s[3]<49_400_000 and -123_100_000<s[4]<-122_600_000)
- centre=dict(row,id='bc-east',city='Langley',name='East',address='1 Field Street',type='Licensed Group',
+ centre=dict(row,id='bc-east',postal='V3A 4G4',city='Langley',name='East',address='1 Field Street',type='Licensed Group',
              coordinates=[lon/10**6,lat/10**6],ages={'under36':True},vacancy=False,
              vacancy_updated='2025-01-01',vacancy_by_age={'under36':False})
  sample=fixture_capture(dict(current,facilities=[centre,dict(centre,id='bc-west',name='West',address='2 Field Street')]))

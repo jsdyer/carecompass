@@ -206,3 +206,24 @@ test('Legacy NWT profile links open the new directory, preserving saved evidence
   assert.equal(providerLookup({province:'NT',official_url}),official_url);
   assert.equal(providerLookup({province:'NT',official_url:'javascript:alert(0)'}),'');
 });
+
+import {postalSearch,postalCoverage} from '../web/model.mjs';
+test('postal coverage uses the loaded edition and distinguishes partial and missing codes',()=>{
+  assert.equal(postalSearch(' v3a 4g4 '),'V3A4G4');
+  assert.equal(postalSearch('R3C'),'R3C');
+  for (const name of ['Vancouver','H2','A1D','12 Main St','V3A 4']) assert.equal(postalSearch(name),'');
+  const rows = [row,{province:'MB',postal:'R3C'}, {province:'NL'}, {province:'NS',postal:''}];
+  assert.deepEqual(postalCoverage(rows,'',6),{total:4,covered:1,missing:['MB','NL']});
+  assert.deepEqual(postalCoverage(rows,'',3),{total:4,covered:2,missing:['NL']});
+  assert.deepEqual(postalCoverage(rows,'NS',6),{total:2,covered:1,missing:[]});
+  assert.deepEqual(postalCoverage([...rows,{province:'NL',postal:'A1A 1A1'}],'',6).missing,['MB']);
+});
+test('postal searches do not leak across postal boundaries, addresses or provider names',()=>{
+  for (const [code,other] of [['C1A','L0C 1A0'],['X1A','T6X 1A4']]) {
+    assert.equal(matches({...row,postal:other},{q:code}),false);
+    assert.equal(matches({...row,name:code,postal:'',address:other},{q:code}),false);
+    assert.equal(matches({...row,postal:code+' 1K4'},{q:code.toLowerCase()}),true);
+    assert.equal(matches({...row,postal:code},{q:code+' 1K4'}),false);
+    assert.equal(matches({...row,postal:code+' 1K4'},{q:code,province:'BC'}),false);
+  }
+});

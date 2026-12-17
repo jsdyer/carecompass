@@ -5,6 +5,8 @@
 <!-- coolcode:guide -->
 Type Langley. Choose Langley, BC to limit results to that published community. Pressing Enter instead searches provider names and addresses too, so you can also find places such as Fort Langley. You can narrow those wider results to just Langley. Free text stays on this device. Selecting a community adds its public name and province to the page address.
 
+Try a postal code such as V3A 4G4. The three- and six-character searches match the start of the provider’s published postal code. Search postal area V3A broadens to the three-character postal area while keeping your filters. Results can include mailing addresses and do not measure distance. The directory flags regions whose listings lack postal codes, including when you reopen an older capture. Choose Search by community instead to remove the postal code.
+
 Choose Under 3 years in the main search. Age listed shows providers that name this group. Providers to ask shows those with missing age details, keeping your other filters. Past opening reports for this age shows the newest matching B.C. reports first. Check the report date even if the directory was checked today. Call to confirm availability.
 
 In B.C., save a centre and check Compare all saved providers on your next visit. When the directory has a newer opening report, compare both dates and the age groups marked. Call before making plans. Choose Mark reviewed to use the latest record next time. For eligible Metro Vancouver centres, Find nearby bus stops shows straight-line distances and opens the bus timetable in Transit Receipt.
