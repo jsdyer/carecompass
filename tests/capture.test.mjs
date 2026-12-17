@@ -1,8 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateCapture} from '../web/model.mjs';
+import {validateCapture, manitobaNotice} from '../web/model.mjs';
 import {readFileSync} from 'node:fs';
 
+test('Manitoba compares matched facility IDs and respects earlier or malformed captures',()=>{
+  const data={record_count:1239,finder_comparison:{reported:645,open:644,matched:643}};
+  assert.match(manitobaNotice(data), /643 of the 1,239 earlier Manitoba listings/);
+  assert.match(manitobaNotice(data), /does not mean the provider closed/);
+  for (const comparison of [undefined,{reported:645,open:644,matched:645},{reported:645,open:644,matched:'643'}])
+    assert.doesNotMatch(manitobaNotice({...data,finder_comparison:comparison}), /of the/);
+});
 const facility=(source,id)=>({source,id:source+'-'+id,province:source.toUpperCase(),name:'Example',
   ages:{infant:null},operating:{},programs:{},inspection_dates:[]});
 function sample(){

@@ -436,7 +436,12 @@ def main():
       warning = page.inner_text('#scope-note')
       assert source['check_status'] == 'retained' and source['checked_at'][:10] in warning
       assert 'unusually short' in warning and source['last_attempt_at'][:10] in warning
+      if 'finder_comparison' in source:
+       overlap = f"{source['finder_comparison']['matched']:,} of the {source['record_count']:,} earlier"
+       assert overlap in warning and 'does not mean the provider closed' in warning
      page.goto(base+'records/mb-winnipeg/')
+     if 'finder_comparison' in source:
+      assert 'Across Manitoba, ' + overlap in page.inner_text('body')
      page.get_by_role('link',name='Build a Winnipeg contact shortlist').click()
      page.locator('.card').first.wait_for()
      assert page.locator('#community').input_value() == 'mb-winnipeg'

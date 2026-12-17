@@ -212,6 +212,17 @@ export function contactCounts(rows) {
 
 // Both the hosted copy and reopened schema-1 exports feed the same lookup by
 // facility ID. Reconcile each source independently before that lookup is used.
+export function manitobaNotice(source) {
+  const {reported, open, matched} = source.finder_comparison || {};
+  const total = source.record_count;
+  const message = 'The latest provincial list was unusually short. ';
+  if (![reported, open, matched, total].every(Number.isSafeInteger) ||
+      reported < 1 || total < 1 || matched < 0 || matched > total || matched > open || open > reported)
+    return message + 'Confirm the listing with Manitoba before relying on it.';
+  return message + matched.toLocaleString('en-CA') + ' of the ' + total.toLocaleString('en-CA') +
+    ' earlier Manitoba listings still appeared as operating. A missing listing does not mean the provider closed. Check with the provider.';
+}
+
 export function validateCapture(data, published) {
   const stamp = value => typeof value === 'string' && validDay(value.slice(0,10)) && Number.isFinite(Date.parse(value));
   const flag = value => value === null || typeof value === 'boolean';

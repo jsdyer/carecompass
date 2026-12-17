@@ -1,5 +1,5 @@
 import {showTownLink,publishedPlaces,placeOptions} from './community.mjs';
-import {latestOpening,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
+import {latestOpening,manitobaNotice,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 try {
 const [config, words, initialCapture] = await Promise.all(
@@ -638,7 +638,8 @@ function render() {
       const attempt = s.last_attempt_at ? ' on ' + s.last_attempt_at.slice(0,10) : '';
       notice = name + ' · The latest source check could not complete' + attempt + '. Showing the directory verified ' + date + '. ';
       if (s.check_failed_at === 'interactive_registry') notice += 'Saskatchewan changed its search page. Check the official registry for current centres and contact details. ';
-      if (s.check_failed_at === 'short_inventory') notice += 'The latest provincial list was unusually short. Confirm the listing with Manitoba before relying on it. ';
+      if (s.check_failed_at === 'short_inventory') notice = name + ' · Showing the directory verified ' + date +
+        '. We checked again' + attempt + '. ' + manitobaNotice(s) + ' ';
       if (s.independent_checked_at) notice += 'An independent check confirmed the listings and reuse terms. ';
       if (s.indexed_review_at) notice += 'Indexed copies matched on review ' + s.indexed_review_at.slice(0,10) + '. ';
       if (s.check_failed_at === 'permission_page') notice += 'The automated check could not read the reuse terms. ';
@@ -838,7 +839,9 @@ function renderSources() {
       section.append(el('p', 'The province’s usual map service was unavailable at the last successful check. BC OpenMaps supplied the complete Child Care Map directory from the same provincial dataset.'));
     }
     if (source.check_status === 'retained') {
-      const note = source.check_failed_at === 'permission_page'
+      const note = source.check_failed_at === 'short_inventory'
+        ? manitobaNotice(source)
+        : source.check_failed_at === 'permission_page'
         ? 'The publisher’s permission page could not be checked. The last fully verified directory is shown.'
         : 'The latest check could not complete. The last verified directory is shown.';
       section.append(el('p', note, 'notice'));

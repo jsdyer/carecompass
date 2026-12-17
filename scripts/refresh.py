@@ -407,6 +407,7 @@ def retained_source(source, previous, error, attempted):
     detail = {**old, 'checked_at': checked, 'check_status': 'retained',
               'last_attempt_at': attempted, 'check_error': str(error)}
     detail.pop('check_failed_at', None)
+    detail.pop('finder_comparison', None)
     detail.pop('directory_check_result', None)
     detail.pop('indexed_review_at', None)
     if source['id'] in ('yt', 'nu', 'nt'):
@@ -474,6 +475,7 @@ def collect(config, previous=None, only=None):
                     raise
                 normalized, detail = retained_source(source, previous, error, attempted)
                 detail['check_failed_at'] = 'short_inventory'
+                detail['finder_comparison'] = error.comparison(normalized)
             except (SourceUnavailable, urllib.error.HTTPError, urllib.error.URLError, TimeoutError) as error:
                 # Schema, licence, changed-PDF and malformed page errors must still fail.
                 normalized, detail = retained_source(source, previous, error, attempted)
@@ -537,7 +539,7 @@ def write_capture(data):
     status['automated_checked_at'] = min((s['checked_at'] for s in automated), key=checked_time, default=None)
     status['reviewed_sources'] = {s['id']: s['checked_at'] for s in data['sources'] if s.get('refresh_method') == 'browser_review'}
     status['sources'] = [{k: s[k] for k in ('id', 'record_count', 'checked_at', 'check_status', 'last_attempt_at', 'check_failed_at',
-                              'check_error', 'directory_checked_at', 'directory_check_result',
+                              'check_error', 'finder_comparison', 'directory_checked_at', 'directory_check_result',
                               'independent_checked_at', 'indexed_review_at', 'collection_method') if k in s} for s in data['sources']]
     (ROOT / 'web/data/status.json').write_text(json.dumps(status, indent=2) + '\n')
 

@@ -138,6 +138,17 @@ def public_record(row, source):
 class ShortInventory(ValueError):
     """A consistent, positive finder result below the reviewed publication floor."""
 
+    def __init__(self, count, minimum, records):
+        super().__init__(f'Manitoba finder returned {count} records, below the required {minimum}')
+        self.reported = count
+        self.open_ids = frozenset(row['id'] for row in records)
+
+    def comparison(self, retained):
+        # Count the intersection, never infer absence from a difference in totals.
+        # No partial provider rows or identifiers go into either public file.
+        matched = self.open_ids.intersection(row['id'] for row in retained)
+        return {'reported': self.reported, 'open': len(self.open_ids), 'matched': len(matched)}
+
 
 def collect_pages(source, fetch):
     first = fetch(1)
@@ -182,7 +193,7 @@ def collect_pages(source, fetch):
     # A shrinking finder can still return well-formed pages. Never combine these
     # rows with the baseline or advance its verification date.
     if count < source['minimum_records']:
-        raise ShortInventory(f"Manitoba finder returned {count} records, below the required {source['minimum_records']}")
+        raise ShortInventory(count, source['minimum_records'], records)
     detail = {**source, 'record_count': len(records), 'source_record_count': count,
               'closed_records_excluded': closed, 'locations_withheld': withheld,
               'source_updated': None, 'coverage_date': None}

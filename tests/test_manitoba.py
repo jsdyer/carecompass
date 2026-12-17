@@ -116,11 +116,42 @@ class ManitobaTests(unittest.TestCase):
             self.assertEqual(detail['check_failed_at'],'short_inventory')
             self.assertEqual(detail['checked_at'],stamp)
             self.assertIn('2 records',detail['check_error'])
+            self.assertEqual(detail['finder_comparison'], {'reported': 2, 'open': 2, 'matched': 0})
             for bad in (None, dict(prior,facilities=prior['facilities'][:2]),
                         dict(prior,sources=[dict(prior['sources'][0],endpoint='changed')]),
                         dict(prior,sources=[dict(prior['sources'][0],record_count=5)])):
                 with self.assertRaises(ValueError):
                     collect(config, bad)
+
+    def test_short_search_matches_operating_facility_numbers_only_and_expires_on_failure(self):
+        import json
+        import tempfile
+        from unittest.mock import patch
+        from refresh import collect, write_capture
+        source = dict(SOURCE, minimum_records=4)
+        config = {'sources': [source]}
+        stamp = '2026-12-03T00:00:00+00:00'
+        prior = {'sources': [dict(source, record_count=4, checked_at=stamp, check_status='verified')],
+                 'facilities': [public_record(facility(str(i)), source) for i in range(10,14)]}
+        # Same name and address for all. One matched ID, one new ID and one closed ID.
+        rows = [facility('12'), facility('999'), dict(facility('11'), isOpen=False)]
+        def retrieve(s):
+            return collect_pages(s, lambda n: dict(page(1, rows), pageCount=1, recordCount=3, pageLength=3))
+        with patch('refresh.collect_one', side_effect=retrieve), patch('refresh.print'):
+            data = collect(config, prior)
+        expected = {'reported': 3, 'open': 2, 'matched': 1}
+        self.assertEqual(data['sources'][0]['finder_comparison'], expected)
+        self.assertEqual(data['facilities'], prior['facilities'])
+        self.assertNotIn('mb-999', json.dumps(data))
+        with tempfile.TemporaryDirectory() as folder, patch('refresh.ROOT', Path(folder)):
+            (Path(folder) / 'web').mkdir()
+            write_capture(data)
+            status = json.loads((Path(folder) / 'web/data/status.json').read_text())
+            self.assertEqual(status['sources'][0]['finder_comparison'], expected)
+        with patch('refresh.collect_one', side_effect=TimeoutError('timeout')), patch('refresh.print'):
+            again = collect(config, data)
+            self.assertNotIn('finder_comparison', again['sources'][0])
+            self.assertEqual(again['sources'][0]['checked_at'], stamp)
 
     def test_small_malformed_finder_does_not_qualify_for_retention(self):
         from manitoba import ShortInventory
