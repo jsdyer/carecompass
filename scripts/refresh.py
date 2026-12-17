@@ -557,5 +557,8 @@ if __name__ == '__main__':
     import alberta_inspections
     alberta_inspections.validate(data, previous)
     write_capture(data)
+    if not args.source:
+        import boarding_stops
+        boarding_stops.refresh()
     print('Published', data['record_count'], 'facilities from', len(data['sources']), 'complete captures;',
           len(data['retained_sources']), 'source checks failed and retained their previous dates')

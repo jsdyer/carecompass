@@ -83,6 +83,69 @@ def check_location_and_archive(browser,base):
  assert not errors,errors
  page.close()
 
+def check_openings_and_stops(browser,base,current):
+ from datetime import datetime,timezone
+ page=browser.new_page(viewport={'width':320,'height':810})
+ page.set_default_timeout(6000)
+ page.route('**/assets/tool-metrics.js',lambda route:route.fulfill(status=200,body=''))
+ page.route('**/schoolcompass/data/communities.json*',lambda route:route.fulfill(json=[]))
+ errors=[]
+ page.on('pageerror',lambda e:errors.append(str(e)))
+ row=next(r for r in current['facilities'] if r['source']=='bc')
+ doc=json.loads((ROOT/'web/data/boarding-stops.json').read_text())
+ page.clock.set_fixed_time(datetime.fromisoformat(doc['through']+'T15:00:00').replace(tzinfo=timezone.utc))
+ key,code,_,lat,lon=next(s for s in doc['stops'] if 49_000_000<s[3]<49_400_000 and -123_100_000<s[4]<-122_600_000)
+ centre=dict(row,id='bc-east',city='Langley',name='East',address='1 Field Street',type='Licensed Group',
+             coordinates=[lon/10**6,lat/10**6],ages={'under36':True},vacancy=False,
+             vacancy_updated='2025-01-01',vacancy_by_age={'under36':False})
+ sample=fixture_capture(dict(current,facilities=[centre,dict(centre,id='bc-west',name='West',address='2 Field Street')]))
+ page.route('**/data/latest.json*',lambda route:route.fulfill(json=sample))
+ board=dict(source=doc['source'],version=doc['version'],sha256=doc['sha256'],source_notice=doc['source_notice'],
+            timezone='Etc/GMT+7',days=[doc['through']],routes={'99':'Test bus'},
+            stops={key:[code,name,['99']] for key,code,name,*_ in doc['stops']})
+ requests=[]
+ def serve_board(route):
+  requests.append((route.request.url,route.request.headers.get('referer')))
+  route.fulfill(json=board)
+ page.route('**/transitreceipt/data/world/translink/index.json*',serve_board)
+ page.goto(base+'?province=BC&community=Langley')
+ page.locator('[data-shortlist=bc-east]').click()
+ page.locator('.card textarea').fill('Call at lunch')
+ page.locator('[data-shortlist=bc-west]').click()
+ assert not requests and page.locator('#change-count').is_hidden()
+ centre.update(vacancy=True,vacancy_updated='2025-02-02',vacancy_by_age={'under36':True})
+ page.reload()
+ page.locator('#change-count').wait_for()
+ assert '1 to review' in page.inner_text('#change-count')
+ page.locator('#call-sheet > summary').click()
+ page.select_option('#change-view','review')
+ assert page.locator('#changes article:visible').count()==1
+ change=page.locator('#changes article:visible')
+ assert 'No opening marked' in change.inner_text() and 'Opening marked · Under 3 years' in change.inner_text()
+ change.get_by_role('button',name='Mark reviewed').click()
+ assert page.locator('#change-count').is_hidden()
+ assert 'Same opening report' in page.inner_text('#changes')
+ assert page.locator('.card textarea').first.input_value()=='Call at lunch'
+ panel=page.locator('#sheet-bc-east .nearby')
+ panel.locator('summary').click()
+ link=panel.locator('a[href$="stop='+code+'"]')
+ link.wait_for()
+ assert 'Straight-line' in panel.inner_text() and doc['source_notice'] in panel.inner_text()
+ assert link.get_attribute('href')=='/transitreceipt/?agency=translink&line=99&stop='+code
+ assert link.get_attribute('referrerpolicy')=='no-referrer'
+ assert len(requests)==1 and requests[0][0].endswith('/transitreceipt/data/world/translink/index.json') and not requests[0][1]
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ board['version']='stale'
+ page.reload()
+ page.locator('.card').first.wait_for()
+ assert page.locator('#change-count').is_hidden()
+ page.locator('.card .nearby summary').first.click()
+ card=page.locator('.card .nearby').first
+ card.get_by_text('could not be verified',exact=False).wait_for()
+ assert card.locator('a[href*="stop="]').count()==0
+ assert not errors,errors
+ page.close()
+
 def check_inspections(browser,base,current):
  page=browser.new_page(viewport={'width':320,'height':810})
  page.route('**/assets/tool-metrics.js',lambda route:route.fulfill(status=200,body=''))
@@ -107,6 +170,7 @@ def check_inspections(browser,base,current):
  changes.wait_for()
  assert 'Licensed places changed from '+str(row['ab_prior'])+' to '+str(row['capacity']) in changes.inner_text()
  assert 'with findings' in changes.inner_text() and 'Last source check' in changes.inner_text()
+ assert 'Same Alberta edition as saved' in changes.inner_text() and page.locator('#change-count').is_hidden()
  assert row['id'] not in page.url
  changes.locator('button').click()
  panel=page.locator('#sheet-'+row['id']+' .inspection-panel')
@@ -465,6 +529,7 @@ def main():
      page.goto(base+'?province=AB');page.locator('.card').first.wait_for();page.locator('#query').fill(ab['name'])
      assert 'may be an agency office' in page.locator('#results').inner_text()
      check_inspections(browser,base,current)
+     check_openings_and_stops(browser,base,current)
     check_contacts(page,base)
     mb = [r for r in current['facilities'] if r['province'] == 'MB']
     if mb:

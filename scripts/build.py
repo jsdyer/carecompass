@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 import funding
 import alberta_inspections
+import boarding_stops
 import ontario_phones
 from communities import anchor, build_guides, joined_names, province_name, province_sources
 from search_metadata import add_search_metadata
@@ -124,6 +125,7 @@ def build(root=ROOT):
                 raise ValueError(f"Missing template placeholder: {placeholder}")
             page = page.replace(placeholder, markup if on_coolcode else "")
         funding.publish(stage, "https://coolcode.ca" + tool["url"], on_coolcode)
+        boarding_stops.validate(json.loads((stage / "data/boarding-stops.json").read_text()))
         publish_contacts(stage)
         options = build_guides(stage, tool, on_coolcode, extra_paths=[funding.PATH])
         page = page.replace("{{COMMUNITY_OPTIONS}}", options)

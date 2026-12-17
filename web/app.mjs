@@ -1,4 +1,5 @@
-import {snapshot,inspectionPanel,renderChanges,verifyHistoryDigest} from './changes.mjs';
+import {canFindStops,busPanel} from './nearby.mjs';
+import {snapshot,inspectionPanel,reviewRows,renderChanges,verifyHistoryDigest} from './changes.mjs';
 import {showTownLink,publishedPlaces,placeOptions} from './community.mjs';
 import {latestOpening,manitobaNotice,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -9,6 +10,7 @@ const [config, words, initialCapture] = await Promise.all(
     return r.json();
   })));
 validateCapture(initialCapture);
+if (globalThis.crypto?.subtle) await verifyHistoryDigest(initialCapture);
 let data = initialCapture;
 let browseProvince = '', directoryRows, cities;
 const storage=(()=>{try{return localStorage;}catch{return null;}})();
@@ -328,6 +330,7 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
     ? 'Map omitted. The directory uses this point for different communities. Confirm the street address with the provider.'
     : 'No map point in this directory.','small'));
   node.append(contacts);
+  if (data===initialCapture && hasPoint(row) && canFindStops(row)) node.append(busPanel(row));
   const button = el('button', saved[row.id] ? 'Remove from shortlist' : 'Add to shortlist', saved[row.id] ? 'quiet' : '');
   button.dataset.shortlist = row.id;
   button.addEventListener('click', () => {
@@ -341,7 +344,7 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
     (replacement || $('status')).focus();
   });
   node.append(button);
-  if (data===initialCapture && saved[row.id] && (row.ab_history || saved[row.id].baseline)) {
+  if (data===initialCapture && saved[row.id]) {
     const review=el('button','Compare saved listings','quiet');
     review.addEventListener('click',()=>{
       $('call-sheet').open=true;
@@ -485,6 +488,7 @@ function sheetEntry({row,ageFit,days},age,shared,rows) {
   const contacts = contactLinks(row,shared);
   if (hasEmail(row)) contacts.querySelector('a[href^="mailto:"]').textContent=row.email;
   if (contacts.childElementCount) entry.append(contacts);
+  if (data===initialCapture && hasPoint(row) && canFindStops(row)) entry.append(busPanel(row));
   if (row.contact_note) entry.append(el('p',row.contact_note,'small'));
   if (safeURL(row.inspection_url)) entry.append(link('Official inspection information ↗',row.inspection_url));
   const source=data.sources.find(source=>source.id===row.province.toLowerCase());
@@ -503,10 +507,26 @@ function renderSheet() {
   $('changes').hidden=true;
   $('changes').replaceChildren();
   $('callback-list').replaceChildren();
-  if (!total || !$('call-sheet').open) return;
+  const counter=$('change-count');
+  counter.hidden=true;
+  if (!total) return;
   const rows = directoryRows.filter(row => Object.hasOwn(saved,row.id));
+  const entries=data===initialCapture ? reviewRows(rows,data.sources,saved) : [];
+  const count=entries.filter(item=>item.attention).length;
+  if (data===initialCapture && (count || total>rows.length)) {
+    counter.textContent=[count && count+' to review',total>rows.length && (total-rows.length)+' missing'].filter(Boolean).join(' · ');
+    counter.hidden=false;
+  }
+  if (!$('call-sheet').open) return;
   const age = preferredAge();
-  if (data===initialCapture) renderChanges($('changes'),rows,data.sources,saved,name=>presentText(name,words));
+  if (entries.length) renderChanges($('changes'),entries,name=>presentText(name,words),(row,source)=>{
+    const current=snapshot(row,source);
+    if (data!==initialCapture || !current.baseline || !saved[row.id]) return;
+    Object.assign(saved[row.id],current);
+    persist();
+    render();
+    $('call-sheet').querySelector('summary').focus();
+  });
   const groups = callGroups(rows,age.key,localDay());
   const numbers = new Set(rows.flatMap(row=>phoneParts(row.phone)).map(part=>part.href).filter(Boolean)).size;
   const pending = rows.filter(row=>saved[row.id].status==='To contact').length;
@@ -515,7 +535,7 @@ function renderSheet() {
     'Within each group, single phone numbers come first, then newer vacancy reports. An opening may be for another age.';
   $('sheet-status').textContent = rows.length+' listed · '+numbers+' distinct '+(numbers===1?'number':'numbers')+
     ' · '+pending+' marked “To contact”'+
-    (missing?' · '+missing+' missing from this directory edition. Their saved notes remain on this device if storage is available.':'');
+    (missing?' · '+missing+' missing from this directory edition. A missing listing does not confirm a closure. Their saved notes remain on this device if storage is available.':'');
   $('print-sheet').disabled = !rows.length;
   updateDraft();
   renderFollowUps(rows);

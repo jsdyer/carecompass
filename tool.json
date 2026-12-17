@@ -1,7 +1,7 @@
 {
   "id": "carecompass",
   "title": "Care Compass",
-  "description": "Find child care across Canada, filter by phone or email, save a private shortlist and explore how B.C. splits daycare fees between families and public funding.",
+  "description": "Find child care across Canada. Compare saved providers, review Alberta inspections, track B.C. opening reports and check nearby buses at eligible centres.",
   "category": "places",
   "tags": [
     "child care",
@@ -24,7 +24,9 @@
     "child care openings",
     "daycare fees",
     "CCFRI",
-    "child care funding"
+    "child care funding",
+    "opening reports",
+    "bus stops"
   ],
   "icon": "hand-heart",
   "url": "/carecompass/",
@@ -33,7 +35,7 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Official directories and a dated PEI registry centre index cover all provinces and territories. Provider coverage varies. PEI is manually reviewed. Other directories are checked daily. Ontario finder phones are checked separately each week. Openings require confirmation. B.C. funding examples use a separately reviewed 2026–27 guide.",
+    "detail": "Official directories and a dated PEI registry centre index cover all provinces and territories. Provider coverage varies. PEI is manually reviewed. Other directories are checked daily. Ontario finder phones are checked separately each week. Openings require confirmation. Vancouver bus stops are checked against Transit Receipt daily. B.C. funding examples use a separately reviewed 2026–27 guide.",
     "cadence": "Daily directories, weekly Ontario phones, manual PEI review"
   },
   "result_directory": {

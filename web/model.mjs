@@ -1,4 +1,5 @@
-import {readSnapshot,validateHistories} from './changes.mjs';
+export {validDay,openingGroup};
+import {readSnapshot,validateHistories,validDay,openingGroup} from './changes.mjs';
 export const STORAGE_KEY='coolcode:carecompass:shortlist';
 export function safeURL(value){try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password?u.href:'';}catch{return '';}}
 export function localityKey(value) {
@@ -85,21 +86,6 @@ function ageFit(row, age) {
   return 1;
 }
 
-// A facility may mark an opening for a different group. The B.C. school
-// vacancy field in this capture covers Grade 1 to age 12, not kindergarten.
-export function openingGroup(row, age) {
-  if (row.province !== 'BC' || !age || row.ages[age] !== true ||
-      row.vacancy !== true || !validDay(row.vacancy_updated)) return '';
-  const flags = row.vacancy_by_age || {};
-  if (age === 'under36' && flags.under36 === true) return 'Under 3 years';
-  if (age === 'school' && flags.school === true) return 'Grade 1 to age 12';
-  if (age === 'preschool') {
-    return [flags.preschool === true && 'Ages 3 to 5',
-      flags.licensed_preschool === true && 'Licensed preschool'].filter(Boolean).join(' · ');
-  }
-  return '';
-}
-
 export function ageResults(rows, filters) {
   const {age, ...others} = filters;
   const groups = {listed:[], ask:[], openings:[]};
@@ -115,11 +101,6 @@ export function ageResults(rows, filters) {
   return groups;
 }
 export const replyOptions = ['Opening confirmed', 'No space', 'Waitlist only', 'No reply', 'Check again'];
-export function validDay(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(value)) return '';
-  const parsed = new Date(value+'T00:00:00Z');
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0,10) === value ? value : '';
-}
 export function localDay(now=new Date()) {
   return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
 }
@@ -168,7 +149,7 @@ export function loadSaved(storage) {
     return Object.fromEntries(Object.entries(data)
       .filter(([id,v])=>/^[a-z]{2}-[\w-]+$/.test(id) && v && typeof v==='object' && !Array.isArray(v))
       .map(([id,v])=>[id,{
-        ...readSnapshot(v.baseline,validDay),
+        ...readSnapshot(v.baseline),
         status:String(v.status||'To contact').slice(0,80),
         note:String(v.note||'').slice(0,3000),
         updated:String(v.updated||''),
@@ -271,7 +252,7 @@ export function validateCapture(data, published) {
   }
   if (registry && registry.earlier_phone_count !== carried)
     throw Error('Earlier Saskatchewan phone count does not match the imported listings.');
-  validateHistories(data,validDay);
+  validateHistories(data);
   if (published) checkReassignedContacts(published.facilities, data.facilities, ids);
 }
 
