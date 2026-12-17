@@ -2,6 +2,7 @@
 """Collect complete directories, retaining dated captures on transport failures."""
 from datetime import datetime, timezone
 from pathlib import Path
+from inventory import check_inventory
 import json, re, urllib.request, urllib.parse, urllib.error, time
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -263,6 +264,26 @@ BC_FIELDS = set("""
 """.split())
 
 
+def check_bc_rows(rows):
+    """Apply the same schema and facility identities to both delivery channels."""
+    seen = set()
+    flags = [key for key in BC_FIELDS if key.endswith('_IND')]
+    for row in rows:
+        if not BC_FIELDS.issubset(row):
+            raise ValueError('BC child care source is missing mapped fields')
+        identifier = str(row['FACILITY_ID'])
+        if not re.fullmatch(r'[0-9]+', identifier) or identifier in seen:
+            raise ValueError('Missing, invalid or repeated BC facility ID')
+        seen.add(identifier)
+        for key in flags:
+            value = row[key]
+            if flag(value) is None and value not in (None, '', 'Unknown'):
+                raise ValueError('Unrecognized BC indicator: ' + key)
+        stamp = row['VACANCY_LAST_UPDATE_DATE']
+        if stamp not in (None, '', 'Unknown') and bc_vacancy_date(stamp) is None:
+            raise ValueError('Unrecognized BC vacancy date')
+
+
 def bc_openmaps():
     data = get('https://openmaps.gov.bc.ca/geo/pub/ows', {
         'service': 'WFS', 'request': 'GetFeature', 'version': '2.0.0',
@@ -300,16 +321,35 @@ def collect_one(source):
             print('BC ArcGIS unavailable. Checking the same provincial layer via OpenMaps.', flush=True)
             rows = bc_openmaps()
             delivery = 'openmaps_wfs'
+        check_bc_rows(rows)
         normalized=[bc(r) for r in rows]
         detail={**source,'record_count':len(rows),'source_updated':None,'coverage_date':None,
                 'collection_method':delivery}
     elif source['id']=='ns':
         endpoint = source['endpoint']
         meta = socrata_metadata(source['metadata'], 'OGL_NOVA_SCOTIA')
+        required = {'facility_identifier', 'facility_name', 'facility_type', 'age_infant', 'age_toddler',
+                    'age_preschool', 'age_school_age', 'prog_full_day', 'prog_part_day', 'prog_school_age',
+                    'annual_inspection', 'annual_unannounced_inspection', 'age_range', 'phone', 'address',
+                    'city', 'postal', 'total_licence_capacity', 'georeference'}
+        columns = [c['fieldName'] for c in meta['columns']]
+        if len(set(columns)) != len(columns) or not required.issubset(columns):
+            raise ValueError('NS child care directory columns changed')
         count = int(get(endpoint, {'$select':'count(*)'})[0]['count'])
         rows=[]
         for start in range(0,count,1000):rows+=get(endpoint,{'$limit':1000,'$offset':start,'$order':'facility_identifier'})
         if len(rows)!=count:raise ValueError('Incomplete NS collection')
+        if socrata_metadata(source['metadata'], 'OGL_NOVA_SCOTIA')['rowsUpdatedAt'] != meta['rowsUpdatedAt']:
+            raise ValueError('NS directory changed during collection')
+        for row in rows:
+            if not re.fullmatch(r'[0-9]+', row.get('facility_identifier') or ''):
+                raise ValueError('Invalid NS facility ID')
+            if row.get('total_licence_capacity') and not row['total_licence_capacity'].isdigit():
+                raise ValueError('Invalid NS licensed capacity')
+            for key in ('age_infant', 'age_toddler', 'age_preschool', 'age_school_age',
+                        'prog_full_day', 'prog_part_day', 'prog_school_age'):
+                if row.get(key) and flag(row[key]) is None:
+                    raise ValueError('Unrecognized NS indicator: ' + key)
         normalized=[ns(r) for r in rows]
         detail={**source,'record_count':len(rows),'source_updated':datetime.fromtimestamp(meta['rowsUpdatedAt'],timezone.utc).isoformat(),'coverage_date':meta['metadata']['custom_fields']['Detailed Metadata'].get('Usage Considerations','Not supplied')}
     elif source['id'] == 'nb':
@@ -454,6 +494,14 @@ def collect(config, previous=None, only=None):
                                 detail['directory_checked_at'] = comparison['checked_at']
 
         validate_records(normalized, source)
+        lost = check_inventory(normalized, detail, previous)
+        if lost and source['id'] == 'bc' and detail.get('collection_method') == 'arcgis':
+            # The ArcGIS object-ID list can itself be short. Confirm a disappearance
+            # against a complete WFS inventory, never against the page sequence.
+            comparison = bc_openmaps()
+            check_bc_rows(comparison)
+            if {'bc-' + str(r['FACILITY_ID']) for r in comparison} != {r['id'] for r in normalized}:
+                raise ValueError('BC facility IDs differ between ArcGIS and OpenMaps. Check both editions')
         records.extend(normalized); sources.append(detail)
     return capture(records, sources, attempted)
 

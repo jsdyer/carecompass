@@ -1,12 +1,11 @@
 """Normalize Québec's operating CPE and garderie CSV into named contact locations."""
 from collections import defaultdict
-import csv
 from datetime import datetime
 from hashlib import md5, sha256
-import io
 from unicodedata import normalize
 from urllib.request import Request, urlopen
 
+from directory_csv import directory_rows
 from refresh import clean, get
 
 
@@ -76,13 +75,8 @@ def contact_record(key, group):
 
 
 def parse_directory(data):
-    reader = csv.DictReader(io.StringIO(data.decode('utf-8-sig'), newline=''), strict=True)
-    if not REQUIRED.issubset(reader.fieldnames or []):
-        raise ValueError('Québec directory is missing required columns')
     groups = defaultdict(list)
-    for item in reader:
-        if None in item or any(item[field] is None for field in REQUIRED):
-            raise ValueError('Incomplete Québec CSV row')
+    for item in directory_rows(data, REQUIRED, 'Québec'):
         row = {field: clean(item[field]) for field in REQUIRED}
         if row['PROVINCE'] != 'QC' or row['TYPE'] not in FACILITY_TYPES:
             raise ValueError('Unexpected Québec region or facility type')

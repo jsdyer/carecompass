@@ -143,7 +143,7 @@ class ProvinceTests(unittest.TestCase):
     def test_browser_review_date_never_advances_during_daily_collection(self):
         rows, detail = reviewed_records(pe_capture(), self.pe)
         sk_rows, _ = directory(sk_page(sk_item()), self.sk)
-        with patch('refresh.collect_one', side_effect=[(rows, detail), (sk_rows, self.sk)]):
+        with patch('refresh.collect_one', side_effect=[(rows, detail), (sk_rows, dict(self.sk, record_count=len(sk_rows)))]):
             result = collect({'sources': [self.pe, self.sk]})
         self.assertEqual(result['checked_at'], pe_capture()['reviewed_at'])
         self.assertEqual(result['sources'][0]['check_status'], 'reviewed')

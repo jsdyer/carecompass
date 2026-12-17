@@ -1,6 +1,5 @@
 """Read dated Ontario and Alberta child care releases from the provincial catalogues."""
 import calendar
-import csv
 from datetime import date, datetime
 import io
 import json
@@ -9,6 +8,8 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
+
+from directory_csv import directory_rows
 
 
 ON_COLUMNS = {
@@ -154,9 +155,7 @@ def optional(value):
 
 
 def alberta_records(data):
-    rows = csv.DictReader(io.StringIO(data.decode('utf-8-sig'), newline=''))
-    if not AB_COLUMNS.issubset(rows.fieldnames or []):
-        raise ValueError('Alberta child care CSV headers changed')
+    rows = directory_rows(data, AB_COLUMNS, 'Alberta')
     programs = {}
     row_count = 0
     for row in rows:

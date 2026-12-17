@@ -76,6 +76,17 @@ The offline build generates the community directory, individual guides, telephon
 
 Every validated capture is retained in Git history. Visitors can download a public directory JSON and reopen it later; the displayed coverage/check dates and counts follow that file. Exported shortlist CSV includes contact details, Ontario phone credits where applicable and the visitor’s private notes. Keep it private.
 
+## Checking a refresh against the previous directory
+
+The normal collector logs the old and new totals, shared identifiers, changed records, new identifiers and absent identifiers for each source. Compare these counts in the Pages job with the prior capture. An absent identifier may reflect a listing change, a new key or a source omission. It does not establish that a provider closed. A retained inventory keeps its own check date.
+
+- B.C. checks the mapped columns, flags, vacancy dates and facility IDs on both delivery channels. If the ArcGIS inventory loses a previous facility ID, the complete OpenMaps list must agree on the new facility IDs before publication. The two channels serve the same provincial layer and can share upstream omissions. Sequence numbers only verify delivery.
+- Alberta and Québec validate every CSV record against the entire header before selecting columns. Quoted commas and embedded newlines are supported. Duplicate headings, broken quoting and uneven records stop collection. Nova Scotia checks its published field list and verifies that the edition did not change during paging.
+- Ontario, Alberta, Nova Scotia and New Brunswick reject a change to the ID set in an unchanged dated edition. Coverage dates take priority over file dates. These sources and Québec reject a return to an earlier edition. Québec retains a day-level update date, so a same-day replacement may have different identifiers.
+- For B.C., Ontario, Alberta, Nova Scotia, New Brunswick and Newfoundland and Labrador, moving a unique provider name, city and address from one still-present ID to another triggers review. Shared contacts cannot confirm identity. This check never reassigns records by name.
+
+If a check fails, compare the raw release with the last accepted capture before rerunning. For an intentional identifier change, review its impact on saved providers, update the source adapter and add a test with both editions. A failed check leaves the prior deployment in place. The checks cannot detect every omission in the publisher’s own inventory.
+
 ## Development and checks
 
 The directory and generated community guides share the family map pin in `web/care-pin.svg` and the styles in `web/style.css`. Check a populated shortlist, source warnings and a community guide at phone and desktop widths after changing either file.
