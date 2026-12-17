@@ -1,6 +1,13 @@
 export {validDay,openingGroup};
 import {readSnapshot,validateHistories,validDay,openingGroup} from './changes.mjs';
 export const STORAGE_KEY='coolcode:carecompass:shortlist';
+// Legacy NWT profiles now redirect to the education homepage. Keep the old
+// evidence and identifiers intact, but send readers to the current directory.
+export function providerLookup(row) {
+  const url=safeURL(row.official_url);
+  return row.province==='NT' && url?.startsWith('https://www.ece.gov.nt.ca/en/')
+    ? 'https://gnwt.ca/elcc/licensed-programs' : url;
+}
 export function safeURL(value){try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password?u.href:'';}catch{return '';}}
 export function localityKey(value) {
   return String(value || '').trim().replace(/,\s*(?:(?:AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT)\.?)?\s*$/i, '')
@@ -166,7 +173,7 @@ export function csv(rows,saved,sources=[]) {
   const credit=on?.phone_credit ? on.phone_credit+' Checked '+on.phone_checked_at.slice(0,10)+'. '+on.phone_terms : '';
   return [['Name','Province or territory','Address','Phone','Contact status','Private note','Email','Official lookup','Ontario phone source','Recorded outcome','Date recorded','Follow up','Earlier phone check (UTC)','Contact note'],
     ...rows.filter(r=>saved[r.id]).map(r=>[r.name,r.province,r.address,r.phone,saved[r.id].status,saved[r.id].note,
-      hasEmail(r) ? r.email : '',safeURL(r.official_url)||'',r.source==='on' && r.phone ? credit : '',
+      hasEmail(r) ? r.email : '',providerLookup(r)||'',r.source==='on' && r.phone ? credit : '',
       saved[r.id].reply,saved[r.id].replyDate,saved[r.id].followUp,
       r.phone && r.source==='sk' ? r.phone_checked_at?.slice(0,10) : '',r.contact_note||''])]
     .map(row=>row.map(quote).join(',')).join('\r\n');

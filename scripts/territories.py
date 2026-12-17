@@ -170,16 +170,41 @@ def nt_index(html, endpoint, page_number):
     return rows, offered
 
 
+NT_LEGACY = 'https://www.ece.gov.nt.ca/en/childcare'
+NT_DIRECTORY = 'https://gnwt.ca/elcc/licensed-programs'
+NT_TERMS = 'https://gnwt.ca/terms-use'
+
+
+class NWTDirectoryMoved(RuntimeError):
+    """Recognized retirement of the table. No replacement rows are accepted."""
+
+
+def nt_table_page(html, endpoint, number):
+    # During the December 2026 cutover different pages served different sites.
+    # Require the specific successor and its directory structure. A changed
+    # header, error page, new redirect or bad old table must still fail hard.
+    if endpoint == NT_LEGACY and NT_DIRECTORY in html:
+        root = document(html)
+        canonicals = [a.attrs.get('href') for a in root.walk('link') if a.attrs.get('rel') == 'canonical']
+        title = 'Licensed early learning and childcare programs directory'
+        if (canonicals == [NT_DIRECTORY] and not list(root.walk('table', 'views-table'))
+                and any(h.text() == title for h in root.walk('h1'))
+                and any(re.fullmatch(r'/childcare-establishment/[a-z0-9-]+', a.attrs.get('href') or '')
+                        for row in root.walk('div', 'views-row') for a in row.walk('a'))):
+            raise NWTDirectoryMoved('The NWT directory moved. New profile identities and pagination need review.')
+    return nt_index(html, endpoint, number)
+
+
 def nt_inventory(source):
     endpoint = source['endpoint']
-    first, offered = nt_index(download(endpoint).decode(), endpoint, 0)
+    first, offered = nt_table_page(download(endpoint).decode(), endpoint, 0)
     last = max(offered)
     if not 1 <= last <= 40: raise ValueError('Review changed NWT pagination')
     rows = list(first)
     seen = {0}
     for number in range(1, last + 1):
         if number not in offered: raise ValueError('Missing offered NWT directory page')
-        page, links = nt_index(download(offered[number]).decode(), endpoint, number)
+        page, links = nt_table_page(download(offered[number]).decode(), endpoint, number)
         if max(number, *links) != last: raise ValueError('NWT page inventory changed during collection')
         if len(page) > len(first) or (number < last and len(page) != len(first)):
             raise ValueError('Truncated NWT directory page')
@@ -305,7 +330,14 @@ def nunavut(source, reviewed=None):
 
 def collect_source(source):
     try:
-        terms = document(download(source['licence_url']).decode()).text()
+        # Keep the legacy capture's source identity intact. Only a transport
+        # failure at its old terms URL permits using the reviewed successor.
+        try:
+            terms = document(download(source['licence_url']).decode()).text()
+        except SourceUnavailable:
+            if source['id'] != 'nt' or source['licence_url'] != 'https://www.gov.nt.ca/terms':
+                raise
+            terms = document(download(NT_TERMS).decode()).text()
     except SourceUnavailable as error:
         raise PermissionPageUnavailable(str(error)) from error
     if PERMISSIONS[source['id']] not in terms:

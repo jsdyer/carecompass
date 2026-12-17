@@ -439,7 +439,7 @@ def capture(records, sources, attempted):
 
 
 def collect(config, previous=None, only=None):
-    from territories import PermissionPageUnavailable, SourceUnavailable
+    from territories import NT_DIRECTORY, NT_LEGACY, NWTDirectoryMoved, PermissionPageUnavailable, SourceUnavailable
     from manitoba import ShortInventory
     from saskatchewan import RegistryShell
     sources, records = [], []
@@ -465,6 +465,11 @@ def collect(config, previous=None, only=None):
                     if detail.get('check_status') != 'reviewed': raise ValueError('Missing browser review status')
                 else:
                     detail.update(checked_at=datetime.now(timezone.utc).isoformat(), check_status='verified', last_attempt_at=attempted)
+            except NWTDirectoryMoved as error:
+                if source['id'] != 'nt' or source['endpoint'] != NT_LEGACY:
+                    raise
+                normalized, detail = retained_source(source, previous, error, attempted)
+                detail.update(check_failed_at='directory_moved', url=NT_DIRECTORY)
             except RegistryShell as error:
                 if source['id'] != 'sk':
                     raise

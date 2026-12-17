@@ -108,7 +108,9 @@ def listing_contacts(row):
         links.append(anchor("mailto:" + email, email))
     if row.get("website") and urlsplit(row["website"]).scheme in ("https", "http"):
         links.append(anchor(row["website"], "Provider website"))
-    if row.get("official_url") and urlsplit(row["official_url"]).scheme in ("https", "http"):
+    if row.get("province") == "NT" and (row.get("official_url") or "").startswith("https://www.ece.gov.nt.ca/en/"):
+        links.append(anchor("https://gnwt.ca/elcc/licensed-programs", "Search the NWT directory"))
+    elif row.get("official_url") and urlsplit(row["official_url"]).scheme in ("https", "http"):
         links.append(anchor(row["official_url"], "Search Ontario’s finder" if row.get("province") == "ON" else "Official listing"))
     coords = None if row.get("location_withheld") else row.get("coordinates")
     if coords and len(coords) == 2 and all(isinstance(n, (float, int)) for n in coords):
@@ -350,6 +352,8 @@ def place_page(province, city, rows, source, checked, others, words, official):
                      "A missing listing does not mean the provider closed. Check with the provider.</p>")
         else:
             body += "<p>The latest source check could not complete. These listings retain their last verified date; check the official directory for changes.</p>"
+        if source.get("check_failed_at") == "directory_moved":
+            body += "<p>The NWT directory moved. Confirm listings and fees with the provider.</p>"
         if source.get("check_failed_at") == "interactive_registry":
             body += "<p>Saskatchewan changed its search page. Check the official registry above for current centres and contact details.</p>"
     if source.get("refresh_method") == "browser_review":

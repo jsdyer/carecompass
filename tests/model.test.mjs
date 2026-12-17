@@ -193,3 +193,16 @@ test('A Saskatchewan call sheet distinguishes the old phone check from a new dir
   assert.match(file,/"Earlier phone check \(UTC\)","Contact note"/);
   assert.match(file,/"2026-12-14","Earlier public number"/);
 });
+
+test('Legacy NWT profile links open the new directory, preserving saved evidence',async()=>{
+  const {providerLookup}=await import('../web/model.mjs');
+  for(const path of ['content/example','node/123','example.org']){
+    const official_url='https://www.ece.gov.nt.ca/en/'+path;
+    const row={province:'NT',official_url};
+    assert.equal(providerLookup(row),'https://gnwt.ca/elcc/licensed-programs');
+    assert.equal(row.official_url,official_url);
+  }
+  const official_url='https://gnwt.ca/childcare-establishment/example';
+  assert.equal(providerLookup({province:'NT',official_url}),official_url);
+  assert.equal(providerLookup({province:'NT',official_url:'javascript:alert(0)'}),'');
+});

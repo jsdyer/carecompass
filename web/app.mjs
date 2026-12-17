@@ -1,7 +1,7 @@
 import {canFindStops,busPanel} from './nearby.mjs';
 import {snapshot,inspectionPanel,reviewRows,renderChanges,verifyHistoryDigest} from './changes.mjs';
 import {showTownLink,publishedPlaces,placeOptions} from './community.mjs';
-import {latestOpening,manitobaNotice,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
+import {providerLookup,latestOpening,manitobaNotice,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 try {
 const [config, words, initialCapture] = await Promise.all(
@@ -241,7 +241,12 @@ function contactLinks(row,shared=false) {
     email.href = 'mailto:'+row.email;
     contacts.append(email);
   }
-  if (safeURL(row.official_url)) contacts.append(link(row.province === 'ON' ? 'Search Ontario’s finder ↗' : 'Official provider listing',row.official_url));
+  const lookup = providerLookup(row);
+  if (lookup) {
+    const label = lookup !== row.official_url && row.province === 'NT' ? 'Search the NWT directory ↗'
+      : row.province === 'ON' ? 'Search Ontario’s finder ↗' : 'Official provider listing';
+    contacts.append(link(label,lookup));
+  }
   if (safeURL(row.website)) contacts.append(link('Provider website ↗',row.website));
   if (row.province === 'ON' && row.phone) {
     const source = data.sources.find(s => s.id === 'on');
@@ -692,6 +697,7 @@ function render() {
     if (s.check_status === 'retained') {
       const attempt = s.last_attempt_at ? ' on ' + s.last_attempt_at.slice(0,10) : '';
       notice = name + ' · The latest source check could not complete' + attempt + '. Showing the directory verified ' + date + '. ';
+      if (s.check_failed_at === 'directory_moved') notice += 'The NWT directory moved. Confirm listings and fees with the provider. ';
       if (s.check_failed_at === 'interactive_registry') notice += 'Saskatchewan changed its search page. Check the official registry for current centres and contact details. ';
       if (s.check_failed_at === 'short_inventory') notice = name + ' · Showing the directory verified ' + date +
         '. We checked again' + attempt + '. ' + manitobaNotice(s) + ' ';
