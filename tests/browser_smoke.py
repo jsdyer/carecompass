@@ -503,6 +503,10 @@ def main():
      assert 'Family' in page.locator('#scope-note').inner_text()
      if code == 'SK':
       source = next(s for s in current['sources'] if s['id']=='sk')
+      if source.get('collection_method') == 'service_registry':
+       assert 'does not display phone numbers' in page.inner_text('#scope-note')
+       if source.get('earlier_phone_count'):
+        assert source['earlier_phone_checked_at'][:10] in page.inner_text('#scope-note')
       if source.get('check_failed_at') == 'interactive_registry':
        assert source['checked_at'][:10] in page.inner_text('#scope-note')
        assert 'Check the official registry' in page.inner_text('#scope-note')

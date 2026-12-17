@@ -455,6 +455,9 @@ def collect(config, previous=None, only=None):
             print('Checking', source['id'].upper(), 'child-care source', flush=True)
             try:
                 normalized, detail = collect_one(source)
+                if source['id'] == 'sk' and detail.get('collection_method') == 'service_registry':
+                    from saskatchewan import earlier_contacts
+                    earlier_contacts(normalized, detail, previous)
                 if source.get('refresh_method') == 'browser_review':
                     # Loading a reviewed local file is not another check of the website.
                     checked_time(detail['checked_at'])

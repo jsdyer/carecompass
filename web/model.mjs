@@ -181,10 +181,11 @@ export function csv(rows,saved,sources=[]) {
   const quote=v=>'"'+String(v??'').replace(/^[\s]*[=+@-]/,"'$&").replaceAll('"','""')+'"';
   const on=sources.find(s=>s.id==='on');
   const credit=on?.phone_credit ? on.phone_credit+' Checked '+on.phone_checked_at.slice(0,10)+'. '+on.phone_terms : '';
-  return [['Name','Province or territory','Address','Phone','Contact status','Private note','Email','Official lookup','Ontario phone source','Recorded outcome','Date recorded','Follow up'],
+  return [['Name','Province or territory','Address','Phone','Contact status','Private note','Email','Official lookup','Ontario phone source','Recorded outcome','Date recorded','Follow up','Earlier phone check (UTC)','Contact note'],
     ...rows.filter(r=>saved[r.id]).map(r=>[r.name,r.province,r.address,r.phone,saved[r.id].status,saved[r.id].note,
       hasEmail(r) ? r.email : '',safeURL(r.official_url)||'',r.source==='on' && r.phone ? credit : '',
-      saved[r.id].reply,saved[r.id].replyDate,saved[r.id].followUp])]
+      saved[r.id].reply,saved[r.id].replyDate,saved[r.id].followUp,
+      r.phone && r.source==='sk' ? r.phone_checked_at?.slice(0,10) : '',r.contact_note||''])]
     .map(row=>row.map(quote).join(',')).join('\r\n');
 }
 
@@ -228,6 +229,8 @@ export function validateCapture(data, published) {
       throw Error('A directory source is incomplete or repeated.');
     counts.set(source.id, 0);
   }
+  const registry = data.sources.find(s=>s.id==='sk' && s.collection_method==='service_registry');
+  let carried = 0;
   const ids = new Set();
   for (const row of data.facilities) {
     if (!counts.has(row?.source) || row.source.toUpperCase() !== row.province ||
@@ -236,6 +239,13 @@ export function validateCapture(data, published) {
     if (ids.has(row.id)) throw Error('The same listing ID appears more than once.');
     ids.add(row.id);
     counts.set(row.source, counts.get(row.source)+1);
+    if (registry && row.source==='sk' && row.phone) {
+      if (!stamp(row.phone_checked_at) || row.phone_checked_at !== registry.earlier_phone_checked_at ||
+          Date.parse(row.phone_checked_at) > Date.parse(registry.checked_at ?? data.checked_at) ||
+          !row.contact_note?.trim())
+        throw Error('A Saskatchewan phone is missing its earlier directory date or note.');
+      carried++;
+    }
     if (typeof row.name !== 'string' || !row.name.trim() || !Array.isArray(row.inspection_dates) ||
         !flags(row.ages) || !flags(row.programs) || !flags(row.operating) ||
         (row.vacancy != null && !flag(row.vacancy)) || (row.vacancy_by_age && !flags(row.vacancy_by_age)) ||
@@ -246,6 +256,8 @@ export function validateCapture(data, published) {
     if (counts.get(source.id) !== source.record_count)
       throw Error('The '+source.id.toUpperCase()+' listing count does not match its directory total.');
   }
+  if (registry && registry.earlier_phone_count !== carried)
+    throw Error('Earlier Saskatchewan phone count does not match the imported listings.');
   if (published) checkReassignedContacts(published.facilities, data.facilities, ids);
 }
 

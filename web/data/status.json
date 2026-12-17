@@ -1,17 +1,16 @@
 {
   "schema": 1,
-  "checked_at": "2026-11-29T12:36:19.641Z",
-  "last_attempt_at": "2026-12-17T03:03:36.187665+00:00",
-  "record_count": 22969,
+  "checked_at": "2026-12-14T07:42:45.504499+00:00",
+  "last_attempt_at": "2026-12-17T03:20:23.840738+00:00",
+  "record_count": 23002,
   "retained_sources": [
     "yt",
     "nu",
-    "mb",
-    "sk"
+    "mb"
   ],
   "automated_checked_at": "2026-12-14T07:42:45.504499+00:00",
   "reviewed_sources": {
-    "pe": "2026-11-29T12:36:19.641Z"
+    "pe": "2026-12-17T03:17:59.948Z"
   },
   "sources": [
     {
@@ -103,17 +102,16 @@
     },
     {
       "id": "sk",
-      "record_count": 408,
-      "checked_at": "2026-12-14T07:42:53.453548+00:00",
-      "check_status": "retained",
-      "last_attempt_at": "2026-12-17T03:03:36.187665+00:00",
-      "check_failed_at": "interactive_registry",
-      "check_error": "Saskatchewan replaced its directory with an interactive registry"
+      "record_count": 440,
+      "checked_at": "2026-12-17T03:21:32.853702+00:00",
+      "check_status": "verified",
+      "last_attempt_at": "2026-12-17T03:20:23.840738+00:00",
+      "collection_method": "service_registry"
     },
     {
       "id": "pe",
-      "record_count": 114,
-      "checked_at": "2026-11-29T12:36:19.641Z",
+      "record_count": 115,
+      "checked_at": "2026-12-17T03:17:59.948Z",
       "check_status": "reviewed"
     }
   ]

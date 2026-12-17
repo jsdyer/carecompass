@@ -1,12 +1,13 @@
 {
   "schema": 1,
   "url": "https://peichildcareregistry.com/search.php",
-  "reviewed_at": "2026-11-29T12:36:19.641Z",
-  "source_rows": 130,
-  "page_sizes": [10,10,10,10,10,10,10,10,10,10,10,10,10],
+  "reviewed_at": "2026-12-17T03:17:59.948Z",
+  "source_rows": 131,
+  "page_sizes": [10,10,10,10,10,10,10,10,10,10,10,10,10,1],
   "home_records_excluded": 16,
   "fields": ["id", "name", "type", "address", "phone", "ages", "hours", "options"],
   "centres": [
+    ["L4494","Abegweit First Nation Early Childhood Centre","Early Years Centres","60 SCHURMAN LANE, SCOTCHFORT","902-676-2412","2 Years","7:45am - 4:15pm",""],
     ["L4118","Académie D'exploration Evangeline (Francophone)","Early Childhood Centres","25 MILL ROAD, WELLINGTON","902-323-3323","3 Years, 2 Years, 5 Years, School Age","7:30am - 5:30pm","Part Time, Francophone"],
     ["L4522","Académie D'exploration Rollo Bay (Francophone)","Early Years Centres","861 ROUTE 2, ROLLO BAY","902-687-7345","Under 2 Years, 3 Years, 4 Years, 5 Years, School Age","7:30am - 5:30pm","Part Time, Seasonal, Francophone"],
     ["L4150","Académie D'exploration Rustico (Francophone)","Early Years Centres","2244 CHURCH RD - RTE 243, RUSTICO","902-963-2601","Not Specified","7:30am - 5:30pm","Francophone"],

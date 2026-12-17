@@ -1,4 +1,4 @@
-# PEI and Saskatchewan source review — November 29, 2026
+# PEI and Saskatchewan source review — December 16, 2026
 
 The addition brings searchable coverage to all ten provinces and three territories.
 Coverage means the reviewed provider categories below, not every care option or
@@ -6,42 +6,67 @@ confirmed vacancy. No API key, new repository or Cloudflare service is required.
 
 ## Saskatchewan
 
-Source: [Government of Saskatchewan provider finder](https://www.saskatchewan.ca/residents/family-and-social-support/child-care/find-a-child-care-provider-in-my-community).
-The complete public HTML contains 1,414 entries. The adapter checks the displayed
-total, enclosing document and known categories before saving. It includes 409
-centre entries, consolidates one reviewed duplicate, and publishes **408 listings**.
-The initial exclusion totals are 933 home/group-home entries and 72 entries without
-a confirmed centre category. Counts are calculated on every refresh.
-
-The [copyright terms](https://www.saskatchewan.ca/copyright) permit accurate,
+The [Government of Saskatchewan finder](https://www.saskatchewan.ca/residents/family-and-social-support/child-care/find-a-child-care-provider-in-my-community)
+now loads its results after the page opens. The
+[copyright terms](https://www.saskatchewan.ca/copyright) permit accurate,
 attributed non-commercial reproduction and require individual permission for
-identifiable private-citizen information. This free, ad-free centre index therefore
-excludes home-provider and unclassified entries before reading their contact fields.
-The collector rechecks the permission wording. It includes no government logos.
-Commercial reuse would need a separate review of the source terms.
+identifiable private-citizen information. Care Compass checks this language
+before reading the registry. It publishes a centre index and excludes homes,
+unclassified providers, coordinates, personal contact fields and government artwork.
 
-The source supplies public business names, addresses, phone numbers and a few age,
-language and operating categories. A missing category is unknown, not false.
-Extended hours do not prove overnight care. Only an explicit 24-hour category maps
-to overnight. A French category does not imply bilingual service. No map coordinates
-are copied: the publisher's separate map array includes misplaced points and is not
-joined to listings by a stable provider ID. Care Compass does not load or reuse the
-province's Google Maps key. No fees, capacity or vacancies are inferred.
+### Verifying the new search
 
-IDs are hashes of provider name and care address, not claimed to be licence numbers.
-Addresses retain the source wording. Postal-code typos are not silently repaired.
-A parenthetical mailing address does not override the care community. The two
-H.O.P. Early Learning Center entries share a name and land description but differ
-in telephone number. They produce one listing with both numbers and an explanation;
-its community remains unknown. An unreviewed duplicate stops collection.
+For the December 2026 change, the public site showed 1,373 entries, split into
+933 homes and 440 centres. Selecting **Centre** and following **Next** through
+22 pages gave 440 distinct registry IDs and 440 distinct name and address pairs.
+The collector independently reached the same totals. Future checks use the
+counts reported by the source on each run.
+
+1. Confirm the reviewed child-care page, provider collection, public application
+   settings and reproduction terms. Use the anonymous search header provided by
+   that page in memory only. Send requests only to the same provincial search.
+2. Read counts and filter options for the whole registry without requesting
+   provider rows. Confirm that the home and centre counts add up to the total.
+3. Request the centre filter by its published value. Check every page against
+   the same counts, page length and cursors. Reject a conflicting provider type,
+   a new service or age category, any duplicate ID or any duplicate centre
+   identity. Recheck the first page and totals at the end.
+4. Keep only explicitly identified centres. The public age labels distinguish
+   infants, toddlers, preschool and school age. Under 3 includes explicit
+   infant and toddler listings. An absent label means unknown. Extended hours
+   alone do not establish overnight care. No vacancy or capacity is inferred.
+
+The initial HTML directory had 409 centre entries and one reviewed duplicate.
+Its two H.O.P. Early Learning Center entries shared a land description and had
+different numbers. That older format still has a dedicated parser. The new
+search does not automatically merge duplicates.
+
+### Shortlists and earlier phones
+
+IDs use the same provider name and care address hash as the original tool.
+The first registry comparison preserved 393 of the previous 408 keys. The
+other 15 keys were absent and 47 were new. A change in spelling or a move can
+change the key. These differences do not establish closures or openings.
+
+The new public results did not display phone links. The collector ignores
+unrendered contact fields. It may retain a phone that was previously public
+only for the same unique ID, exact name, full numbered street address and
+community. The number must be a single validly formatted North American
+number. The first comparison kept 328 such earlier numbers. Mailing addresses,
+ambiguous matches and changed contact identities do not qualify. The listing
+carries a note and the original check date. Later directory checks preserve
+that date. If the earlier date or number is lost it cannot be inferred from the
+current check. Confirm contact details before relying on them.
 
 ## Prince Edward Island
 
 Source: [PEI Early Learning and Child Care Registry public search](https://peichildcareregistry.com/search.php),
 linked by the [provincial registry page](https://www.princeedwardisland.ca/en/information/education-and-early-years/pei-early-learning-and-child-care-registry).
-The browser review covered all **13 pages / 130 entries** on November 29, 2026.
-Excluding 16 family-home entries gives **114 centre profiles** with unique profile
-IDs. The published index includes centre name, category, business address and
+The December 16 browser review (December 17 UTC) covered all **14 pages and
+131 entries**. The first 13 pages had ten results each. The last had one.
+Excluding 16 family homes left **115 centre profiles** with unique IDs.
+The 114 November 29 entries matched across all eight published fields.
+One additional centre appeared in Scotchfort. The published index includes centre name, category, business address and
 telephone, age labels, operating hours and a direct official profile link.
 Three malformed telephone numbers are omitted from call links and flagged for
 checking on the official profile. Family homes remain available in the registry.
@@ -68,8 +93,8 @@ used. Consequently **PEI is a dated manual capture**, not a daily source refresh
 `data/pei-reviewed.json` stores the reviewed facts and original review timestamp.
 The adapter checks its schema, pagination accounting, unique IDs, categories and
 age vocabulary. Reading that file during a build never advances its review date.
-The minimal captured facts were checked against the browser extraction: 114 rows,
-18,768 JavaScript string units, FNV-1a 2386181450 for the compact row array.
+The compact array of 115 rows matched the browser extraction at 18,924
+JavaScript string units and FNV-1a 2748201234.
 
 Under 3 means the profile explicitly lists under two or two years. The source does
 not supply separate infant/toddler definitions. Part time does not establish a
@@ -78,9 +103,13 @@ fee, capacity or vacancy is inferred from a marketing description or program nam
 
 ## Refresh and verification
 
-- Saskatchewan: run `python3 scripts/refresh.py --source sk`. The ordinary daily
-  workflow also refreshes it. Schema/permission/completeness failures stop publication;
-  transport failures retain a complete prior capture with its original date.
+- Run `python3 scripts/refresh.py --source sk` for Saskatchewan. The ordinary
+  daily workflow also refreshes it. Transport failures and a centre total below
+  the configured minimum retain the earlier verified capture with its original
+  date. Unknown layouts, changed terms and inconsistent or partial pages stop
+  publication. Compare the logged count with the **Centre** filter on the
+  public site before investigating any mismatch. Never reduce the floor to
+  force a smaller capture through.
 - PEI: open the public search, leave filters empty and review each offered page
   through the final page without a Next link. Record page sizes and excluded home
   count. Copy only the eight documented factual columns for centre listings; take

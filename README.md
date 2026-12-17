@@ -115,7 +115,9 @@ The ordinary build is offline and uses the committed validated capture. Collecti
 
 ## Saskatchewan registry change
 
-Saskatchewan replaced its embedded provider list with an interactive search. Until the new data format can be validated, Care Compass keeps the previously verified centre listings with their original check date. The collector still checks the reproduction terms first. It recognizes only the reviewed empty child-care registry with the correct registry ID and application script. An unknown layout, partial provider list, changed terms or missing baseline stops publication. Check the official registry for current contacts. Keep home providers excluded if updating this importer.
+Saskatchewan’s interactive registry separates centres from homes. The centre count is checked against the registry’s own totals. Homes and unclassified records are excluded. The new public search does not display phone numbers. Where a centre can be matched unambiguously by both name and street address to the earlier directory, its earlier public number keeps the original date on the result, call sheet and CSV. A new directory check cannot advance a phone date. Check the centre name when you call.
+
+The December 16 PEI public review (December 17 UTC) covered 14 pages and 131 listings. It retained all 114 previous centres and added one in Scotchfort. The 16 family homes stay outside the index. This was a review of the published registry, with no inference about available spaces.
 
 ## Refresh operations
 

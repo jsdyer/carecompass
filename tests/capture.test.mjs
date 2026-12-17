@@ -57,3 +57,18 @@ test('Equal counts and a complete ID set cannot hide a swap of two unique contac
   archive.facilities[1].id='bc-retired';
   validateCapture(archive,published); // renamed/moved provider and retired ID
 });
+
+test('Carried Saskatchewan numbers need a matching earlier date, notice and count',()=>{
+  const date='2026-12-14T07:42:53Z';
+  const s={schema:1,checked_at:'2026-12-17T02:30:00Z',
+    sources:[{id:'sk',record_count:1,collection_method:'service_registry',earlier_phone_count:1,
+      earlier_phone_checked_at:date}],
+    facilities:[{...facility('sk',1),phone:'306-555-0111',phone_checked_at:date,contact_note:'Earlier number'}]};
+  validateCapture(s);
+  for (const damage of [d=>delete d.facilities[0].contact_note,d=>d.facilities[0].phone_checked_at=d.checked_at,
+      d=>d.sources[0].earlier_phone_count=0,d=>d.facilities[0].phone='']) {
+    const broken=structuredClone(s);
+    damage(broken);
+    assert.throws(()=>validateCapture(broken),/Saskatchewan phone/);
+  }
+});

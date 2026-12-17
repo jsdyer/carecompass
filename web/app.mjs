@@ -622,6 +622,13 @@ function render() {
     const name = s.province_name || s.name;
     const date = (s.checked_at || data.checked_at).slice(0,10);
     let notice;
+    if (s.id === 'sk' && s.collection_method === 'service_registry' && (province || active)) {
+      const dates = s.earlier_phone_checked_at;
+      const contact = dates && s.earlier_phone_count
+        ? ' Numbers shown come from the earlier directory checked '+dates.slice(0,10)+'. Confirm the centre name and address when calling.'
+        : ' Contact the centre directly to confirm a number.';
+      scope.append(el('div','Saskatchewan’s new registry does not display phone numbers.'+contact,'region-alert'));
+    }
     if (s.phone_note && s.phone_checked_at && Number.isInteger(s.phone_matches) && (province || active)) {
       if (scope.hasChildNodes()) scope.append(el('br'));
       const warning = s.phone_failed_at ? ' The latest phone check failed on '+s.phone_failed_at.slice(0,10)+'. Earlier numbers remain in use.' : '';

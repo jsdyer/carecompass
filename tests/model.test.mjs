@@ -185,3 +185,11 @@ test('The latest positive report excludes negatives, invalid dates, future dates
   assert.equal(latestOpening(other,'2026-12-16'),'');
   assert.equal(latestOpening([report,...other,{...report,vacancy_updated:'2026-08-07'}],'2026-12-16'),'2026-08-07');
 });
+
+test('A Saskatchewan call sheet distinguishes the old phone check from a new directory date',()=>{
+  const prior={...row,province:'SK',source:'sk',id:'sk-centre',phone:'306-555-0111',
+    phone_checked_at:'2026-12-14T07:42:53Z',contact_note:'Earlier public number'};
+  const file=csv([prior],{[prior.id]:{}});
+  assert.match(file,/"Earlier phone check \(UTC\)","Contact note"/);
+  assert.match(file,/"2026-12-14","Earlier public number"/);
+});
