@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {directoryIndex, oneTown, publishedPlaces, placeOptions} from '../web/community.mjs';
+import {directoryIndex, schoolKeys, oneTown, publishedPlaces, placeOptions} from '../web/community.mjs';
 
 const row=(province,city)=>({province,city});
 test('Require a single published community and province, never a fuzzy name or private fields',()=>{
@@ -33,4 +33,17 @@ test('Suggestions separate nearby addresses, homonyms and other published commun
   assert.deepEqual(keys('Langley #1'),[]);
   assert.deepEqual(keys('L'),[]);
   assert.equal(placeOptions(places,'Langley')[0].city,'Langley');
+});
+
+test('Selected community links retain only matched directory spellings and respect province boundaries',()=>{
+  const toronto=[row('ON','Toronto.'),row('ON','Toronto')];
+  const school=directoryIndex([['ON','Toronto'],['BC','Fort St. James'],['BC','Fort St James']]);
+  const destinations=(rows,selection)=>schoolKeys(rows,'',selection).map(key=>school.get(key)?.community).filter(Boolean);
+  assert.deepEqual(destinations(toronto,'on-toronto'),['Toronto']);
+  assert.deepEqual(destinations(toronto,'bc-toronto'),[]);
+  const fort=[row('BC','FORT ST. JAMES'),row('BC','Fort St James'),row('BC','Fort St James')];
+  assert.deepEqual(destinations(fort,'bc-fort-st-james'),['Fort St James','Fort St. James']);
+  assert.deepEqual(destinations([...fort,row('ON','Fort St. James')],'bc-fort-st-james'),[]);
+  assert.deepEqual(schoolKeys(fort,'',''),[]);
+  assert.deepEqual(schoolKeys([], '123 Personal Street','on-toronto'),[]);
 });

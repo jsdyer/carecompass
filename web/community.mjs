@@ -39,9 +39,22 @@ export function oneTown(rows,query='') {
   }
   return places.size===1 ? [...places][0] : '';
 }
+// The child-care filter groups some punctuation variants. A school directory
+// can list those separately. Offer exact, published destinations only.
+export function schoolKeys(rows,query,selection='') {
+  if (!selection) return [oneTown(rows,query)].filter(Boolean);
+  const keys=new Set();
+  for (const {province,city} of rows) {
+    if (province.toLowerCase()+'-'+localityKey(city)!==selection) return [];
+    const key=townKey(province,city);
+    if (key) keys.add(key);
+  }
+  return [...keys].sort();
+}
 let towns;
-export function showTownLink(box,rows,query) {
-  const key=oneTown(rows,query);
+export function showTownLink(box,rows,query,selection) {
+  const keys=schoolKeys(rows,query,selection);
+  const key=keys.join(';');
   box.hidden=true;
   box.replaceChildren();
   box.dataset.place=key;
@@ -49,15 +62,21 @@ export function showTownLink(box,rows,query) {
   towns ??= fetch('/schoolcompass/data/communities.json',{credentials:'omit',referrerPolicy:'no-referrer'})
     .then(r=>r.ok?r.json():[]).then(directoryIndex).catch(()=>new Map());
   towns.then(index=>{
-    const target=index.get(key);
-    if(!target || box.dataset.place!==key) return;
-    const city=target.community===target.community.toUpperCase()
-      ? target.community.toLowerCase().replace(/(^|[ -])\p{L}/gu,s=>s.toUpperCase()) : target.community;
-    const a=document.createElement('a');
-    a.href='https://coolcode.ca/schoolcompass/?'+new URLSearchParams(target);
-    a.referrerPolicy='no-referrer';
-    a.textContent='Find schools in '+city+', '+target.province+' →';
-    box.replaceChildren(a);
+    if (box.dataset.place!==key) return;
+    const targets=keys.map(k=>index.get(k)).filter(Boolean);
+    if (!targets.length) return;
+    const links=targets.map(target=>{
+      const city=target.community===target.community.toUpperCase()
+        ? target.community.toLowerCase().replace(/(^|[ -])\p{L}/gu,s=>s.toUpperCase()) : target.community;
+      const a=document.createElement('a');
+      a.href='https://coolcode.ca/schoolcompass/?'+new URLSearchParams(target);
+      a.referrerPolicy='no-referrer';
+      a.textContent=targets.length===1 ? 'Find schools in '+city+', '+target.province+' →' : city+', '+target.province+' →';
+      return a;
+    });
+    box.replaceChildren();
+    if (links.length>1) box.append('School Compass lists separate names. Check each one. ');
+    links.forEach((a,i)=>{ if(i) box.append(' · '); box.append(a); });
     box.hidden=false;
   });
 }

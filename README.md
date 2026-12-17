@@ -24,7 +24,7 @@ The B.C. funding calculator splits a monthly fee between families and the Child 
 Choosing Langley brings up its community guide and a fee comparison set to Fraser Valley. The comparison uses regional examples. For a single matching community or an exact town search, Find schools opens SchoolCompass with the same province and community. The link leaves out names, postal codes, service filters and saved lists.
 <!-- /coolcode:guide -->
 
-An incoming School Compass link can use Fort Langley even if B.C. publishes FORT LANGLEY. Matching stays within one province and uses the complete community name. An unmatched link warns that the results cover a wider area.
+An incoming School Compass link can use Fort Langley even if B.C. publishes FORT LANGLEY. Matching stays within one province and uses the complete community name. An unmatched link warns that the results cover a wider area. If one selected community includes two spellings that School Compass lists separately, check both links for schools. Each link uses the actual school directory spelling.
 
 The offline build creates `data/communities.json` alongside the directory. The other directory reads this public list of province and community pairs from CoolCode. Links appear only for an unambiguous shared location. Each directory keeps its own coverage and dates. A shared town does not establish catchment, proximity or availability. No connections appear for private shortlists or imported captures. If either source changes its community format, check the lookup against both town filters and rebuild both directories as needed.
 

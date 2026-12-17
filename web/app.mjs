@@ -178,13 +178,9 @@ if (requestedTown && params.getAll('community').length === 1 && params.getAll('p
     // A school directory may use title case where a provincial feed uses capitals.
     // Match the full locality in this province. Display only the published label.
     const name = requestedTown.trim().normalize('NFC').toUpperCase();
-    const match = places.find(place => place.key === key && place.city.trim().normalize('NFC').toUpperCase() === name);
-    if (match) ensureTown(match);
-    else {
-      // Preserve older exact links to published spellings with a province suffix.
-      const row = data.facilities.find(r => r.province === code && r.city === requestedTown);
-      if (row && !/[0-9@#]/.test(row.city)) ensureTown({city:row.city,province:code,key});
-    }
+    const match = data.facilities.find(r => r.province === code && !/[0-9@#]/.test(r.city) &&
+      r.city.trim().normalize('NFC').toUpperCase() === name && localityKey(r.city) === localityKey(requestedTown));
+    if (match) ensureTown({city:match.city,province:code,key});
   }
   selectValue('community', key);
 }
@@ -195,8 +191,9 @@ if (requestedTown && !$('community').value) {
   const warning = el('p','We couldn’t match the community in this link. Results cover a wider area. Choose a community to narrow them.','notice');
   warning.setAttribute('role','status');
   $('filter-change').before(warning);
-  for (const id of ['province','community','query','reset','restore-directory']) {
-    $(id)?.addEventListener(id === 'query' ? 'input' : id === 'province' || id === 'community' ? 'change' : 'click', () => warning.remove(), {once:true});
+  const dismissOn = {province:'change', community:'change', query:'input', reset:'click', 'restore-directory':'click'};
+  for (const [id,event] of Object.entries(dismissOn)) {
+    $(id).addEventListener(event, () => warning.remove(), {once:true});
   }
 }
 let ageView = $('age').value && ['ask','openings'].includes(params.get('ageView')) ? params.get('ageView') : 'listed';
@@ -635,7 +632,7 @@ function render() {
   const canShare = !usingShortlist && data===initialCapture;
   showPlaceOptions(q, province, canShare && !community);
   showLocalGuides(canShare && !q ? community : '');
-  showTownLink($('school-link'),canShare ? filtered : [],q);
+  showTownLink($('school-link'),canShare ? filtered : [],q,community);
   showAgeResults(groups);
   const name = $('province').selectedOptions[0]?.textContent;
   $('browse-province').hidden = !province || !!q || !!community || hasServices || usingShortlist || browseProvince === province;
