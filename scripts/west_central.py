@@ -1,5 +1,6 @@
 """Read dated Ontario and Alberta child care releases from the provincial catalogues."""
 import calendar
+from collections import defaultdict
 from datetime import date, datetime
 import io
 import json
@@ -9,6 +10,7 @@ from urllib.request import Request, urlopen
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
+import alberta_inspections
 from directory_csv import directory_rows
 
 
@@ -154,13 +156,15 @@ def optional(value):
     return '' if value.casefold() in ('', 'null', 'n/a') else value
 
 
-def alberta_records(data):
-    rows = directory_rows(data, AB_COLUMNS, 'Alberta')
+def alberta_records(data, period=None):
+    required = AB_COLUMNS | set(alberta_inspections.FIELDS) if period else AB_COLUMNS
+    rows = directory_rows(data, required, 'Alberta')
+    grouped = defaultdict(list)
     programs = {}
     row_count = 0
     for row in rows:
         row_count += 1
-        # Each inspection or finding may repeat a program. Only use program-level columns.
+        # Multiple inspection rows may refer to one program.
         fields = {key: optional(row[key].strip()) for key in AB_COLUMNS}
         identifier = fields['Program_ID_hash']
         if not re.fullmatch(r'[0-9a-f]{32}', identifier):
@@ -168,6 +172,8 @@ def alberta_records(data):
         if identifier in programs and programs[identifier] != fields:
             raise ValueError('Conflicting Alberta program details in one edition')
         programs[identifier] = fields
+        if period:
+            grouped[identifier].append(alberta_inspections.inspection(row))
 
     records = []
     for identifier, fields in programs.items():
@@ -187,7 +193,10 @@ def alberta_records(data):
                 raise ValueError('Unknown Alberta program flag')
             entry['programs'][key] = {'true': True, 'false': False}.get(flag)
         records.append(entry)
-    return records, {'source_rows': row_count}
+    stats = {'source_rows': row_count}
+    if period:
+        stats['inspections'] = alberta_inspections.attach(records, grouped, period)
+    return records, stats
 
 
 def collect_source(source):
@@ -211,7 +220,7 @@ def collect_source(source):
     if source_id == 'on':
         records, stats = ontario_records(xlsx_rows(data), period)
     else:
-        records, stats = alberta_records(data)
+        records, stats = alberta_records(data, period)
     if len(records) < source['minimum_records']:
         raise ValueError('Incomplete provincial program inventory')
     return records, {

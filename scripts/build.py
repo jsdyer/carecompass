@@ -10,6 +10,7 @@ import tempfile
 from urllib.parse import urlsplit
 
 import funding
+import alberta_inspections
 import ontario_phones
 from communities import anchor, build_guides, joined_names, province_name, province_sources
 from search_metadata import add_search_metadata
@@ -76,6 +77,7 @@ def publish_contacts(stage):
     main = stage / "data/latest.json"
     raw = main.read_bytes()
     capture = json.loads(raw)
+    alberta_inspections.validate(capture)
     capture["base_capture_sha256"] = hashlib.sha256(raw).hexdigest()
     for row in capture["facilities"]:
         if row.get("source") != "mb":

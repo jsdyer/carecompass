@@ -554,6 +554,8 @@ if __name__ == '__main__':
     config = json.loads((ROOT / 'web/config.json').read_text())
     previous = seed_new_territories(previous, config)
     data = collect(config, previous, args.source)
+    import alberta_inspections
+    alberta_inspections.validate(data, previous)
     write_capture(data)
     print('Published', data['record_count'], 'facilities from', len(data['sources']), 'complete captures;',
           len(data['retained_sources']), 'source checks failed and retained their previous dates')

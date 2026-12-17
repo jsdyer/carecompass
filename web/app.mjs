@@ -1,3 +1,4 @@
+import {snapshot,inspectionPanel,renderChanges,verifyHistoryDigest} from './changes.mjs';
 import {showTownLink,publishedPlaces,placeOptions} from './community.mjs';
 import {latestOpening,manitobaNotice,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -267,12 +268,16 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
   if (row.province === 'ON' && /agency/i.test(row.type)) {
     node.append(el('p','Agency office. Contact it for participating child-care homes.','small'));
   }
+  if (row.province === 'AB' && /\bclosed\b/i.test(row.name)) {
+    node.append(el('p','The provincial listing says “closed”. Check its current status with Alberta.','inspection-note'));
+  }
   if (row.province === 'AB' && /home.based/i.test(row.type)) {
     node.append(el('p','This address may be an agency office. Contact the program for participating homes.','small'));
   }
   if (row.province === 'QC' && row.source_rows > 1) {
     node.append(el('p','Several provincial records share this name and address. Confirm licensed capacity with the provider.','small'));
   }
+  if (row.ab_history) node.append(inspectionPanel(row,data.sources.find(s=>s.id==='ab'),link));
   const details = el('details');
   details.append(el('summary','Directory details'));
   if (row.province === 'NT' && row.ccfr) {
@@ -327,7 +332,8 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
   button.dataset.shortlist = row.id;
   button.addEventListener('click', () => {
     if (saved[row.id]) delete saved[row.id];
-    else saved[row.id] = {status:'To contact', note:'', updated:new Date().toISOString()};
+    else saved[row.id] = {status:'To contact', note:'', updated:new Date().toISOString(),
+      ...(data===initialCapture ? snapshot(row,data.sources.find(s=>s.id===row.source)) : {})};
     persist();
     render();
     // Rendering replaces every card. Keep keyboard users at their provider.
@@ -335,6 +341,16 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
     (replacement || $('status')).focus();
   });
   node.append(button);
+  if (data===initialCapture && saved[row.id] && (row.ab_history || saved[row.id].baseline)) {
+    const review=el('button','Compare saved listings','quiet');
+    review.addEventListener('click',()=>{
+      $('call-sheet').open=true;
+      renderSheet();
+      $('call-sheet').querySelector('summary').focus();
+      $('call-sheet').scrollIntoView({block:'start'});
+    });
+    node.append(document.createTextNode(' '),review);
+  }
   if(saved[row.id]){const form=el('div',undefined,'plan');const label=el('label','Contact status'),select=el('select');for(const status of ['To contact','Contacted','Waitlisted','Visit booked','Place offered','Not a fit']){const o=el('option',status);o.value=status;select.append(o);}select.value=saved[row.id].status;label.append(select);const notes=el('label','Private contact notes'),textarea=el('textarea');textarea.value=saved[row.id].note;textarea.placeholder='Fees, next call, questions…';textarea.maxLength=3000;notes.append(textarea);for(const input of [select,textarea])input.addEventListener(input===textarea?'input':'change',()=>{Object.assign(saved[row.id],{status:select.value,note:textarea.value,updated:new Date().toISOString()});persist();if(input===select)renderSheet();});form.append(label,notes);node.append(form);}return node;
 }
 const quick = [['phone','contact','Phone listed'], ['email','contact','Email listed'], ['reported','vacancy','Past opening reports']];
@@ -472,6 +488,7 @@ function sheetEntry({row,ageFit,days},age,shared,rows) {
   if (row.contact_note) entry.append(el('p',row.contact_note,'small'));
   if (safeURL(row.inspection_url)) entry.append(link('Official inspection information ↗',row.inspection_url));
   const source=data.sources.find(source=>source.id===row.province.toLowerCase());
+  if (row.ab_history) entry.append(inspectionPanel(row,source,link,data===initialCapture ? saved[row.id].baseline : undefined));
   const checked=source?.checked_at || data.checked_at;
   if(typeof checked==='string') entry.append(el('p','Directory check · '+checked.slice(0,10),'small'));
   entry.append(responseFields(row,rows),
@@ -483,10 +500,13 @@ function renderSheet() {
   const total = Object.keys(saved).length;
   $('call-sheet').hidden = !total;
   $('sheet-list').replaceChildren();
+  $('changes').hidden=true;
+  $('changes').replaceChildren();
   $('callback-list').replaceChildren();
   if (!total || !$('call-sheet').open) return;
   const rows = directoryRows.filter(row => Object.hasOwn(saved,row.id));
   const age = preferredAge();
+  if (data===initialCapture) renderChanges($('changes'),rows,data.sources,saved,name=>presentText(name,words));
   const groups = callGroups(rows,age.key,localDay());
   const numbers = new Set(rows.flatMap(row=>phoneParts(row.phone)).map(part=>part.href).filter(Boolean)).size;
   const pending = rows.filter(row=>saved[row.id].status==='To contact').length;
@@ -599,7 +619,8 @@ function render() {
     MB:'Some Manitoba providers list only an email. Choose Phone listed in the filters if you need to call. Hidden locations remain searchable by the published postal prefix.',
     BC:'B.C. lists licensed facilities receiving provincial funding. Other licensed providers may be absent.',
     ON:'Ontario includes child-care centres and home child care agency offices. Contact an agency for participating homes.',
-    AB:'Home-based program addresses can be agency offices. Ask the program for participating homes.',
+    AB:(data===initialCapture?'Open Inspection history on a listing. Save programs to compare findings and licensed places in your call sheet. ':'')+
+      'Home-based program addresses can be agency offices. Ask the program for participating homes.',
     QC:'Québec covers centre-based CPEs and garderies. Use the provincial portal to look for home-based care.',
     NL:'Newfoundland and Labrador covers named child-care centres. Search by community, street or centre name. Use the provincial finder for family-home care and current licensing details.',
     YT:'Yukon lists centres and family day homes. Whitehorse includes its neighbourhoods. Age filters match groups explicitly named in each listing; read the exact age wording. Licensed capacity is not current availability.',
@@ -818,6 +839,12 @@ function renderSources() {
     section.append(el('h3',source.name+' · '+source.record_count.toLocaleString()+' facilities'), el('p',source.coverage),
       el('p','Source edition: '+(source.coverage_date||'Not published')+'. Last source update: '+(source.source_updated||'Not published')+'. '+source.frequency+'.','small'),
       link('Dataset ↗',source.url), document.createTextNode(' · '), link(source.licence,source.licence_url));
+    if (source.id === 'ab' && source.inspections) {
+      const stats=source.inspections;
+      section.append(el('p',source.source_rows.toLocaleString('en-CA')+' source rows · '+stats.program_dates.toLocaleString('en-CA')+
+        ' dates across programs · '+stats.undated_rows+' undated rows. Earlier capacities require the same ID, name and full address.'),
+        link('Alberta field definitions (PDF)','https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/9c7e79e1-44b1-4f8d-97eb-e906f3165480/download/child-care-information-uc-may-2025.pdf'));
+    }
     if (source.id === 'yt') {
       const info = el('p','Care Compass checks daily. Yukon has not specified a publishing schedule. ');
       info.append(link('Open the Yukon child care directory', 'https://yukon.ca/en/education-and-schools/early-childhood-learning-and-programs/find-early-learning-and-child-care-yukoners'));
@@ -896,6 +923,7 @@ $('open-capture').addEventListener('change',async()=>{
     if (file.size > 64000000) throw Error('The directory file is too large.');
     const next = JSON.parse(await file.text());
     validateCapture(next, initialCapture);
+    await verifyHistoryDigest(next);
     displayDirectory(next);
     $('storage-status').textContent = 'Viewing saved capture from '+data.checked_at+'. Its original dates and coverage are preserved.';
     $('capture-feedback').textContent = 'Opened '+next.facilities.length.toLocaleString('en-CA')+' listings. Return to the published directory above the search box.';

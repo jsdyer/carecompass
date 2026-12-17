@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "checked_at": "2026-12-14T07:42:45.504499+00:00",
-  "last_attempt_at": "2026-12-17T06:05:11.194924+00:00",
+  "last_attempt_at": "2026-12-17T08:59:02.376188+00:00",
   "record_count": 23002,
   "retained_sources": [
     "yt",
@@ -73,9 +73,9 @@
     {
       "id": "ab",
       "record_count": 3087,
-      "checked_at": "2026-12-17T06:06:29.592327+00:00",
+      "checked_at": "2026-12-17T08:59:16.618903+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-17T06:05:11.194924+00:00"
+      "last_attempt_at": "2026-12-17T08:59:02.376188+00:00"
     },
     {
       "id": "qc",

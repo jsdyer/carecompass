@@ -56,7 +56,7 @@ def ab_row(**fields):
 
 def csv_bytes(rows):
     data = io.StringIO(newline='')
-    writer = csv.DictWriter(data, fieldnames=sorted(AB_COLUMNS) + ['Inspection_Reason'])
+    writer = csv.DictWriter(data, fieldnames=sorted(AB_COLUMNS) + ['Inspection_Date', 'Inspection_Reason', 'Non_Compliance', 'Enforcement_Action', 'Remedy_Date'])
     writer.writeheader()
     writer.writerows(rows)
     return data.getvalue().encode('utf-8-sig')
@@ -123,7 +123,7 @@ class ProvincialReleasesTests(unittest.TestCase):
                          date(2026, 9, 30))
 
     def test_source_edition_and_modified_timestamp_are_separate(self):
-        content = csv_bytes([ab_row()])
+        content = csv_bytes([ab_row(Inspection_Date='2026-09-05')])
         resource = {'state': 'active', 'format': 'CSV', 'name': 'Child Care Information - September 2026',
                     'url': 'https://open.alberta.ca/example.csv', 'size': len(content),
                     'last_modified': '2026-11-03T20:41:14'}

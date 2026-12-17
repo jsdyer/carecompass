@@ -75,7 +75,7 @@
       "url": "https://open.alberta.ca/opendata/childcareinformation",
       "finder_url": "https://www.alberta.ca/find-childcare",
       "minimum_records": 1800,
-      "coverage": "One listing per program in the provincial quarterly snapshot of licensed and approved child care. Home-based listings can identify an agency office. Call to confirm individual care locations and current availability. The source supplies program categories and licensed capacity, without age bands, map coordinates or vacancies.",
+      "coverage": "One listing per program in the provincial quarterly snapshot of licensed and approved child care. Home-based listings can identify an agency office. Call to confirm individual care locations and current availability. The source supplies program categories, licensed capacity and 18 months of inspection records, without age bands, map coordinates or vacancies.",
       "frequency": "Quarterly source; daily check",
       "licence": "Open Government Licence – Alberta",
       "licence_url": "https://open.alberta.ca/licence"

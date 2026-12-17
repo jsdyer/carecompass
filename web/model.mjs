@@ -1,3 +1,4 @@
+import {readSnapshot,validateHistories} from './changes.mjs';
 export const STORAGE_KEY='coolcode:carecompass:shortlist';
 export function safeURL(value){try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password?u.href:'';}catch{return '';}}
 export function localityKey(value) {
@@ -167,6 +168,7 @@ export function loadSaved(storage) {
     return Object.fromEntries(Object.entries(data)
       .filter(([id,v])=>/^[a-z]{2}-[\w-]+$/.test(id) && v && typeof v==='object' && !Array.isArray(v))
       .map(([id,v])=>[id,{
+        ...readSnapshot(v.baseline,validDay),
         status:String(v.status||'To contact').slice(0,80),
         note:String(v.note||'').slice(0,3000),
         updated:String(v.updated||''),
@@ -269,6 +271,7 @@ export function validateCapture(data, published) {
   }
   if (registry && registry.earlier_phone_count !== carried)
     throw Error('Earlier Saskatchewan phone count does not match the imported listings.');
+  validateHistories(data,validDay);
   if (published) checkReassignedContacts(published.facilities, data.facilities, ids);
 }
 

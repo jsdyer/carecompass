@@ -230,3 +230,22 @@ main>.searchpanel #place-options button:hover {background:#ffe39b}
   .search-links {font-size:.87rem}
   .place-links {gap:0 1rem}
 }
+
+.inspection-panel,#changes {background:#fff4ed;border-radius:.8rem;padding:.85rem;overflow-wrap:anywhere}
+.inspection-panel summary {color:var(--berry)}
+.inspection-panel summary span {display:block;font-size:.85rem;font-weight:500;color:var(--muted)}
+.inspection-panel .inspection-note,.card .inspection-note {padding:.55rem .75rem;background:white;border-left:3px solid #cd664e;color:var(--berry)}
+.history-links {display:flex;flex-wrap:wrap;gap:.35rem 1rem;margin-bottom:1rem}
+.inspection-date {position:relative;margin-left:.35rem;border-left:2px solid #dfafab;padding:0 0 .8rem 1rem}
+.inspection-date:last-child {padding-bottom:0}
+.inspection-date:before {content:"";position:absolute;top:.4rem;left:-.35rem;width:.6rem;height:.6rem;border-radius:50%;background:var(--jam)}
+.inspection-date .reason {font-size:.8rem;font-weight:700;color:var(--berry)}
+.inspection-finding {margin-top:.4rem;padding:.65rem .8rem;border-radius:.6rem;background:white;font-size:.9rem}
+.inspection-finding p {margin:.25rem 0;color:var(--ink)}
+#changes h3,#changes h4 {margin:0;color:var(--berry)}
+.changes-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.7rem;margin-top:.8rem}
+.changes-list article {background:white;padding:.8rem;border-radius:.6rem;display:flex;flex-direction:column;align-items:start}
+.changes-list p {margin:.15rem 0}
+.changes-list p.changed {color:var(--berry);font-weight:700}
+.changes-list p:last-of-type {margin-bottom:.6rem}
+.changes-list button {margin-top:auto;font-size:.9rem}

@@ -83,6 +83,41 @@ def check_location_and_archive(browser,base):
  assert not errors,errors
  page.close()
 
+def check_inspections(browser,base,current):
+ page=browser.new_page(viewport={'width':320,'height':810})
+ page.route('**/assets/tool-metrics.js',lambda route:route.fulfill(status=200,body=''))
+ errors=[]
+ page.on('pageerror',lambda e:errors.append(str(e)))
+ edition=next(s['inspections'] for s in current['sources'] if s['id']=='ab')
+ row=next(r for r in current['facilities'] if r.get('ab_prior') and r['capacity'] and
+          r['ab_prior']!=r['capacity'] and any(e[2] and e[0]>edition['baseline'] for e in r['ab_history']))
+ page.goto(base+'?province=AB')
+ page.locator('.card').first.wait_for()
+ page.locator('#query').fill(row['name'])
+ button=page.locator('[data-shortlist="'+row['id']+'"]')
+ card=page.locator('.card').filter(has=button)
+ card.locator('.inspection-panel summary').click()
+ assert card.locator('.inspection-date').count()==len({e[0] for e in row['ab_history'] if e[0]})
+ assert 'Alberta child care lookup' in card.inner_text()
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ button.click()
+ page.reload()
+ page.locator('#call-sheet > summary').click()
+ changes=page.locator('#changes')
+ changes.wait_for()
+ assert 'Licensed places changed from '+str(row['ab_prior'])+' to '+str(row['capacity']) in changes.inner_text()
+ assert 'with findings' in changes.inner_text() and 'Last source check' in changes.inner_text()
+ assert row['id'] not in page.url
+ changes.locator('button').click()
+ panel=page.locator('#sheet-'+row['id']+' .inspection-panel')
+ assert panel.evaluate('node=>node.open')
+ assert next(e[2] for e in row['ab_history'] if e[2]) in panel.inner_text()
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ page.emulate_media(media='print')
+ assert changes.is_hidden() and panel.is_hidden()
+ assert not errors,errors
+ page.close()
+
 def check_age_results(browser,base):
  page=browser.new_page(viewport={'width':320,'height':820})
  page.route('**/assets/tool-metrics.js',lambda route:route.fulfill(status=200,body=''))
@@ -353,6 +388,10 @@ def main():
     assert page.locator('#show-map').is_hidden()
     page.set_viewport_size({'width':1280,'height':1000})
     previous=json.loads((ROOT/'web/data/latest.json').read_text());previous['facilities']=previous['facilities'][:1];previous['checked_at']='2025-01-01T00:00:00Z'
+    # Reopen a pre-inspection export without partial modern source metadata.
+    previous['facilities'][0].pop('ab_history',None)
+    previous['facilities'][0].pop('ab_prior',None)
+    for source in previous['sources']: source.pop('inspections',None)
     page.locator('#open-capture').set_input_files({'name':'earlier.json','mimeType':'application/json','buffer':json.dumps(fixture_capture(previous)).encode()})
     page.wait_for_function("document.querySelector('#storage-status').textContent.includes('2025-01-01')")
     page.locator('#reset').click()
@@ -425,6 +464,7 @@ def main():
      ab=next(r for r in current['facilities'] if r['province']=='AB' and 'home' in r['type'].lower())
      page.goto(base+'?province=AB');page.locator('.card').first.wait_for();page.locator('#query').fill(ab['name'])
      assert 'may be an agency office' in page.locator('#results').inner_text()
+     check_inspections(browser,base,current)
     check_contacts(page,base)
     mb = [r for r in current['facilities'] if r['province'] == 'MB']
     if mb:

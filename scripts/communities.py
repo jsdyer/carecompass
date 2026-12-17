@@ -209,6 +209,9 @@ def place_page(province, city, rows, source, checked, others, words, official):
         if types:
             breakdown = joined_names(f"{kind} ({number:,})" for kind, number in sorted(types.items()))
             summary += f"<p>Published listing types in this community include {escape(breakdown)}.</p>"
+    if province == "AB" and source.get("inspections"):
+        summary += ("<p>Open a listing in Care Compass to see inspection dates, reasons and findings. "
+                    "Save programs to compare changes in licensed places. Contact providers about openings.</p>")
     if province in {"AB", "ON"} and any("home" in r.get("type", "").casefold() for r in rows):
         summary += ("<p>Home child-care listings can refer to an agency office. Contact the agency to ask "
                     "which homes it oversees near you and where care would take place.</p>")
