@@ -263,3 +263,8 @@ main>.searchpanel #place-options button:hover {background:#ffe39b}
 .nearby section a {display:inline-block;background:#fae1da;color:var(--berry);padding:.55rem .7rem;margin:.5rem .45rem 0 0;border-radius:.55rem;font-weight:650}
 .nearby .legend {font-size:.87rem;color:var(--muted)}
 @media print {.nearby {display:none}}
+
+.region-alert details {margin-top:.5rem}
+.region-alert summary {cursor:pointer;font-weight:650;text-decoration:underline;text-underline-offset:.2em}
+.region-alert details ul {margin:.5rem 0;padding-left:1.2rem}
+.region-alert details p {margin:.35rem 0}

@@ -1,7 +1,7 @@
 import {canFindStops,busPanel} from './nearby.mjs';
 import {snapshot,inspectionPanel,reviewRows,renderChanges,verifyHistoryDigest} from './changes.mjs';
 import {showTownLink,locationIndex,placeOptions} from './community.mjs';
-import {postalSearch,postalCoverage,providerLookup,latestOpening,manitobaNotice,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
+import {postalSearch,postalCoverage,providerLookup,latestOpening,manitobaNotice,comparisonDetails,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 try {
 const [config, words, initialCapture] = await Promise.all(
@@ -760,11 +760,12 @@ function render() {
     if (s.check_status === 'retained') {
       const attempt = s.last_attempt_at ? ' on ' + s.last_attempt_at.slice(0,10) : '';
       notice = name + ' · The latest source check could not complete' + attempt + '. Showing the directory verified ' + date + '. ';
-      if (s.check_failed_at === 'directory_moved') notice += 'The NWT directory moved. Confirm listings and fees with the provider. ';
+      if (s.check_failed_at === 'directory_moved' || s.directory_comparison) notice += 'The NWT directory moved. Confirm listings and fees with the provider. ';
       if (s.check_failed_at === 'interactive_registry') notice += 'Saskatchewan changed its search page. Check the official registry for current centres and contact details. ';
       if (s.check_failed_at === 'short_inventory') notice = name + ' · Showing the directory verified ' + date +
         '. We checked again' + attempt + '. ' + manitobaNotice(s) + ' ';
-      if (s.independent_checked_at) notice += 'An independent check confirmed the listings and reuse terms. ';
+      if (s.independent_checked_at) notice += 'An independent check confirmed all ' +
+        s.record_count.toLocaleString('en-CA') + ' listings and reuse terms on ' + s.independent_checked_at.slice(0,10) + '. ';
       if (s.indexed_review_at) notice += 'Indexed copies matched on review ' + s.indexed_review_at.slice(0,10) + '. ';
       if (s.check_failed_at === 'permission_page') notice += 'The automated check could not read the reuse terms. ';
     } else if (s.refresh_method === 'browser_review') {
@@ -772,6 +773,13 @@ function render() {
     } else continue;
     const alert = el('div',notice,'region-alert');
     if (safeURL(s.url)) alert.append(link('Check the official ' + name + ' directory',s.url));
+    const comparison = comparisonDetails(s);
+    if (comparison) {
+      const panel = el('details'), list = el('ul');
+      for (const line of comparison.rows) list.append(el('li',line));
+      panel.append(el('summary', comparison.title), list, el('p', comparison.note));
+      alert.append(panel);
+    }
     scope.append(alert);
   }
   if (!active && !province && scope.hasChildNodes()) {

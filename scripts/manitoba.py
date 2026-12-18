@@ -143,6 +143,18 @@ class ShortInventory(ValueError):
         self.reported = count
         self.open_ids = frozenset(row['id'] for row in records)
 
+    def groups(self, retained):
+        """Count matches by the earlier public category, without saving partial provider details."""
+        groups = {}
+        for row in retained:
+            kind = row.get('type')
+            if not kind:
+                return []
+            counts = groups.setdefault(kind, {'type': kind, 'saved': 0, 'matched': 0})
+            counts['saved'] += 1
+            counts['matched'] += int(row['id'] in self.open_ids)
+        return [groups[key] for key in sorted(groups)]
+
     def comparison(self, retained):
         # Count the intersection, never infer absence from a difference in totals.
         # No partial provider rows or identifiers go into either public file.

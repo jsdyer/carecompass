@@ -79,3 +79,19 @@ test('Carried Saskatchewan numbers need a matching earlier date, notice and coun
     assert.throws(()=>validateCapture(broken),/Saskatchewan phone/);
   }
 });
+
+import {comparisonDetails} from '../web/model.mjs';
+test('source reviews show matched earlier groups separately from profile counts',()=>{
+  const mb={id:'mb',record_count:5,check_failed_at:'short_inventory',
+    finder_groups:[{type:'Centre',saved:4,matched:3},{type:'Home',saved:1,matched:0}],
+    finder_comparison:{reported:4,open:4,matched:3}};
+  assert.deepEqual(comparisonDetails(mb).rows,['Centre · 3 of 4 matched','Home · 0 of 1 matched']);
+  assert.equal(comparisonDetails({...mb,record_count:6}),null);
+  assert.equal(comparisonDetails({...mb,finder_comparison:undefined}),null);
+  const counts={reported:5,distinct:3,locations:2,location_distinct:4,shared:3,reviewed_at:'2026-12-18T05:00:00Z'};
+  const nt={id:'nt',record_count:8,directory_comparison:counts};
+  assert.match(comparisonDetails(nt).rows[1],/2 location searches · 4 distinct links/);
+  assert.match(comparisonDetails(nt).note,/8 earlier listings/);
+  assert.equal(comparisonDetails({...nt,directory_comparison:{...counts,shared:5}}),null);
+  assert.equal(comparisonDetails({id:'nt'}),null);
+});

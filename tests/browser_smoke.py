@@ -587,6 +587,9 @@ def main():
       if 'finder_comparison' in source:
        overlap = f"{source['finder_comparison']['matched']:,} of the {source['record_count']:,} earlier"
        assert overlap in warning and 'does not mean the provider closed' in warning
+      if source.get('finder_groups'):
+       page.get_by_text('Compare earlier listings by type',exact=True).click()
+       assert 'operating facility numbers' in page.inner_text('#scope-note')
      page.goto(base+'records/mb-winnipeg/')
      if 'finder_comparison' in source:
       assert 'Across Manitoba, ' + overlap in page.inner_text('body')
@@ -631,6 +634,10 @@ def main():
       assert page.locator('#scope-note a').get_attribute('href') == source['url']
       assert source['checked_at'][:10] in page.locator('#scope-note').inner_text()
       if source.get('independent_checked_at'): assert 'independent check' in page.locator('#scope-note').inner_text()
+      if source.get('directory_comparison'):
+       page.get_by_text('Check the new NWT directory counts',exact=True).click()
+       assert 'distinct profile links' in page.locator('#scope-note').inner_text()
+       assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
       if source.get('indexed_review_at'): assert 'Indexed copies' in page.locator('#scope-note').inner_text()
      assert 'Province or territory' in page.locator('label').filter(has=page.locator('#province')).inner_text()
      if code in ('NT','NU'): assert page.locator('#age').is_disabled()

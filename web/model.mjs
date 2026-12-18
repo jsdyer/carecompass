@@ -204,8 +204,37 @@ export function contactCounts(rows) {
   return totals;
 }
 
-// Both the hosted copy and reopened schema-1 exports feed the same lookup by
-// facility ID. Reconcile each source independently before that lookup is used.
+export function comparisonDetails(source) {
+  const number = n => n.toLocaleString('en-CA');
+  if (source.id === 'mb' && source.check_failed_at === 'short_inventory') {
+    const groups = source.finder_groups;
+    const counts = source.finder_comparison;
+    if (!Array.isArray(groups) || !groups.length || groups.length > 20 ||
+        !groups.every(g => typeof g?.type === 'string' && g.type && Number.isSafeInteger(g.saved) &&
+          Number.isSafeInteger(g.matched) && g.saved > 0 && g.matched >= 0 && g.matched <= g.saved) ||
+        new Set(groups.map(g => g.type)).size !== groups.length ||
+        groups.reduce((s,g)=>s+g.saved,0) !== source.record_count ||
+        groups.reduce((s,g)=>s+g.matched,0) !== counts?.matched ||
+        ![counts.reported,counts.open].every(Number.isSafeInteger) ||
+        counts.open > counts.reported || counts.matched > counts.open) return null;
+    return {title:'Compare earlier listings by type',
+      rows:groups.map(g => g.type + ' · ' + number(g.matched) + ' of ' + number(g.saved) + ' matched'),
+      note:'The finder returned ' + number(counts.reported) + ' listings. We compared operating facility numbers with each earlier group. A match cannot confirm contact details or openings.'};
+  }
+  const c = source.directory_comparison;
+  if (source.id !== 'nt' || !c || typeof c.reviewed_at !== 'string' || !validDay(c.reviewed_at.slice(0,10)) ||
+      ![c.reported,c.distinct,c.locations,c.location_distinct,c.shared].every(Number.isSafeInteger) ||
+      Math.min(c.distinct,c.locations,c.location_distinct) < 1 || c.shared < 0 ||
+      c.shared > Math.min(c.distinct,c.location_distinct) ||
+      Math.max(c.distinct,c.location_distinct,c.locations) > c.reported) return null;
+  return {title:'Check the new NWT directory counts',
+    rows:['All results · ' + number(c.distinct) + ' distinct profile links in ' + number(c.reported) + ' rows',
+      number(c.locations) + ' location searches · ' + number(c.location_distinct) + ' distinct links in ' + number(c.reported) + ' rows',
+      number(c.shared) + ' links appeared in both searches'],
+    note:'Reviewed ' + c.reviewed_at.slice(0,10) + '. These counts describe links. The ' +
+      number(source.record_count) + ' earlier listings keep their original verification date. Confirm operating status with the provider.'};
+}
+
 export function manitobaNotice(source) {
   const {reported, open, matched} = source.finder_comparison || {};
   const total = source.record_count;

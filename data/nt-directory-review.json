@@ -1,0 +1,17 @@
+{
+  "directory": "https://gnwt.ca/elcc/licensed-programs",
+  "baseline": {
+    "endpoint": "https://www.ece.gov.nt.ca/en/childcare",
+    "count": 127,
+    "rows_sha256": "75e4c3760fbabd4712e4f84862843e4d2550f632d36cf837fdb99fe273c7ca42",
+    "edition_sha256": "f5f25c2712744f4d83f041fb3199ff4022c16c36af7e3bb7ba3f58efbb63e3fd"
+  },
+  "comparison": {
+    "reported": 121,
+    "distinct": 97,
+    "locations": 21,
+    "location_distinct": 103,
+    "shared": 85,
+    "reviewed_at": "2026-12-18T04:32:28.860155+00:00"
+  }
+}

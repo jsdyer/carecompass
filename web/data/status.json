@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "checked_at": "2026-12-14T07:42:45.504499+00:00",
-  "last_attempt_at": "2026-12-17T22:39:50.519303+00:00",
+  "last_attempt_at": "2026-12-18T04:34:48.315298+00:00",
   "record_count": 23002,
   "retained_sources": [
     "yt",
@@ -40,9 +40,17 @@
       "record_count": 127,
       "checked_at": "2026-12-17T17:41:21.710929+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-17T22:39:50.519303+00:00",
+      "last_attempt_at": "2026-12-18T04:34:48.315298+00:00",
       "check_failed_at": "directory_moved",
-      "check_error": "The NWT directory moved. New profile identities and pagination need review."
+      "check_error": "The NWT directory moved. New profile identities and pagination need review.",
+      "directory_comparison": {
+        "reported": 121,
+        "distinct": 97,
+        "locations": 21,
+        "location_distinct": 103,
+        "shared": 85,
+        "reviewed_at": "2026-12-18T04:32:28.860155+00:00"
+      }
     },
     {
       "id": "bc",
@@ -92,14 +100,31 @@
       "record_count": 1239,
       "checked_at": "2026-12-14T07:42:45.504499+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-17T22:39:50.519303+00:00",
+      "last_attempt_at": "2026-12-18T04:33:13.977119+00:00",
       "check_failed_at": "short_inventory",
       "check_error": "Manitoba finder returned 636 records, below the required 900",
       "finder_comparison": {
         "reported": 636,
         "open": 636,
         "matched": 636
-      }
+      },
+      "finder_groups": [
+        {
+          "type": "Child care centre",
+          "saved": 707,
+          "matched": 352
+        },
+        {
+          "type": "Family or group child care home",
+          "saved": 437,
+          "matched": 233
+        },
+        {
+          "type": "Nursery school",
+          "saved": 95,
+          "matched": 51
+        }
+      ]
     },
     {
       "id": "nl",
