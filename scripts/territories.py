@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 import hashlib
+from http.client import IncompleteRead
 import json
 from pathlib import Path
 import re
@@ -57,9 +58,13 @@ def download(url, *, retry=True):
             if not retry or attempt >= retries:
                 failure = TransientFailure if exc.code in (502, 503, 504) else SourceUnavailable
                 raise failure(f'Territorial source download failed: {url} ({exc})') from exc
-        except (URLError, TimeoutError) as exc:
+        # A closing gateway can surface as RemoteDisconnected (ConnectionError)
+        # before headers, or as a short read. Never parse a partial response.
+        except (URLError, TimeoutError, ConnectionError, IncompleteRead) as exc:
             if not retry or attempt >= 2:
-                failure = TransientFailure if isinstance(getattr(exc, 'reason', exc), TimeoutError) else SourceUnavailable
+                cause = getattr(exc, 'reason', exc)
+                transient = isinstance(cause, (TimeoutError, ConnectionError, IncompleteRead))
+                failure = TransientFailure if transient else SourceUnavailable
                 raise failure(f'Territorial source download failed: {url} ({exc})') from exc
         time.sleep(delays[attempt])
 

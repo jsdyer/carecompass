@@ -116,6 +116,21 @@ class TerritoryTests(unittest.TestCase):
                     download('https://example.ca', retry=False)
                 self.assertEqual(fetch.call_count, 1)
 
+    @patch('territories.time.sleep')
+    def test_gateway_disconnect_retries_before_retaining_the_verified_capture(self, sleep):
+        from http.client import RemoteDisconnected, IncompleteRead
+        from territories import TransientFailure, download
+        for error in (RemoteDisconnected('closed'), IncompleteRead(b'partial')):
+            with patch('territories.urlopen', side_effect=error) as fetch:
+                with self.assertRaises(TransientFailure):
+                    download('https://example.ca')
+                self.assertEqual(fetch.call_count, 3)
+        self.assertEqual(sleep.call_count, 4)
+        with patch('territories.urlopen') as fetch:
+            fetch.return_value.__enter__.return_value.read.side_effect = [IncompleteRead(b'partial'), b'complete']
+            self.assertEqual(download('https://example.ca'), b'complete')
+            self.assertEqual(fetch.call_count, 2)
+
     def test_nwt_final_gateway_retry_must_still_return_a_complete_profile(self):
         from territories import TransientFailure, SourceUnavailable
         listings = [dict(name='Example', city='Yellowknife', status='Open', ccfr='Yes',
