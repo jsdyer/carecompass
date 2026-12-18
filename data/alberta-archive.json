@@ -1,0 +1,184 @@
+{
+  "reviewed": "2026-12-18",
+  "usage": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/9c7e79e1-44b1-4f8d-97eb-e906f3165480/download/child-care-information-uc-may-2025.pdf",
+  "editions": {
+    "2015-09": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/5672f069-47c7-4b4d-9f13-95f4eabf9c68/download/child-care-information-september-2015.csv",
+      "sha256": "9e273003d79482c62f46550b4724b6b136f1831cbb1aa5ce7b9e7922882e215e"
+    },
+    "2015-12": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/f571beb1-a388-4583-bb60-6bf0a1bea407/download/child-care-information-december-2015.csv",
+      "sha256": "12d2b9318479df37baacc94c3dd77adca5cbbb5e2795f7d9a9168432a60dccaf"
+    },
+    "2016-03": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/e261f4a1-394d-48fd-92b1-32b893415d61/download/child-care-information-march-2016.csv",
+      "sha256": "06b616d1c27892d5608adff7b64468ff17b44a5eb82f83dc69d8132f501943ca"
+    },
+    "2016-06": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/b7e60fd1-e5d2-4133-9a1a-d0470628a340/download/child-care-information-june-2016.csv",
+      "sha256": "a5976b4108d09bc2263a416a2dd5563ef224bb123e12f43d4d240de5324548ce"
+    },
+    "2016-09": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/404da235-a98f-464f-8e5a-5f029d62f7a5/download/child-care-information-201609.csv",
+      "sha256": "4ea2c889222a17ea8fcc43321f92326fb6448fc28a456c56357444373ec58a3a"
+    },
+    "2016-12": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/bf4c3fef-69f2-41e9-8554-c8dea6fa5466/download/child-care-information-201612.csv",
+      "sha256": "18e1b758f48ecbad143a551a27f7160528e3f19996c546fc727c9334aedbb30d"
+    },
+    "2017-03": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/50312d18-93e5-47b0-96c0-dfcda2368609/download/child-care-information-201703.csv",
+      "sha256": "569bf39117dc516ee3127680a8b86b9452c19940a8cd1765bd80571117af3b06"
+    },
+    "2017-06": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/a2383a37-f43a-4779-9cf9-e9a1b705a215/download/child-care-information-201706.csv",
+      "sha256": "6d9b5016cbe3b586cfc154b18f88c7b105f7ba7a84a4a5df5f98faea83096035"
+    },
+    "2017-09": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/e57f46b2-0685-47bb-874e-92f510f26d86/download/child-care-information-201709.csv",
+      "sha256": "3510f72b1d4be01fdea6741ef8d65a5d21c1c75d365e790d7593c33162fc6866"
+    },
+    "2017-12": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/905a42bf-8f3d-4315-933f-6f803bc42312/download/open-data-portal-201712.csv",
+      "sha256": "0612503b0ab09cc44d91f4af817e8d2cf31eeea4db6aaef268036e0b5678917b"
+    },
+    "2018-03": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/02a9c8fa-fcf8-41c6-b6a2-02a5d58b7a1d/download/child-care-information-march-2018.csv",
+      "sha256": "4e95d1d57550b2893d33b025775d8649bbefbd68ba44aa98a452a2397951f02e"
+    },
+    "2018-06": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/19790a38-602e-43e7-a389-7052109d6aad/download/child-care-information-june-2018.csv",
+      "sha256": "f178df391a90f3d28f33ed004d14529084a802f3f86d09afba4f7cbeebb75b8a"
+    },
+    "2018-09": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/09b5d0a5-71db-4263-9d89-92f7544fbbb1/download/child-care-information-september-2018.csv",
+      "sha256": "397e1ccfcbf0137d7d7c71cb7c2ee2e803e1a6992e425369b5c5c79d0dd86ddd"
+    },
+    "2018-12": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/741ed5f3-6a82-41f3-a5b0-5aaf586c3b12/download/child-care-information-december-2018.csv",
+      "sha256": "c8b15175d57e727d9b7a03ee87481e49c483b3eab3be9fc3986624a88ec1ecd6"
+    },
+    "2019-03": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/d9cc3c78-52aa-4898-b74a-09273f00d030/download/child-care-information-march-2019.csv",
+      "sha256": "6ebe794ddeecdc4cf926ef57b2f1fbbf86d3a6e21849a4d0720e8fc3a005afcc"
+    },
+    "2019-06": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/56409f4c-b83b-4e08-88cb-a6de11594bdc/download/open-data-portal-201906.csv",
+      "sha256": "77719d1e2d6f03a2f78b3e0fd5777a051fdb09e28cd12ff7d01d0052274d2ec2"
+    },
+    "2019-09": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/0f3c4916-aeb3-4b29-89a9-c6d5727fa1e4/download/open-data-portal-201909.csv",
+      "sha256": "7b24cd084f43665e7713994a6849d7fbc56058e17022e99a58437fa66d367822"
+    },
+    "2019-12": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/9d6e3f39-e01b-4c5c-9bff-6c8448926446/download/open-data-portal-201912.csv",
+      "sha256": "d207a486cd3155e45d1cd8145295c0109b5d86607838602271a0ea4d6de2f4b4"
+    },
+    "2020-03": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/a088f152-5067-4c8c-928b-0dabe76aa0bc/download/open-data-portal-202003.csv",
+      "sha256": "f66c8c2236195df487dbb1a545b008dab084872cd57fd033e70206d3a91b09ae"
+    },
+    "2020-06": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/a7d04279-25a9-48a5-8616-cc988d2ab415/download/child-care-information-202006.csv",
+      "sha256": "925ce1bdb260773ea84f8f586e53b5b22c82b8249ac4dfb42d04f75f9f700fff"
+    },
+    "2020-09": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/08bebbd2-44f5-482f-980c-96cfa4597339/download/child-care-information-202009.csv",
+      "sha256": "8b7ef513efaed95b43a3acef40717ece04c21c3d15bc29402257ec9310d8c720"
+    },
+    "2020-12": {
+      "url": "https://open.alberta.ca/dataset/79d7ca88-9d5a-439e-9580-0b090407b048/resource/ebb195d4-0765-4a45-9bc9-d15c5b5f95a4/download/child-care-information-202012.csv",
+      "sha256": "f1c3a98f5891de441840930600083aa7b14a79b985a58b599031f20e74bc8ca5"
+    },
+    "2021-03": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/b1ffc38b-b65e-4c99-a727-444341725518/download/child-care-open-data-202103.csv",
+      "sha256": "83a2ab5daf8191458e475cf26fff8e4870aa86d642c4726625a20c7047326db5"
+    },
+    "2021-06": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/9717cbf4-8baf-4277-8892-0041f06fc5ae/download/child-care-open-data-202106.csv",
+      "sha256": "b8df1d32aedc16cdb9e557d457a2390ab8414a2d0245ec6ba4018816e67bbf8c"
+    },
+    "2021-09": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/22a7987d-7eb5-4aca-b116-97b9eedea323/download/child-care-open-data-202109.csv",
+      "gap": "Download unavailable"
+    },
+    "2021-12": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/4db05fff-556e-44a1-b91b-6b71e290e1eb/download/child-care-open-data-202112.csv",
+      "sha256": "25c78a1295a3e711a8f5bad2b7a0f7c11864fb780b953a0ef04b4840874fd7aa"
+    },
+    "2022-03": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/01f01583-e5e3-45d9-b114-f36a88d87939/download/child-care-open-data-202203.csv",
+      "sha256": "2285dc46951c739a150c83cd05aa59fe1b10951062a0a464d92daa5fa8bdd307"
+    },
+    "2022-06": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/3fbf432f-d22e-4e78-8e7a-41ef5e635ae8/download/child-care-open-data-202206.csv",
+      "sha256": "6817893fe80210edd28d9b23e6b5f13e40d9910030094f3eb334ec7f947aca63"
+    },
+    "2022-09": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/0c6523da-91cf-42ac-a418-17227e8a1a75/download/child-care-open-data-202209.csv",
+      "sha256": "dfa8c8bb372da77b359fb53019bb6b15321386fdf0e42dcc824b1c41c0fc4eec"
+    },
+    "2022-12": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/289e0f49-989e-4e52-b2d8-0545987de78e/download/child-care-open-data-202212.csv",
+      "sha256": "02f8a0e28dc999af1bb7167aefbbbcb871b30ba9186a58a882805e0e173e06ad"
+    },
+    "2023-03": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/a80242d1-869e-448d-9b10-1a06ae711053/download/child-care-open-data-202303.csv",
+      "sha256": "48438afa67a3b44981d0ef59ce3a1ffa38755139d4035b0f3c88448c8626fe4f"
+    },
+    "2023-06": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/45091cdf-9642-4882-aa15-8b85513a1138/download/child-care-open-data-202306.csv",
+      "sha256": "b1e0f2cafaa5087d76a0e1ee20724f89a5415ba071b38224f156014b31f5e4ec"
+    },
+    "2023-09": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/8988ac9d-7959-421d-967a-c27af1bbbc1c/download/child-care-open-data-202309.csv",
+      "sha256": "18f5335aa613907cb045bcc63ff6bdd3afa8bc35571eb0261117106d8cc60692"
+    },
+    "2023-12": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/f0039641-4aa3-4698-bba7-d28170b37b4c/download/child-care-open-data-202312.csv",
+      "sha256": "e4a1292c493aa677606bae5f67c064ac2b616cbe76ea7cf37bd54b1c0d1a3372"
+    },
+    "2024-03": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/3f6b1eef-ae95-445f-a39c-965889f42603/download/child-care-open-data-202403.csv",
+      "sha256": "0d465415cee1d20be5ceb6e1af5645c780b0f6f7194180ebdd9ab085bb983212"
+    },
+    "2024-06": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/b567cbb9-5a82-4621-b6ee-a4d6b825ac83/download/child-care-open-data-202406.csv",
+      "sha256": "35a5e6c32c4ed700f876d9ff8d6960347c81c35e9274a977befbabf91c6ab858"
+    },
+    "2024-09": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/d6a51174-03d8-458d-9ad5-a9371b7ec9cb/download/child-care-open-data-202409.csv",
+      "sha256": "48cc1425812e765bce11dab5afc4d237f776438223aaea11b39088e5c879f342"
+    },
+    "2024-12": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/70ab283a-f9d0-4df4-a42e-65e50de8272f/download/child-care-open-data-202412.csv",
+      "sha256": "7cf8aea0307814c7794586aaef389a1e1bed9e9adc4b03242cb09e0b5c859ef7"
+    },
+    "2025-03": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/5d5451da-70bd-43e4-a397-eaf54cc05b73/download/child-care-open-data-202503.csv",
+      "sha256": "845f341a77919935f22b135ffc8f997757499d123cdae22e4c92d56f4a220e85"
+    },
+    "2025-06": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/db56e8fd-8c00-4a40-b190-e00109af8970/download/child-care-open-data-202506.csv",
+      "sha256": "50d2834608ea4872a3fbdce2ddb6d65058a6e8aea282ab6241a64aed7a1aca91"
+    },
+    "2025-09": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/b39ca787-a1dd-4544-bce3-b71086b14dab/download/child-care-open-data-202509.csv",
+      "sha256": "5c7b7f279fb8cd5ccfa37b6a86db1f86bcfa0a382d53811730c9116e6465d5f7"
+    },
+    "2025-12": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/96b84aa9-6d95-4156-ab1d-16a6025836b6/download/child-care-open-data-202512.csv",
+      "sha256": "57acbd5af24bd2f4b65c5683f4c85371e55c09ca55092d1fe5fc8b0b5fe69da2"
+    },
+    "2026-03": {
+      "gap": "No edition listed"
+    },
+    "2026-06": {
+      "gap": "No edition listed"
+    },
+    "2026-09": {
+      "url": "https://open.alberta.ca/dataset/e4ecb4fa-28b5-4abb-8c32-b2a76d2a6ee0/resource/57cb316f-95a8-4e07-8f2a-66a0f0630346/download/child-care-open-data-202609.csv",
+      "sha256": "b378f9562b587ec2c7f09d52bc1ca414d5a13b912ff03fbf2f6c24c6f6811813"
+    }
+  }
+}

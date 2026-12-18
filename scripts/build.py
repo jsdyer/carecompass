@@ -10,6 +10,7 @@ import tempfile
 from urllib.parse import urlsplit
 
 import funding
+import alberta_archive
 import alberta_inspections
 import boarding_stops
 import ontario_phones
@@ -69,7 +70,8 @@ def version_assets(stage):
     # Version imports and config fetches together, so an updated app never imports
     # a still-fresh cached module from the previous release.
     references = re.compile(r"([\"'])(\./[^\"'?]+)\1")
-    for path in [stage / "index.html", *stage.glob("*.mjs"), *(stage / funding.PATH).glob("*.mjs"), stage / funding.PATH / "index.html"]:
+    for path in [stage / alberta_archive.PATH / "index.html", *(stage / alberta_archive.PATH).glob("*.mjs"),
+                 stage / "index.html", *stage.glob("*.mjs"), *(stage / funding.PATH).glob("*.mjs"), stage / funding.PATH / "index.html"]:
         path.write_text(references.sub(local_reference, path.read_text(encoding="utf-8")), encoding="utf-8")
     return version
 
@@ -79,6 +81,7 @@ def publish_contacts(stage):
     raw = main.read_bytes()
     capture = json.loads(raw)
     alberta_inspections.validate(capture)
+    alberta_archive.attach_links(capture, stage / alberta_archive.PATH / "data")
     capture["base_capture_sha256"] = hashlib.sha256(raw).hexdigest()
     for row in capture["facilities"]:
         if row.get("source") != "mb":
@@ -127,7 +130,7 @@ def build(root=ROOT):
         funding.publish(stage, "https://coolcode.ca" + tool["url"], on_coolcode)
         boarding_stops.validate(json.loads((stage / "data/boarding-stops.json").read_text()))
         publish_contacts(stage)
-        options = build_guides(stage, tool, on_coolcode, extra_paths=[funding.PATH])
+        options = build_guides(stage, tool, on_coolcode, extra_paths=[funding.PATH, alberta_archive.PATH])
         page = page.replace("{{COMMUNITY_OPTIONS}}", options)
         capture = json.loads((stage / "data/latest.json").read_text(encoding="utf-8"))
         sources = province_sources(capture)

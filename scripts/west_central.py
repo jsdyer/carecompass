@@ -63,16 +63,16 @@ def latest_release(source, package):
     return period, resource
 
 
-def xlsx_rows(data):
+def xlsx_rows(data, required=ON_COLUMNS):
     # The reviewed workbook contains one table. Refuse unreviewed multi-sheet releases.
     with ZipFile(io.BytesIO(data)) as archive:
         sheets = [n for n in archive.namelist() if re.fullmatch(r'xl/worksheets/[^/]+\.xml', n)]
         if len(sheets) != 1 or sum(entry.file_size for entry in archive.infolist()) > 100_000_000:
-            raise ValueError('Unexpected Ontario workbook layout or size')
+            raise ValueError('Unexpected licensing workbook layout or size')
         workbook = ET.fromstring(archive.read('xl/workbook.xml'))
         properties = workbook.find(SHEET_NS + 'workbookPr')
         if properties is not None and properties.get('date1904') in ('1', 'true'):
-            raise ValueError('Unexpected Ontario workbook calendar')
+            raise ValueError('Unexpected licensing workbook calendar')
         strings = []
         if 'xl/sharedStrings.xml' in archive.namelist():
             shared = ET.fromstring(archive.read('xl/sharedStrings.xml'))
@@ -97,8 +97,8 @@ def xlsx_rows(data):
                     continue
                 if not headers:
                     headers = values
-                    if not ON_COLUMNS.issubset(headers.values()) or len(set(headers.values())) != len(headers):
-                        raise ValueError('Ontario licensing workbook headers changed')
+                    if not required.issubset(headers.values()) or len(set(headers.values())) != len(headers):
+                        raise ValueError('Licensing workbook headers changed')
                 else:
                     yield {key: values.get(col, '') for col, key in headers.items()}
 

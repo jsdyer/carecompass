@@ -388,6 +388,38 @@ def check_funding(page,base):
  assert page.locator('tbody tr').count()==36
  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
 
+def check_alberta_archive(browser,base):
+ for width in [320,1280]:
+  page=browser.new_page(viewport={'width':width,'height':850})
+  errors=[]
+  page.on('pageerror',lambda error:errors.append(str(error)))
+  page.goto(base+'alberta-history/')
+  page.locator('#stats strong').first.wait_for()
+  assert '3,087' in page.inner_text('#stats')
+  assert '14,083' in page.inner_text('#limits')
+  assert page.locator('#bars button:disabled').count()==3
+  assert page.locator('#subset option').count()==2
+  page.select_option('#month',value='41')
+  page.select_option('#city',value='CALGARY')
+  page.select_option('#subset',value='changed')
+  assert page.locator('#results button').count()
+  page.goto(base+'alberta-history/?period=1#listing=a88e160202bdfbcf')
+  page.locator('#profile .days details').first.wait_for()
+  assert page.locator('#profile .days details').count()==23
+  page.check('#profile input')
+  assert page.locator('#profile .days details').count()==7
+  page.locator('#profile .days summary').first.click()
+  assert page.locator('#profile .days .version:visible').count()>=2
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  page.select_option('#era',value='0')
+  page.locator('#bars button').first.wait_for()
+  assert page.locator('#bars button').count()==22 and page.is_hidden('#profile')
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  page.fill('#query','<invalid>')
+  assert page.locator('#results button').count()==0
+  assert not errors, errors
+  page.close()
+
 def main():
  screenshots=ROOT/'browser-checks';screenshots.mkdir(exist_ok=True)
  with tempfile.TemporaryDirectory() as temp:
@@ -727,6 +759,7 @@ def main():
     page.goto(base+'bc-child-care-funding/')
     page.wait_for_selector('#lab')
     page.screenshot(path=str(screenshots/'funding.png'),full_page=True)
+    check_alberta_archive(browser,base)
     check_location_and_archive(browser,base)
     check_age_results(browser,base)
     check_call_plan(browser,base)

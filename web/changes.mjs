@@ -109,7 +109,7 @@ function capacityText(row, result) {
   return 'Licensed places changed from '+result.before+' to '+row.capacity;
 }
 
-export function inspectionPanel(row, source, link, baseline) {
+export function inspectionPanel(row, source, link, baseline, published=false) {
   const info=source.inspections, groups=timeline(row.ab_history);
   const panel=el('details','','inspection-panel private');
   const title=groups.length ? 'Inspection history · '+dates(groups.length) : 'No inspection dates listed';
@@ -126,6 +126,13 @@ export function inspectionPanel(row, source, link, baseline) {
   const refs=el('p','','history-links');
   refs.append(link('Alberta child care lookup','https://www.alberta.ca/find-childcare'),
     link('Provincial records','https://open.alberta.ca/opendata/childcareinformation'));
+  const archive=el('a','Explore Alberta’s quarterly archive');
+  archive.href='./alberta-history/';
+  if (published && /^[a-f0-9]{16}$/.test(row.ab_archive)) {
+    archive.href+='#listing='+row.ab_archive;
+    archive.textContent='Compare this program across editions';
+  }
+  refs.append(archive);
   panel.append(refs);
   for (const group of groups) {
     const item=el('div','','inspection-date');

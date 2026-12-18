@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Alberta child care inspections and capacity by quarter | Care Compass</title>
+<meta name="description" content="Explore Alberta child care inspection histories from provincial releases since 2015. Compare licensed capacity by community and see how a finding changed between editions.">
+<link rel="canonical" href="https://coolcode.ca/carecompass/alberta-history/">
+<link rel="icon" href="../care-pin.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./archive.css">
+<script type="module" src="./archive.mjs"></script>
+</head>
+<body>
+<header>
+<nav><a href="https://coolcode.ca/">CoolCode</a> / <a href="../?province=AB">Care Compass</a> / Alberta</nav>
+<p class="kicker">Child care &nbsp; · &nbsp; Provincial archive</p>
+<h1>Alberta child care over time</h1>
+<p>Compare licensed places in your community or trace an inspection across quarterly releases. Each edition covers the preceding 18 months. The same date can appear in several editions.</p>
+<nav><a href="#directory">Find a program</a> <a href="#method">How to read the data</a> <a href="https://www.alberta.ca/find-childcare">Check current records with Alberta ↗</a></nav>
+</header>
+<main>
+<p id="load" role="status">Opening the provincial archive…</p>
+<noscript>This interactive archive needs JavaScript. The provincial sources are listed below.</noscript>
+<div id="workspace" hidden>
+<section class="box" id="overview" aria-label="Community trends">
+<div class="grid">
+<label>Licensing period<select id="era"><option value="1">2021 onward · Facility</option><option value="0">2015–2020 · Program</option></select></label>
+<label>Community<select id="city"></select></label>
+<label>Type as published<select id="type"></select></label>
+</div>
+<p id="caveat" class="hint"></p>
+<div class="barhead">
+<label>Compare by quarter<select id="metric">
+<option value="records">Listed program IDs</option>
+<option value="capacity">Reported licensed places</option>
+<option value="count">IDs with findings</option>
+<option value="rate">% of dated IDs with findings</option>
+</select></label>
+<label>Selected edition<select id="month"></select></label>
+</div>
+<div id="bars" role="group" aria-label="Select a quarter"></div>
+<div id="axis"></div>
+<p class="hint" id="legend"></p>
+<div id="stats" aria-live="polite"></div>
+<p id="limits"></p>
+<p id="compare"></p>
+<details><summary>View the quarterly table and downloads</summary><div class="scroll" tabindex="0" role="region" aria-label="Quarterly totals and sources"><table>
+<thead><tr><th>Edition</th><th>IDs</th><th>Places</th><th>IDs without capacity</th><th>IDs with dates</th><th>IDs with findings</th><th>Program-dates</th><th>With a finding</th><th>Source</th></tr></thead>
+<tbody id="totals"></tbody></table></div></details>
+</section>
+<section id="directory" class="box">
+<h2>Find a program</h2>
+<p>Search all editions in the selected period, community and type. Choose a listing to see every matching quarter in that period.</p>
+<div class="barhead">
+<label>Program name or source ID<input id="query" type="search" autocomplete="off" placeholder="Enter a name or part of an ID"></label>
+<label>Which listings?<select id="subset"></select></label>
+</div>
+<p class="hint" id="count" role="status"></p>
+<div id="results"></div><button type="button" id="more">Show more</button>
+</section>
+<section class="box" id="profile" hidden tabindex="-1" aria-label="Selected listing"></section>
+</div>
+<section id="method">
+<h2>How to read the archive</h2>
+<p>These are snapshots of licensed or approved programs listed in the last month of each quarter. Licensed places tell you how many children a program can accommodate. Ask about vacancies, current licence status and any follow-up directly.</p>
+<p>In February 2021 Alberta changed how it issued licences. A facility could now offer several program types on one licence. The first releases under the new system also include earlier inspection dates. Keep the two periods separate. The September 2026 edition uses broader type labels.</p>
+<p>Within a period we require the same source ID, name and address, allowing for case and spacing. A move or spelling change can split a history. We leave conflicting or incomplete listings out of individual histories. They count once per ID in the quarterly totals. If cities disagree, the ID appears only in the provincial view. We omit disputed capacities from place totals.</p>
+<p>The inspection figures count each ID once per calendar day within a quarter, even if there are several reasons or findings. Several visits can fall on one day. We count a finding only when the non-compliance field has text. A blank field cannot establish a clean inspection or an outstanding problem. Agency findings can cover multiple homes. Programs can appeal and the province can revise an earlier entry.</p>
+<p>Changes in the number or mix of listings, inspection coverage and reporting practices all affect these figures. They cannot establish safety, measure quality or prove an opening or closure. No quarterly totals are added across editions.</p>
+<details id="provenance"><summary>Source files, gaps and review dates</summary><p id="review"></p><ol id="files"></ol></details>
+<p>Source · Government of Alberta, Child Care Information.
+<a href="https://open.canada.ca/data/en/dataset/79d7ca88-9d5a-439e-9580-0b090407b048">2015–2020 catalogue</a> ·
+<a href="https://open.alberta.ca/opendata/childcareinformation">2021 onward</a> ·
+<a id="usage">Provincial usage notes (PDF)</a>.</p>
+<p>Contains information licensed under the <a href="https://open.alberta.ca/licence">Open Government Licence – Alberta</a>.</p>
+<p>Your search stays in this browser. The site loads a group of local records when you open a history. A link to a single listing includes its public archive key after the # sign. Share it only if you want to identify that program.</p>
+</section>
+</main>
+<footer><a href="../">Care Compass</a> · <a href="https://github.com/jsdyer/carecompass">Methods and code</a> · <a href="https://coolcode.ca/report/?tool=carecompass">Report an issue</a></footer>
+</body>
+</html>

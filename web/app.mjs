@@ -310,7 +310,7 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
   if (row.province === 'QC' && row.source_rows > 1) {
     node.append(el('p','Several provincial records share this name and address. Confirm licensed capacity with the provider.','small'));
   }
-  if (row.ab_history) node.append(inspectionPanel(row,data.sources.find(s=>s.id==='ab'),link));
+  if (row.ab_history) node.append(inspectionPanel(row,data.sources.find(s=>s.id==='ab'),link,undefined,data===initialCapture));
   const details = el('details');
   details.append(el('summary','Directory details'));
   if (row.province === 'NT' && row.ccfr) {
@@ -523,7 +523,7 @@ function sheetEntry({row,ageFit,days},age,shared,rows) {
   if (row.contact_note) entry.append(el('p',row.contact_note,'small'));
   if (safeURL(row.inspection_url)) entry.append(link('Official inspection information ↗',row.inspection_url));
   const source=data.sources.find(source=>source.id===row.province.toLowerCase());
-  if (row.ab_history) entry.append(inspectionPanel(row,source,link,data===initialCapture ? saved[row.id].baseline : undefined));
+  if (row.ab_history) entry.append(inspectionPanel(row,source,link,data===initialCapture ? saved[row.id].baseline : undefined,data===initialCapture));
   const checked=source?.checked_at || data.checked_at;
   if(typeof checked==='string') entry.append(el('p','Directory check · '+checked.slice(0,10),'small'));
   entry.append(responseFields(row,rows),
