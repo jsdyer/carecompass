@@ -177,6 +177,53 @@ def write(path, value):
     path.write_bytes(encode(value) + b'\n')
 
 
+def compare_editions(editions, profiles, histories):
+    """Partition dates in each later edition, never infer a number of visits."""
+    pairs = {}
+    for i in range(1, len(editions)):
+        earlier, later = editions[i-1:i+1]
+        if (earlier.get('gap') or later.get('gap') or
+                (earlier['month'] < '2021') != (later['month'] < '2021')):
+            continue
+        if quarter(later['month']) != quarter(earlier['month']) + 1:
+            raise ValueError('Only compare adjacent quarters')
+        pairs[i] = dict(earlier=earlier['month'], shared=0, revised=0, after=0, unmatched=0, excluded=0)
+    for era in profiles:
+        for key, profile in era.items():
+            if profile[4]:  # Placeholder ID or no reliable program identity
+                for i, _, _, n, *_ in profile[-1]:
+                    if i in pairs:
+                        pairs[i]['excluded'] += n
+                continue
+            for day, versions in histories.get(key, {}).items():
+                by_edition = {}
+                for version, indices in versions.items():
+                    findings = Counter()
+                    for row in version:
+                        if row[1]:
+                            findings[row[1]] += row[-1]
+                    for i in indices:
+                        if i in by_edition:
+                            raise ValueError('Two versions for one program-date and edition')
+                        by_edition[i] = findings
+                for i, findings in by_edition.items():
+                    if i not in pairs:
+                        continue
+                    pair = pairs[i]
+                    if i-1 in by_edition:
+                        pair['shared'] += 1
+                        pair['revised'] += int(findings != by_edition[i-1])
+                    elif day[:7] > pair['earlier']:
+                        pair['after'] += 1
+                    else:
+                        pair['unmatched'] += 1
+    for i, pair in pairs.items():
+        if (sum(pair[k] for k in ('shared', 'after', 'unmatched', 'excluded')) != editions[i]['dated']
+                or pair['shared'] > editions[i-1]['dated'] or pair['revised'] > pair['shared']):
+            raise ValueError('Invalid Alberta overlap counts')
+        editions[i]['overlap'] = pair
+
+
 def compile_archive(cache, target, config):
     meta = dict(reviewed=config['reviewed'], usage=config['usage'], editions=[], types={})
     profiles = [{}, {}]
@@ -200,6 +247,7 @@ def compile_archive(cache, target, config):
             file.write_bytes(raw)
         add_edition(meta, i, raw, profiles, histories, codes)
         print(month, meta['editions'][-1]['rows'], flush=True)
+    compare_editions(meta['editions'], profiles, histories)
     meta['types'] = list(meta['types'])
     meta['labels'] = list(codes)
     for era, items in enumerate(profiles):

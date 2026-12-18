@@ -17,7 +17,7 @@
 <p class="kicker">Child care &nbsp; · &nbsp; Provincial archive</p>
 <h1>Alberta child care over time</h1>
 <p>Compare licensed places in your community or trace an inspection across quarterly releases. Each edition covers the preceding 18 months. The same date can appear in several editions.</p>
-<nav><a href="#directory">Find a program</a> <a href="#method">How to read the data</a> <a href="https://www.alberta.ca/childcare-lookup-tools">Check current records with Alberta ↗</a></nav>
+<nav><a href="#directory">Find a program</a> <a href="#overlap">Compare overlapping dates</a> <a href="#method">How to read the data</a> <a href="https://www.alberta.ca/childcare-lookup-tools">Check current records with Alberta ↗</a></nav>
 <p class="hint" data-coolcode-commitments>No CoolCode account · No ads · Search stays in this browser · <a href="/about/#our-commitments">How CoolCode works</a></p>
 </header>
 <main>
@@ -50,6 +50,24 @@
 <thead><tr><th>Edition</th><th>IDs</th><th>Places</th><th>IDs without capacity</th><th>IDs with dates</th><th>IDs with findings</th><th>Program-dates</th><th>With a finding</th><th>Source</th></tr></thead>
 <tbody id="totals"></tbody></table></div></details>
 </section>
+<section id="overlap" class="box" hidden aria-labelledby="overlap-title">
+  <p class="kicker">Alberta-wide · All program types</p>
+  <h2 id="overlap-title">How many dates appear in both files?</h2>
+  <p>Each quarterly file looks back 18 months. Counting every row as a separate visit would count many inspections several times. This comparison uses the whole province, independent of the filters above.</p>
+  <div class="barhead">
+    <label>Compare adjacent editions<select id="pair"></select></label>
+    <button type="button" id="save-overlaps">Save all comparisons as CSV</button>
+  </div>
+  <div id="matched" role="status"></div>
+  <ol id="parts"></ol>
+  <p id="revisions"></p>
+  <p id="pair-sources"></p>
+  <details><summary>What counts as a match?</summary>
+    <p>A program-date combines a published program ID with one calendar day. Several visits can share a date. We also require a matching name and address. A changed address or corrected entry may leave an earlier date unmatched. We set aside ambiguous records and placeholder IDs.</p>
+    <p>Revisions compare the text and number of recorded findings on a shared date. A change in an action or remedy date alone does not count. The comparison cannot explain why a finding changed or show a program’s current standing.</p>
+    <p>We skip missing quarters and the February 2021 licensing change. Each comparison describes the later file. Do not add totals across pairs.</p>
+  </details>
+</section>
 <section id="directory" class="box">
 <h2>Find a program</h2>
 <p>Search all editions in the selected period, community and type. Choose a listing to see every matching quarter in that period.</p>
@@ -70,7 +88,7 @@
 <p>The inspection figures count each ID once per calendar day within a quarter, even if there are several reasons or findings. Several visits can fall on one day. We count a finding only when the non-compliance field has text. A blank field cannot establish a clean inspection or an outstanding problem. Agency findings can cover multiple homes. Programs can appeal and the province can revise an earlier entry.</p>
 <p>Changes in the number or mix of listings, inspection coverage and reporting practices all affect these figures. They cannot establish safety, measure quality or prove an opening or closure. No quarterly totals are added across editions.</p>
 <details id="provenance"><summary>Source files, gaps and review dates</summary><p id="review"></p><ol id="files"></ol></details>
-<p>Source · Government of Alberta, Child Care Information.
+<p>Source · Government of Alberta, Child Care Information. The earlier catalogue’s usage PDF is a placeholder. The May 2025 notes describe the later series. The 18 months describe the lookback in each published snapshot. For current history, use <a href="https://www.alberta.ca/childcare-lookup-tools">Alberta Childcare Search</a>.
 <a href="https://open.canada.ca/data/en/dataset/79d7ca88-9d5a-439e-9580-0b090407b048">2015–2020 catalogue</a> ·
 <a href="https://open.alberta.ca/opendata/childcareinformation">2021 onward</a> ·
 <a id="usage">Provincial usage notes (PDF)</a>.</p>

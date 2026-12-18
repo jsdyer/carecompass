@@ -399,6 +399,18 @@ def check_alberta_archive(browser,base):
   assert '14,083' in page.inner_text('#limits')
   assert page.locator('#bars button:disabled').count()==3
   assert page.locator('#subset option').count()==2
+  assert page.locator('#pair option').count()==38
+  assert '10,181 of 12,546' in page.inner_text('#matched')
+  assert '29 had a change' in page.inner_text('#revisions')
+  page.select_option('#pair','2015-12')
+  assert '9,245 of 11,526' in page.inner_text('#matched')
+  with page.expect_download() as exported:
+   page.click('#save-overlaps')
+  assert len(exported.value.path().read_text().splitlines())==39
+  page.click('#pair-sources a:last-child')
+  page.wait_for_selector('#pair option',state='attached')
+  assert page.input_value('#pair')=='2015-12'
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   page.select_option('#month',value='41')
   page.select_option('#city',value='CALGARY')
   page.select_option('#subset',value='changed')

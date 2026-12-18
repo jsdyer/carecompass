@@ -1,4 +1,4 @@
-import {unpack,period,summarize,movement,metric,timeline,matches,followNote} from './model.mjs';
+import {unpack,period,summarize,movement,metric,timeline,matches,followNote,overlaps,overlapCSV} from './model.mjs';
 
 const $=id=>document.getElementById(id);
 const node=(tag,text='',cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls});
@@ -27,6 +27,43 @@ function sources() {
     if (ed.month==='2017-06') li.append(' · Excel workbook labelled CSV');
     $('files').append(li);
   }
+}
+function setupPairs() {
+  const pairs=overlaps(meta.editions).reverse();
+  if (!pairs.length) return;
+  const pick=$('pair');
+  pick.replaceChildren(...pairs.map(p=>option(date(p.earlier)+' → '+date(p.month),p.month)));
+  const selected=new URLSearchParams(location.search).get('pair');
+  if (pairs.some(p=>p.month===selected)) pick.value=selected;
+  function showPair() {
+    const p=pairs[pick.selectedIndex];
+    const matched=node('strong',num(p.shared)+' of '+num(p.total));
+    $('matched').replaceChildren(matched,' program-dates in '+date(p.month)+' also appear in '+date(p.earlier)+
+      (p.total?' ('+num(100*p.shared/p.total)+'%).':'.'));
+    const categories=[[p.shared,'Matched in both editions'],[p.after,'Dated after the earlier quarter'],
+      [p.unmatched,'Older date without a match'],[p.excluded,'Identity uncertain, set aside']];
+    $('parts').replaceChildren(...categories.map(([n,label])=>{
+      const li=node('li'),track=node('div'),bar=node('span');
+      bar.style.width=(p.total?100*n/p.total:0)+'%';
+      track.append(bar);
+      li.append(node('span',label),node('b',num(n)),track);
+      return li;
+    }));
+    $('revisions').textContent='Of the '+num(p.shared)+' shared program-dates, '+num(p.revised)+
+      ' had a change in the text or number of recorded findings. These are included in the matched count.';
+    $('pair-sources').replaceChildren('Alberta files · ',link(date(p.earlier),p.previousURL),' · ',link(date(p.month),p.url),
+      ' · ',link('Link to this comparison','?pair='+p.month+'#overlap'));
+  }
+  pick.onchange=showPair;
+  $('save-overlaps').onclick=()=>{
+    const blob=new Blob([overlapCSV(pairs)],{type:'text/csv;charset=utf-8'});
+    const a=link('',URL.createObjectURL(blob));
+    a.download='alberta-quarterly-overlap.csv';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  };
+  showPair();
+  $('overlap').hidden=false;
 }
 function closeProfile() {
   selection++;
@@ -291,6 +328,7 @@ $('subset').onchange=()=>{closeProfile(); results();};
 try {
   meta=await read('manifest');
   sources();
+  setupPairs();
   const params=new URLSearchParams(location.search);
   $('era').value=params.get('period')==='0'?'0':'1';
   await openPeriod(location.hash.match(/^#listing=([0-9a-f]{16})$/)?.[1]);

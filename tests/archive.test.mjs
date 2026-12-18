@@ -61,3 +61,23 @@ test('literal zero is reported separately and excluded from changes',()=>{
   assert.equal(metric(series[1],'capacity'),0);
   assert.deepEqual(movement([p],series,2).changed,[]);
 });
+
+import {overlaps,overlapCSV} from '../web/alberta-history/model.mjs';
+import {readFileSync} from 'node:fs';
+test('provincial comparison retains every program-date once and skips gaps and regime changes',()=>{
+  const manifest=JSON.parse(readFileSync(new URL('../web/alberta-history/data/manifest.json',import.meta.url)));
+  const pairs=overlaps(manifest.editions);
+  assert.equal(pairs.length,38);
+  assert.ok(!pairs.some(p=>['2021-03','2021-12','2026-09'].includes(p.month)));
+  assert.deepEqual(pairs.slice(-1).map(p=>[p.month,p.total,p.shared,p.revised,p.after,p.unmatched,p.excluded]),
+    [['2025-12',12546,10181,29,2240,120,5]]);
+  const csv=overlapCSV(pairs);
+  assert.equal(csv.trim().split('\r\n').length,39);
+  assert.ok(csv.includes(pairs[0].previousURL) && csv.includes(pairs[0].url));
+  assert.ok(!csv.includes('program_id'));
+  for (const change of [{shared:0},{revised:90000},{unmatched:-1},{earlier:'2025-03'}]) {
+    const changed=structuredClone(manifest.editions);
+    Object.assign(changed[41].overlap,change);
+    assert.throws(()=>overlaps(changed),/Inconsistent/);
+  }
+});

@@ -74,3 +74,29 @@ export function followNote(day,value,months) {
   const earlier=months.filter(m=>m<value.slice(0,7));
   return earlier.length?' (later than '+earlier.join(', ')+')':'';
 }
+
+// These figures describe the whole province. Do not estimate local overlap by
+// applying provincial rates to the currently filtered set of programs.
+export function overlaps(editions) {
+  return editions.flatMap((ed,i)=>{
+    const before=editions[i-1];
+    const comparable=before && !ed.gap && !before.gap && (ed.month<'2021')===(before.month<'2021');
+    const p=ed.overlap;
+    if (!comparable && !p) return [];
+    if (!comparable || !p || p.earlier!==before.month ||
+        (Number(ed.month.slice(0,4))-Number(before.month.slice(0,4)))*12+
+          Number(ed.month.slice(5))-Number(before.month.slice(5))!==3 ||
+        ![ed.dated,before.dated,p.shared,p.after,p.unmatched,p.excluded,p.revised].every(v=>Number.isSafeInteger(v)&&v>=0) ||
+        p.shared>before.dated || p.revised>p.shared || p.shared+p.after+p.unmatched+p.excluded!==ed.dated)
+      throw new Error('Inconsistent Alberta comparison');
+    return [{...p,month:ed.month,total:ed.dated,previousURL:before.url,url:ed.url}];
+  });
+}
+
+export function overlapCSV(pairs) {
+  const columns=['earlier','month','total','shared','after','unmatched','excluded','revised','previousURL','url'];
+  const headings=['earlier_edition','later_edition','later_program_dates','matched_both','dated_after_prior_quarter',
+    'older_without_match','uncertain_identity','changed_findings_among_matched','earlier_source','later_source'];
+  return [headings,...pairs.map(p=>columns.map(k=>p[k]))].map(row=>
+    row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n';
+}

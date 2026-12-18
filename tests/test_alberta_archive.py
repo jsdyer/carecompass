@@ -64,6 +64,36 @@ class AlbertaArchiveTests(unittest.TestCase):
         self.assertEqual(sum(c['rows'] for c in totals), 604081)
         self.assertEqual(sum(bool(c) for c in totals), 42)
 
+    def test_aggregate_overlap_skips_gaps_and_identity_conflicts(self):
+        meta = json.loads((archive.OUTPUT/'manifest.json').read_text())
+        editions = meta['editions']
+        self.assertEqual(sum('overlap' in e for e in editions), 38)
+        # Independently reconstruct all intersections from published date
+        # versions. Different remedy dates alone do not imply new findings.
+        by_key = {}
+        for era in range(2):
+            for key, _, _, _, isolated, _, snapshots in json.loads((archive.OUTPUT/f'list-{era}.json').read_text()):
+                if not isolated:
+                    by_key[key] = {s[0] for s in snapshots}
+        shared, changed = Counter(), Counter()
+        for file in archive.OUTPUT.glob('dates-*.json'):
+            for key, entries in json.loads(file.read_text()).items():
+                if key not in by_key:
+                    continue
+                for day, versions in entries:
+                    observations = {i: sorted(code for _,code,*_,count in rows if code for n in range(count))
+                                    for indices, rows in versions for i in indices}
+                    for i in observations.keys() & {a+1 for a in observations}:
+                        shared[i] += 1
+                        changed[i] += int(observations[i] != observations[i-1])
+        for i, ed in enumerate(editions):
+            if i == 0 or ed.get('gap') or editions[i-1].get('gap') or ed['month']=='2021-03':
+                self.assertNotIn('overlap', ed)
+                continue
+            pair = ed['overlap']
+            self.assertEqual((pair['shared'], pair['revised']), (shared[i], changed[i]))
+            self.assertEqual(sum(pair[k] for k in ['after','shared','excluded','unmatched']), ed['dated'])
+
     def test_swapped_fields_and_review_dates(self):
         def parse(month, fields):
             raw = ('ID,Type,Name,Street,City,Postal,Phone,Capacity,Inspection Date,Reason,X,Y,Action,Date\r\n'

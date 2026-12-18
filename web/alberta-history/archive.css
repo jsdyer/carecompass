@@ -62,3 +62,16 @@ footer {margin-top:2rem;padding:1.3rem 0;border-top:1px solid var(--line)}
   #axis {font-size:.8rem}
 }
 @media(max-width:32rem) {#results {grid-template-columns:minmax(0,1fr)}}
+#overlap .kicker{margin-top:0}
+#matched{background:var(--sea);padding:.85rem 1rem;border-radius:.8rem}
+#matched strong{color:var(--teal);font-size:1.36rem;font-variant-numeric:tabular-nums}
+#parts{padding:0;margin:1.2rem 0;list-style:none;display:grid;gap:.7rem}
+#parts li{display:grid;grid-template-columns:1fr auto;gap:.2rem .7rem}
+#parts b{font-variant-numeric:tabular-nums}
+#parts div{height:.52rem;background:#ebe6e9;grid-column:1/-1;border-radius:.3rem}
+#parts div span{height:100%;display:block;background:var(--jam);border-radius:.3rem}
+#parts li:first-child div span{background:var(--teal)}
+#pair-sources a{display:inline-block}
+#save-overlaps{font-weight:650;color:var(--teal);border-color:var(--teal)}
+@media(max-width:700px){#overlap .barhead{grid-template-columns:minmax(0,1fr)}}
+@media print{#save-overlaps{display:none}#parts div{print-color-adjust:exact}}
