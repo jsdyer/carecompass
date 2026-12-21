@@ -8,10 +8,10 @@
   },
   "comparison": {
     "reported": 121,
-    "distinct": 97,
+    "distinct": 85,
     "locations": 21,
-    "location_distinct": 103,
-    "shared": 85,
-    "reviewed_at": "2026-12-18T04:32:28.860155+00:00"
+    "location_distinct": 112,
+    "shared": 76,
+    "reviewed_at": "2026-12-21T02:28:25.570708+00:00"
   }
 }

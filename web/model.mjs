@@ -238,7 +238,7 @@ export function comparisonDetails(source) {
 export function manitobaNotice(source) {
   const {reported, open, matched} = source.finder_comparison || {};
   const total = source.record_count;
-  const message = 'The latest provincial list was unusually short. ';
+  const message = 'The list of matches with the earlier directory was unusually short. ';
   if (![reported, open, matched, total].every(Number.isSafeInteger) ||
       reported < 1 || total < 1 || matched < 0 || matched > total || matched > open || open > reported)
     return message + 'Confirm the listing with Manitoba before relying on it.';

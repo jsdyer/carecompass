@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urljoin, urlsplit
 from urllib.request import Request, urlopen
 
 from directory_html import document
+from directory_http import read_complete
 from west_central import record
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,10 +49,7 @@ def download(url, *, retry=True):
                 'Accept-Language': 'en-CA,en;q=0.9',
             })
             with urlopen(req, timeout=60) as response:
-                content = response.read(5_000_001)
-            if len(content) > 5_000_000:
-                raise ValueError('Territorial directory exceeds download budget')
-            return content
+                return read_complete(response, 5_000_000)
         except HTTPError as exc:
             # Allow a single longer recovery interval for a failing upstream gateway.
             retries = 3 if exc.code in (502, 503, 504) else 2 if exc.code in (429, 500) else 0

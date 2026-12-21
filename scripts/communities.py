@@ -360,7 +360,7 @@ def place_page(province, city, rows, source, checked, others, words, official):
             matched = source["finder_comparison"]["matched"]
             total = source["record_count"]
             when = escape(source["last_attempt_at"][:10])
-            body += (f"<p>On {when} the provincial finder returned an unusually short list. "
+            body += (f"<p>On {when} the provincial finder returned an unusually short list of matches. "
                      f"Across Manitoba, {matched:,} of the {total:,} earlier listings still appeared as operating. "
                      "A missing listing does not mean the provider closed. Check with the provider.</p>")
         else:

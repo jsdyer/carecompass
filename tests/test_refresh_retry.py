@@ -10,6 +10,49 @@ from refresh import get
 
 
 class SourceRetryTests(unittest.TestCase):
+    @patch('directory_http.time.sleep')
+    def test_provincial_download_retries_short_reads_but_never_denials_or_oversize(self, sleep):
+        from http.client import RemoteDisconnected
+        from west_central import download
+        url = 'https://example.com/directory'
+        short = io.BytesIO(b'partial')
+        short.length = 100
+        with patch('west_central.urlopen', side_effect=[short, RemoteDisconnected(), io.BytesIO(b'complete')]) as fetch:
+            self.assertEqual(download(url), b'complete')
+            self.assertEqual(fetch.call_count, 3)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [2, 4])
+        with patch('west_central.urlopen', side_effect=HTTPError(url, 403, 'Forbidden', {}, None)) as fetch:
+            with self.assertRaises(HTTPError):
+                download(url)
+            self.assertEqual(fetch.call_count, 1)
+        with patch('west_central.MAX_FILE_BYTES', 2), patch('west_central.urlopen', return_value=io.BytesIO(b'abc')) as fetch:
+            with self.assertRaisesRegex(ValueError, 'budget'):
+                download(url)
+            self.assertEqual(fetch.call_count, 1)
+
+    @patch('directory_http.time.sleep')
+    def test_manitoba_does_not_parse_a_truncated_response_even_if_json_is_valid(self, sleep):
+        from manitoba import Finder
+        from urllib.error import URLError
+        url = 'https://example.com/directory'
+        def truncated(*args, **kwargs):
+            response = io.BytesIO(b'{"recordCount": 900}')
+            response.length = 100
+            return response
+        with patch('manitoba.build_opener') as opener, self.assertRaises(URLError):
+            opener.return_value.open.side_effect = truncated
+            Finder({'url': url})
+        self.assertEqual(opener.return_value.open.call_count, 3)
+
+    @patch('territories.time.sleep')
+    def test_territorial_silent_truncation_retries(self, sleep):
+        from territories import download
+        short = io.BytesIO(b'partial')
+        short.length = 100
+        with patch('territories.urlopen', side_effect=[short, io.BytesIO(b'complete')]):
+            self.assertEqual(download('https://example.com/directory'), b'complete')
+        sleep.assert_called_once_with(2)
+
     def test_temporary_source_error_retries_the_same_request(self):
         url = 'https://example.com/directory'
         failure = HTTPError(url, 503, 'Unavailable', {}, None)

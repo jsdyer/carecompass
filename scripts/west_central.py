@@ -12,6 +12,7 @@ from zipfile import ZipFile
 
 import alberta_inspections
 from directory_csv import directory_rows
+from directory_http import download_directory
 
 
 ON_COLUMNS = {
@@ -29,11 +30,7 @@ MAX_FILE_BYTES = 25_000_000
 
 def download(url):
     request = Request(url, headers={'User-Agent': 'CoolCode CareCompass/1.0 (+https://coolcode.ca/carecompass/)', 'Accept': '*/*'})
-    with urlopen(request, timeout=60) as response:
-        data = response.read(MAX_FILE_BYTES + 1)
-    if len(data) > MAX_FILE_BYTES:
-        raise ValueError('Directory download exceeds response budget')
-    return data
+    return download_directory(request, urlopen, MAX_FILE_BYTES)
 
 
 def latest_release(source, package):

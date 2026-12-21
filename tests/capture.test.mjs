@@ -7,6 +7,8 @@ test('Manitoba compares matched facility IDs and respects earlier or malformed c
   const data={record_count:1239,finder_comparison:{reported:645,open:644,matched:643}};
   assert.match(manitobaNotice(data), /643 of the 1,239 earlier Manitoba listings/);
   assert.match(manitobaNotice(data), /does not mean the provider closed/);
+  const withReplacements = {record_count:10,finder_comparison:{reported:10,open:10,matched:8}};
+  assert.match(manitobaNotice(withReplacements), /matches.*unusually short.*8 of the 10 earlier/);
   for (const comparison of [undefined,{reported:645,open:644,matched:645},{reported:645,open:644,matched:'643'}])
     assert.doesNotMatch(manitobaNotice({...data,finder_comparison:comparison}), /of the/);
 });

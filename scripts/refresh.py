@@ -449,7 +449,7 @@ def capture(records, sources, attempted):
 
 def collect(config, previous=None, only=None):
     from territories import NT_DIRECTORY, NT_LEGACY, NWTDirectoryMoved, PermissionPageUnavailable, SourceUnavailable
-    from manitoba import ShortInventory
+    from manitoba import ShortInventory, check_overlap
     from saskatchewan import RegistryShell
     sources, records = [], []
     attempted = datetime.now(timezone.utc).isoformat()
@@ -465,6 +465,8 @@ def collect(config, previous=None, only=None):
             print('Checking', source['id'].upper(), 'child-care source', flush=True)
             try:
                 normalized, detail = collect_one(source)
+                if source['id'] == 'mb':
+                    check_overlap(normalized, detail, previous)
                 if source['id'] == 'sk' and detail.get('collection_method') == 'service_registry':
                     from saskatchewan import earlier_contacts
                     earlier_contacts(normalized, detail, previous)

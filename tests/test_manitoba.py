@@ -160,3 +160,34 @@ class ManitobaTests(unittest.TestCase):
             with self.assertRaises(ValueError) as raised:
                 collect_pages(dict(SOURCE,minimum_records=3), lambda n: dict(page(n,[facility(str(n))]),**invalid))
             self.assertNotIsInstance(raised.exception,ShortInventory)
+
+    def test_partial_recovery_cannot_use_new_ids_to_hide_missing_providers(self):
+        from unittest.mock import patch
+        from refresh import collect
+        source = dict(SOURCE, minimum_records=7)
+        stamp = '2026-12-03T00:00:00+00:00'
+        prior = {'sources': [dict(source, record_count=10, checked_at=stamp, check_status='verified')],
+                 'facilities': [public_record(facility(str(i)), source) for i in range(10, 20)]}
+
+        def refresh(ids, previous):
+            rows = [facility(str(i)) for i in ids]
+            def retrieve(s):
+                return collect_pages(s, lambda n: dict(page(1, rows), pageCount=1, recordCount=len(rows),
+                                                       pageLength=len(rows)))
+            with patch('refresh.collect_one', side_effect=retrieve), patch('refresh.print'):
+                return collect({'sources': [source]}, previous)
+
+        # At the threshold, with and without replacements, keep the prior capture intact.
+        for ids in (range(10, 18), range(12, 22)):
+            result = refresh(ids, prior)
+            self.assertEqual(result['facilities'], prior['facilities'])
+            self.assertEqual(result['checked_at'], stamp)
+            self.assertEqual(result['retained_sources'], ['mb'])
+            self.assertEqual(result['sources'][0]['finder_comparison'],
+                             {'reported': len(ids), 'open': len(ids), 'matched': 8})
+            self.assertIn('8 of 10', result['sources'][0]['check_error'])
+        # One changed ID is ordinary turnover. Reordered results are harmless.
+        recovered = refresh(reversed(range(11, 21)), result)
+        self.assertEqual(recovered['retained_sources'], [])
+        self.assertNotIn('finder_comparison', recovered['sources'][0])
+        self.assertEqual([r['id'] for r in recovered['facilities']], [f'mb-{i}' for i in range(11, 21)])

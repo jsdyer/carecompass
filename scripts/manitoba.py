@@ -4,10 +4,9 @@ from html.parser import HTMLParser
 from http.cookiejar import CookieJar
 import json
 import re
-import time
-from urllib.error import HTTPError, URLError
 from urllib.request import HTTPCookieProcessor, Request, build_opener
 
+from directory_http import download_directory
 from refresh import bc_any_flag, clean, coordinates, url
 from west_central import download, record
 
@@ -40,20 +39,7 @@ class Finder:
         if payload is not None:
             headers.update({'Content-Type': 'application/json', 'RequestVerificationToken': self.token})
             data = json.dumps(payload).encode('utf-8')
-        for attempt in range(3):
-            try:
-                with self.opener.open(Request(endpoint, data=data, headers=headers), timeout=60) as response:
-                    raw = response.read(25_000_001)
-                if len(raw) > 25_000_000:
-                    raise ValueError('Manitoba response exceeds size budget')
-                return raw
-            except HTTPError as exc:
-                if exc.code not in (429, 500, 502, 503, 504) or attempt == 2:
-                    raise
-            except (URLError, TimeoutError):
-                if attempt == 2:
-                    raise
-            time.sleep(2 ** (attempt + 1))
+        return download_directory(Request(endpoint, data=data, headers=headers), self.opener.open, 25_000_000)
 
     def page(self, number):
         # These are the public finder's initial, unfiltered type selections.
@@ -136,10 +122,10 @@ def public_record(row, source):
 
 
 class ShortInventory(ValueError):
-    """A consistent, positive finder result below the reviewed publication floor."""
+    """Well-formed finder pages with insufficient coverage for publication."""
 
-    def __init__(self, count, minimum, records):
-        super().__init__(f'Manitoba finder returned {count} records, below the required {minimum}')
+    def __init__(self, count, minimum, records, *, reason=None):
+        super().__init__(reason or f'Manitoba finder returned {count} records, below the required {minimum}')
         self.reported = count
         self.open_ids = frozenset(row['id'] for row in records)
 
@@ -160,6 +146,19 @@ class ShortInventory(ValueError):
         # No partial provider rows or identifiers go into either public file.
         matched = self.open_ids.intersection(row['id'] for row in retained)
         return {'reported': self.reported, 'open': len(self.open_ids), 'matched': len(matched)}
+
+
+def check_overlap(records, detail, previous):
+    """A partial recovery can clear the minimum while still missing many licensed providers."""
+    if not previous or len(records) < detail['minimum_records']:
+        return  # The existing open-record minimum still rejects undersized imports.
+    old_ids = {row['id'] for row in previous['facilities'] if row['source'] == 'mb'}
+    matched = len(old_ids.intersection(row['id'] for row in records))
+    # Apply the site's 20% loss rule to the previous directory's IDs. Additional
+    # providers cannot make up for missing ones. Ordinary turnover is allowed.
+    if len(old_ids) >= 10 and 5 * (len(old_ids) - matched) >= len(old_ids):
+        raise ShortInventory(detail['source_record_count'], detail['minimum_records'], records,
+                             reason=f'Manitoba finder matched only {matched} of {len(old_ids)} earlier operating IDs')
 
 
 def collect_pages(source, fetch):
