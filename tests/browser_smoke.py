@@ -37,6 +37,33 @@ def check_location_and_archive(browser,base):
  page.goto(base)
  page.wait_for_function("document.querySelector('#status').textContent.includes('Search a community')")
  assert page.is_visible('#age') and not page.evaluate('document.querySelector("#filter-panel").open')
+ assert page.locator('#query').bounding_box()['y'] < 600
+ page.click('#browse-regions')
+ assert page.locator('#regions button').count()==1 and '4' in page.inner_text('#regions button')
+ page.click('#regions button')
+ assert page.locator('#results h2').count()==4 and page.is_hidden('#regions')
+ page.click('#reset')
+ assert page.locator('#examples button').count()==1
+ page.click('#examples button')
+ assert page.input_value('#community')=='bc-langley'
+ page.fill('#query','Surrey')
+ page.locator('#recovery').get_by_text('Search all regions').click()
+ assert page.input_value('#query')=='Surrey' and page.input_value('#province')==''
+ assert page.locator('#results h2').all_inner_texts()==['South'] and 'Surrey' not in page.url
+ page.fill('#query','Langley')
+ page.press('#query','ArrowDown')
+ assert page.evaluate('document.activeElement.textContent')=='Langley, BC'
+ page.keyboard.press('Escape')
+ assert page.is_hidden('#place-options') and page.evaluate('document.activeElement.id')=='query'
+ page.press('#query','ArrowDown')
+ page.keyboard.press('Enter')
+ assert page.input_value('#community')=='bc-langley'
+ page.click('#reset')
+ page.click('#filter-panel > summary')
+ page.select_option('#contact','phone')
+ page.click('#filter-panel > summary')
+ page.click('#applied-filters button')
+ assert page.input_value('#contact')=='' and page.is_hidden('#applied-filters')
  for label in ('Langley, BC', 'langley b.c.', 'Langley British Columbia'):
   page.fill('#query',label)
   assert page.locator('#results h2').all_inner_texts()==['East','West']
@@ -299,7 +326,24 @@ def check_call_plan(browser,base):
  for key in ('alpha','beta','gamma'):
   page.locator(f'[data-shortlist="bc-{key}"]').click()
  page.locator('#call-sheet summary').click()
+ page.click('#compare-toggle')
+ assert page.locator('#compare-pair table').is_visible()
+ picks=page.locator('#compare-pair select')
+ picks.first.select_option('bc-gamma')
+ picks.last.select_option('bc-gamma')
+ assert picks.first.input_value()!='bc-gamma' and picks.last.input_value()=='bc-gamma'
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
  page.select_option('#sheet-age','preschool')
+ assert page.locator('#compare-pair select').last.input_value()=='bc-gamma'
+ # A comparison opened from a third listing must include the requested provider.
+ selected=picks.evaluate_all('els=>els.map(s=>s.value)')
+ third=next(key for key in ('bc-alpha','bc-beta','bc-gamma') if key not in selected)
+ page.locator(f'[data-shortlist="{third}"] + button').click()
+ assert picks.last.input_value()==third and page.is_visible('#compare-pair')
+ page.locator('#compare-pair tfoot button').last.click()
+ assert page.evaluate('document.activeElement.id')=='sheet-'+third
+ page.locator('#sheet-'+third+' .back-to-compare').click()
+ assert page.evaluate('document.activeElement.id')=='compare-toggle'
  page.wait_for_selector('#sheet-bc-beta')
  assert page.locator('#sheet-list section h3').all_text_contents()==['Beta','Alpha','Gamma']
  assert '2 distinct numbers' in page.inner_text('#sheet-status')
@@ -313,6 +357,14 @@ def check_call_plan(browser,base):
  page.locator('#callback-list button').first.click()
  assert page.evaluate('document.activeElement.id')=='sheet-bc-beta'
  page.locator('.card textarea').first.fill('Private text')
+ assert 'Private text' not in page.inner_text('#comparison')
+ dialogs=[]
+ def decline(dialog):
+  dialogs.append(dialog.message)
+  dialog.dismiss()
+ page.once('dialog',decline)
+ page.locator('[data-shortlist]').first.click()
+ assert len(dialogs)==1 and page.locator('.card textarea').first.input_value()=='Private text'
  page.click('#draft-toggle')
  page.fill('#start-month','2027-09')
  assert 'September 2027' in page.inner_text('#draft-text')
@@ -324,7 +376,7 @@ def check_call_plan(browser,base):
  page.click('#print-sheet')
  page.emulate_media(media='print')
  assert page.locator('#sheet-list .private:visible').count()==0
- assert page.is_hidden('#draft') and page.is_hidden('#callbacks')
+ assert page.is_hidden('#draft') and page.is_hidden('#callbacks') and page.is_hidden('#comparison')
  assert '2027-04-19' not in page.inner_text('body')
  page.emulate_media(media='screen')
  page.set_viewport_size({'width':1280,'height':900})
@@ -547,6 +599,8 @@ def main():
     assert page.locator('#language-field').is_hidden()
     assert page.locator('#province option').count() == 2
     assert page.locator('#province option').last.get_attribute('value') == previous['facilities'][0]['province']
+    page.locator('#source-dates > summary').click()
+    assert page.locator('#sources').is_visible()
     assert '2025-01-01' in page.locator('#sources').inner_text()
     page.route('**/data/latest.json*',lambda route:route.fulfill(status=503,body='temporarily unavailable'))
     page.reload();page.wait_for_function("document.querySelector('#status').textContent.includes('could not load')")

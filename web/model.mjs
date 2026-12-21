@@ -75,18 +75,43 @@ export function vacancyLabel(row) {
 export function hasEmail(row) {
   return /^[^\s<>@?]+@[^\s<>@?]+\.[^\s<>@?]+$/.test(row.email || '');
 }
-export function matches(row,filters){
-  if (filters.contact === 'phone' && !row.phone?.trim()) return false;
-  if (filters.contact === 'email' && !hasEmail(row)) return false;
-  const fold = value => value.normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase().replaceAll('ı', 'i').replace(/[\s\p{P}]+/gu,'');
-  // An area such as C1A can also occur *inside* an unrelated code
-  // (L0C 1A0). Anchor postal searches to the published postal field.
+const foldSearch = value => value.normalize('NFKD').replace(/\p{M}+/gu, '')
+  .toLowerCase().replaceAll('ı', 'i').replace(/[\s\p{P}]+/gu,'');
+const searchText = row => foldSearch([row.name,row.source_name,row.address,row.city,row.postal].join(' '));
+const communityKey = row => row.province.toLowerCase() + '-' + localityKey(row.city);
+
+// One index per immutable directory. Keep normalized text out of the export,
+// and never reuse fields from another capture with the same provider IDs.
+export function searchIndex(rows) {
+  const index = new WeakMap();
+  for (const row of rows) index.set(row,{text:searchText(row), key:communityKey(row), postal:postalSearch(row.postal)});
+  return index;
+}
+
+function providerFilter(filters, index) {
   const postal = postalSearch(filters.q);
-  if (postal && !postalSearch(row.postal).startsWith(postal)) return false;
-  const q = !postal && fold(filters.q || '');
-  const hay=q && fold([row.name,row.source_name,row.address,row.city,row.postal].join(' '));
-  const inCommunity = !filters.community || row.province.toLowerCase() + '-' + localityKey(row.city) === filters.community;
-  return (!filters.language || offersLanguage(row, filters.language)) && inCommunity && (!q||hay.includes(q))&&(!filters.province||row.province===filters.province)&&(!filters.age||row.ages[filters.age]===true)&&(!filters.program||row.programs[filters.program]===true)&&(!filters.hours||row.operating[filters.hours]===true)&&(!filters.vacancy||filters.vacancy==='reported'&&row.vacancy===true||filters.vacancy==='unmarked'&&row.vacancy===false||filters.vacancy==='unknown'&&row.vacancy==null)&&(!filters.saved||filters.saved.includes(row.id));
+  const q = !postal && foldSearch(filters.q || '');
+  const saved = filters.saved && new Set(filters.saved);
+  return row => {
+    if (filters.province && row.province !== filters.province) return false;
+    if (saved && !saved.has(row.id)) return false;
+    if (filters.contact === 'phone' && !row.phone?.trim()) return false;
+    if (filters.contact === 'email' && !hasEmail(row)) return false;
+    const entry = index?.get(row);
+    // An area such as C1A can also occur inside an unrelated postal code.
+    if (postal && !(entry?.postal ?? postalSearch(row.postal)).startsWith(postal)) return false;
+    if (q && !(entry?.text ?? searchText(row)).includes(q)) return false;
+    if (filters.community && (entry?.key ?? communityKey(row)) !== filters.community) return false;
+    return (!filters.language || offersLanguage(row,filters.language)) &&
+      (!filters.age || row.ages[filters.age] === true) &&
+      (!filters.program || row.programs[filters.program] === true) &&
+      (!filters.hours || row.operating[filters.hours] === true) &&
+      (!filters.vacancy || filters.vacancy==='reported' && row.vacancy===true ||
+        filters.vacancy==='unmarked' && row.vacancy===false || filters.vacancy==='unknown' && row.vacancy==null);
+  };
+}
+export function matches(row, filters) {
+  return providerFilter(filters)(row);
 }
 // Missing groups are leads to check, never positive search matches. Broad
 // under-three data can rule out an infant/toddler lead but cannot confirm it.
@@ -97,11 +122,12 @@ function ageFit(row, age) {
   return 1;
 }
 
-export function ageResults(rows, filters) {
+export function ageResults(rows, filters, index) {
   const {age, ...others} = filters;
+  const include = providerFilter(others,index);
   const groups = {listed:[], ask:[], openings:[]};
   for (const row of rows) {
-    if (!matches(row, others)) continue;
+    if (!include(row)) continue;
     const fit = ageFit(row, age);
     if (fit === 0) {
       groups.listed.push(row);

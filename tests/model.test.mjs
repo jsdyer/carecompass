@@ -227,3 +227,16 @@ test('postal searches do not leak across postal boundaries, addresses or provide
     assert.equal(matches({...row,postal:code+' 1K4'},{q:code,province:'BC'}),false);
   }
 });
+
+test('a capture index preserves free-text, postal, community, age and shortlist semantics', async ()=>{
+  const {searchIndex}=await import('../web/model.mjs');
+  const other={...row,id:'qc-2',name:'Crèche des Îles',province:'QC',city:'Montréal',postal:'H2X 1A1',ages:{}};
+  const rows=[row,other], original=structuredClone(rows);
+  const index=searchIndex(rows);
+  for(const filters of [{q:'îles'}, {q:'creche'}, {q:'b3j-1a1'}, {q:'H2X'}, {q:'1A1'},
+    {community:'qc-montreal'}, {q:'montreal',saved:[other.id]}, {age:'under36'}, {saved:[]}]){
+    assert.deepEqual(ageResults(rows,filters,index),ageResults(rows,filters));
+  }
+  assert.deepEqual(rows,original);
+  assert.deepEqual(ageResults([{...row,name:'Updated'}],{q:'Updated'},index).listed.map(x=>x.id),[row.id]);
+});

@@ -1,34 +1,67 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="{{DESCRIPTION}}"><title>Find licensed child care by province, territory and community · CoolCode</title><meta name="theme-color" content="#692143"><link rel="icon" href="./care-pin.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./vendor/leaflet.css">{{VISIT_COUNTER}}</head><body data-tool-id="{{TOOL_ID}}"><header>
-<a href="https://coolcode.ca/">CoolCode / Family &amp; places</a>
-<div class="mast">
-  <div class="identity"><h1>{{TITLE}}</h1><p>Find licensed child care near you</p></div>
-  <div class="context"><p>Save places to call on this device. Ask providers to confirm openings.</p>
-  <p class="intro small" data-coolcode-commitments>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></p></div>
-</div>
-</header><main><noscript><style>.searchpanel,.filter-panel,.directory-actions,.toolbar,.capture-tools:has(#open-capture),#clear-saved{display:none}</style><p class="notice"><a href="./records/">Browse child-care community guides</a> or <a href="#official-directory-list">open your provincial or territorial directory</a>. The interactive search and private shortlist require JavaScript.</p></noscript><div id="archive" class="notice" hidden><strong id="archive-description"></strong> <button class="quiet" id="restore-directory" type="button">Back to published directory</button></div>
-<section class="searchpanel" aria-label="Find child care">
-<div class="location"><label>Community, postal code or provider<input id="query" type="search" enterkeyhint="search" placeholder="Try Richmond, BC or Halifax" autocomplete="off" aria-describedby="location-hint"></label>
-<div id="place-options" role="group" aria-label="Search by exact community" hidden></div></div>
-<label>Province or territory<select id="province"><option value="">All regions</option>{{PROVINCE_OPTIONS}}</select></label>
-<label>Community<select id="community"><option value="">Choose a community</option>{{COMMUNITY_OPTIONS}}</select></label>
-<label>Age group<select id="age" aria-describedby="age-supplied age-coverage"><option value="">Any age / unknown</option><option value="under36">Under 3 years</option><option value="infant">Infant</option><option value="toddler">Toddler</option><option value="preschool">Preschool age</option><option value="school">School age</option></select><span class="small" id="age-supplied" hidden></span><span class="small" id="age-coverage" hidden></span></label>
-<div class="search-links">
-  <span id="location-hint">Choose a suggestion to search only that community. Search text stays on this device.</span>
-  <details><summary id="coverage-count">Searchable directories</summary><p id="coverage-names">{{PROVINCE_NAMES}}</p></details>
-  <a href="./records/">Community guides</a>
-  <a href="#official-directory-list">Official directories</a>
-  <a href="./alberta-history/">Alberta inspections and capacity since 2015</a>
-  <a href="./bc-child-care-funding/">Who pays B.C. daycare fees?</a>
-</div>
-<button id="browse-province" hidden>Browse this province or territory</button>
-<button id="see-results" hidden>View results</button>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="{{DESCRIPTION}}"><title>Find licensed child care by province, territory and community · CoolCode</title><meta name="theme-color" content="#692143"><link rel="icon" href="./care-pin.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./vendor/leaflet.css"><link rel="stylesheet" href="./finder.css">
+<link rel="stylesheet" href="./compare.css">
+<link rel="preload" href="./fonts/Fraunces_700Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./walk-to-care.webp" as="image">
+{{VISIT_COUNTER}}</head><body data-tool-id="{{TOOL_ID}}">
+<a class="skip-link" href="#query">Skip to child care search</a>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute">
+  <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21C9 18 2 14 2 8.4C2 3 8 1 12 6c4-5 10-3 10 2.4C22 14 15 18 12 21Z"/></symbol>
+  <symbol id="magnify" viewBox="0 0 24 24"><circle cx="10.4" cy="10.4" r="7.3"/><path d="m16 16 5.5 5.5"/></symbol>
+</svg>
+<header class="welcome">
+  <div class="welcome-text">
+    <div class="brand">{{TITLE}}</div>
+    <h1>Find child care <span>near you.</span></h1>
+    <p>Compare licensed providers across Canada and save a list of places to call.</p>
+  </div>
+  <div class="scene" aria-hidden="true"></div>
+</header>
+<main data-no-coolcode-discovery>
+<noscript><style>#finder,.finder-return,.toolbar,.capture-tools:has(#open-capture),#clear-saved{display:none}</style><p class="notice"><a href="./records/">Browse child-care community guides</a> or <a href="#official-directory-list">open your provincial or territorial directory</a>. The interactive search and private shortlist require JavaScript.</p></noscript><div id="archive" class="notice" hidden><strong id="archive-description"></strong> <button class="quiet" id="restore-directory" type="button">Back to published directory</button></div>
+
+<section id="finder" aria-label="Find child care">
+  <div class="inputs">
+    <div class="location">
+      <label for="query">Community, postal code or provider</label>
+      <input id="query" type="search" enterkeyhint="search" placeholder="Try Halifax, NS or V3A 4G4" autocomplete="off" aria-describedby="location-hint" aria-controls="place-options">
+      <div id="place-options" role="group" aria-label="Search by exact community" hidden></div>
+    </div>
+    <label class="region-field">Province or territory<select id="province"><option value="">All regions</option>{{PROVINCE_OPTIONS}}</select></label>
+    <label class="town-field">Community<select id="community"><option value="">All</option>{{COMMUNITY_OPTIONS}}</select></label>
+    <label class="age-field">Age group<select id="age" aria-describedby="age-supplied age-coverage"><option value="">Any age</option><option value="under36">Under 3 years</option><option value="infant">Infant</option><option value="toddler">Toddler</option><option value="preschool">Preschool age</option><option value="school">School age</option></select></label>
+    <div class="search-cta">
+      <button id="browse-regions" type="button" aria-controls="regions" aria-expanded="false" disabled><svg class="icon" aria-hidden="true"><use href="#magnify"/></svg> <span>Loading…</span></button>
+      <button id="browse-province" hidden>Browse this province or territory</button>
+      <button id="see-results" hidden>View results</button>
+    </div>
+  </div>
+  <p id="location-hint" class="sr-only">Choose a suggestion for that community only. Press Enter to search addresses and names too. Search text stays on this device.</p>
+  <div class="finder-tools">
+    <details id="filter-panel" class="filter-panel"><summary aria-label="More filters for phone, email, services and openings"><svg class="icon" aria-hidden="true"><use href="#sliders"/></svg> More filters<span id="extra-count" hidden></span></summary><div class="service-filters"><label>How to reach providers<select id="contact"><option value="">All listings</option><option value="phone">Phone listed</option><option value="email">Email listed</option></select></label><label id="language-field" hidden>Language of service<select id="language"><option value="">Any language</option><option value="english">English (includes bilingual)</option><option value="french">French (includes bilingual)</option><option value="bilingual">Bilingual only</option></select></label><label>Program<select id="program"><option value="">Any program</option><option value="full_day">Full day</option><option value="part_day">Part day</option><option value="daycare">Daycare program</option><option value="preschool">Licensed preschool</option><option value="school">School age</option></select></label><label>Hours and days<select id="hours"><option value="">Any / unknown</option><option value="weekday">Weekdays</option><option value="weekend">Weekends</option><option value="overnight">Overnight</option><option value="early">Before 6 am</option><option value="late">After 7 pm</option></select></label><label>Opening reports<select id="vacancy"><option value="">Any / unknown</option><option value="reported">Opening reported (check date)</option><option value="unmarked">No opening marked</option><option value="unknown">No status supplied</option></select></label></div></details>
+
+    <div class="directory-actions">
+      <label class="check"><input type="checkbox" id="saved-only">Saved only <span id="saved-count">0</span></label>
+      <button id="reset" class="quiet" type="button">Clear search</button>
+    </div>
+    <details class="coverage"><summary id="coverage-count">Searchable directories</summary><p id="coverage-names">{{PROVINCE_NAMES}}</p></details>
+  </div>
+  <div id="applied-filters" hidden></div>
+  <div class="age-notes">
+    <p class="small" id="age-supplied" hidden></p>
+    <p class="small" id="age-coverage" hidden></p>
+  </div>
+  <div id="regions" hidden><h2>Browse by province or territory</h2><div></div></div>
 </section>
-<details id="filter-panel" class="filter-panel"><summary>More filters for phone, email, services and openings</summary><div class="searchpanel service-filters"><label>How to reach providers<select id="contact"><option value="">All listings</option><option value="phone">Phone listed</option><option value="email">Email listed</option></select></label><label id="language-field" hidden>Language of service<select id="language"><option value="">Any language</option><option value="english">English (includes bilingual)</option><option value="french">French (includes bilingual)</option><option value="bilingual">Bilingual only</option></select></label><label>Program<select id="program"><option value="">Any program</option><option value="full_day">Full day</option><option value="part_day">Part day</option><option value="daycare">Daycare program</option><option value="preschool">Licensed preschool</option><option value="school">School age</option></select></label><label>Operating pattern<select id="hours"><option value="">Any / unknown</option><option value="weekday">Weekdays</option><option value="weekend">Weekends</option><option value="overnight">Overnight</option><option value="early">Before 6 am</option><option value="late">After 7 pm</option></select></label><label>Opening reports<select id="vacancy"><option value="">Any / unknown</option><option value="reported">Opening reported (check date)</option><option value="unmarked">No opening marked</option><option value="unknown">No status supplied</option></select></label></div></details>
-<div class="directory-actions"><label class="check"><input type="checkbox" id="saved-only">Only saved matches <span id="saved-count"></span></label><button id="reset" class="quiet">Clear search</button></div>
+<div class="hints">
+  <div id="examples" role="group" aria-label="Example community searches" hidden></div>
+  <span class="privacy">Search text stays on this device</span>
+</div>
 <details id="call-sheet" hidden>
-<summary>Compare all saved providers and plan calls <span hidden class="private review-tag" id="change-count"></span></summary>
+<summary><svg class="icon" aria-hidden="true"><use href="#heart"/></svg> <span>Compare all saved providers and plan calls</span> <span hidden class="private review-tag" id="change-count"></span></summary>
 <h2>My child-care calls</h2>
-<p>All saved providers in this directory appear here, even outside your current search. Contact status comes from your shortlist. Shared numbers appear together. Ask about each location separately. Printing omits your notes, replies and dates for follow-up.</p>
+<div id="comparison" class="private" hidden></div>
+<p>This includes saved providers outside your search. Shared numbers appear together. Ask about each location separately. Your notes, replies and follow-up dates stay off the printed sheet.</p>
 <div class="sheet-settings private">
 <label>Prioritize an age group<select id="sheet-age"><option value="search">Use search age</option><option value="">Any age</option></select></label>
 <p id="order-hint"></p>
@@ -48,7 +81,7 @@
 </div>
 <div id="sheet-list"></div>
 </details>
-<div class="toolbar"><p id="status" role="status" tabindex="-1">Loading the published directories…</p><button id="show-map" aria-controls="map-panel" aria-expanded="false" class="quiet" hidden>Show map</button><button id="export" class="quiet">Export shortlist CSV</button></div>
+<div class="toolbar"><p id="status" role="status" tabindex="-1">Loading the published directories…</p><button id="show-map" aria-controls="map-panel" aria-expanded="false" class="quiet" hidden>Show map</button><button id="export" class="quiet" hidden>Export shortlist CSV</button></div>
 <div id="exact-options" hidden></div>
 <div id="postal-options" class="notice" hidden></div>
 <p id="filter-change" class="notice" hidden></p>
@@ -70,4 +103,23 @@
 </div>
 <p class="small" id="opening-summary"></p>
 </div>
-<div id="scope-note" class="notice" hidden></div><p id="storage-status" role="status" class="small"></p><p class="small" id="map-status" role="status" hidden></p><div id="map-panel" hidden><p class="small">Map tiles are from OpenStreetMap. Locations may be approximate. Larger points group several listings.</p><p id="tile-warning" class="notice" role="status" hidden>Some map tiles could not load. You can still select a point or use the provider list below.</p><div id="map" aria-label="Child care facilities map"></div></div><div id="results" class="cards"></div><button id="more" hidden>Show more facilities</button><details id="official-directory-list" class="capture-tools"><summary>Official provincial and territorial child-care directories</summary><div id="official-directories">{{LOOKUP_LINKS}}</div></details><details class="capture-tools"><summary>Save or reopen a directory capture</summary><p class="small">Export the public directory to keep its dates and coverage. Reopen that JSON later to compare an earlier edition; your private shortlist is separate.</p><button id="save-capture" class="quiet">Download directory JSON</button><label>Open a saved directory JSON<input id="open-capture" type="file" accept="application/json,.json"></label><p id="capture-feedback" role="status"></p></details><section class="sources"><h2>About the child-care directories</h2><p>Each province or territory publishes different details. Vacancy reports can change at any time. Listings without an opening status need a call to confirm availability.</p><div id="sources">{{SOURCE_LINKS}}</div><p>Age filters use each source’s published groups. For Newfoundland and Labrador, Under 3 uses a published minimum age below 36 months; read the exact range before calling. Missing fields stay unknown. Licence capacity is not the number of open spaces.</p><p>Search and filtering happen on this device. Choose “Add to shortlist” to save a provider. This browser stores your private notes, call outcomes and follow-up dates. The shortlist CSV includes these private details. For comparisons, the browser also stores the public listing name, address, capacity, dates and B.C. opening reports when available. To find nearby buses for eligible B.C. listings, this browser downloads public stop and timetable data from CoolCode. Only the route and stop go to Transit Receipt when you follow a link. The inquiry template stays in this tab unless you copy it. It does not sync across devices. Map tiles and links you open contact their providers. Do not add children’s names or sensitive details.</p><button id="clear-saved" class="quiet">Delete my shortlist</button></section></main><footer><a href="{{SOURCE_URL}}">Source code</a><span>{{ISSUE_LINK}}</span><span>Independent tool; not a government service.</span></footer><script src="./vendor/leaflet.js"></script><script type="module" src="./app.mjs"></script></body></html>
+<div id="scope-note" class="notice" hidden></div><p id="storage-status" role="status" class="small"></p><p class="small" id="map-status" role="status" hidden></p><div id="map-panel" hidden><p class="small">Locations may be approximate. Select a point for contacts. Larger points group several listings. Map tiles come from OpenStreetMap.</p><p id="tile-warning" class="notice" role="status" hidden>Some map tiles could not load. You can still select a point or use the provider list below.</p><div id="map" aria-label="Child care facilities map"></div></div><div id="recovery" hidden></div>
+<div id="results" class="cards"></div><button id="more" hidden>Show more facilities</button><div class="finder-return" hidden>
+  <button id="edit-search" type="button" class="quiet"><svg class="icon" aria-hidden="true"><use href="#sliders"/></svg>Edit search</button>
+  <button id="open-list" type="button" aria-controls="call-sheet" hidden><svg class="icon" aria-hidden="true"><use href="#heart"/></svg><span></span></button>
+</div>
+<nav class="guides" aria-label="Child care resources">
+  <div class="guide-heading"><h2>Child care resources</h2><a href="#official-directory-list">Official directories</a></div>
+  <div>
+    <a href="./records/"><span class="drawing map-drawing"></span><strong>Community guides</strong><span>Browse services and contacts by community.</span></a>
+    <a href="./bc-child-care-funding/"><span class="drawing fees-drawing"></span><strong>B.C. fee calculator</strong><span>See how funding could change your monthly bill.</span></a>
+    <a href="./alberta-history/"><span class="drawing history-drawing"></span><strong>Alberta inspections</strong><span>Check inspection records and licensed capacity since 2015.</span></a>
+  </div>
+</nav>
+<div class="commitments">
+  <p class="small" data-coolcode-commitments>No CoolCode account · No ads · <a href="/about/#our-commitments">How CoolCode works</a></p>
+</div>
+<details id="official-directory-list" class="capture-tools"><summary>Official provincial and territorial child-care directories</summary><div id="official-directories">{{LOOKUP_LINKS}}</div></details><details class="capture-tools"><summary>Save or reopen a directory capture</summary><p class="small">Export the public directory to keep its dates and coverage. Reopen that JSON later to compare an earlier edition; your private shortlist is separate.</p><button id="save-capture" class="quiet">Download directory JSON</button><label>Open a saved directory JSON<input id="open-capture" type="file" accept="application/json,.json"></label><p id="capture-feedback" role="status"></p></details><section class="sources">
+<h2>About the child-care directories</h2><p>Each province or territory publishes different details. Vacancy reports can change at any time. Listings without an opening status need a call to confirm availability.</p><details class="source-details" id="source-dates"><summary>Source dates, coverage and licences</summary>
+<div id="sources">{{SOURCE_LINKS}}</div></details><p>Age filters use each source’s published groups. For Newfoundland and Labrador, Under 3 uses a published minimum age below 36 months; read the exact range before calling. Missing fields stay unknown. Licence capacity is not the number of open spaces.</p><details class="source-details"><summary>Privacy and saved information</summary><p>Search and filtering happen on this device. Choose “Add to shortlist” to save a provider. This browser stores your private notes, call outcomes and follow-up dates. The shortlist CSV includes these private details. For comparisons, the browser also stores the public listing name, address, capacity, dates and B.C. opening reports when available. To find nearby buses for eligible B.C. listings, this browser downloads public stop and timetable data from CoolCode. Only the route and stop go to Transit Receipt when you follow a link. The inquiry template stays in this tab unless you copy it. It does not sync across devices. Map tiles and links you open contact their providers. Do not add children’s names or sensitive details.</p><button id="clear-saved" class="quiet">Delete my shortlist</button></details></section></main>
+<footer><a href="https://coolcode.ca/">CoolCode</a><a href="{{SOURCE_URL}}">Source code</a><span>{{ISSUE_LINK}}</span><span>Independent of government.</span></footer><script src="./vendor/leaflet.js"></script><script type="module" src="./app.mjs"></script></body></html>

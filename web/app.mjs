@@ -1,7 +1,9 @@
+import {renderComparison} from './compare.mjs';
+import {setupFinder} from './finder.mjs';
 import {canFindStops,busPanel} from './nearby.mjs';
 import {snapshot,inspectionPanel,reviewRows,renderChanges,verifyHistoryDigest} from './changes.mjs';
 import {showTownLink,locationIndex,placeOptions} from './community.mjs';
-import {postalSearch,postalCoverage,providerLookup,latestOpening,manitobaNotice,comparisonDetails,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
+import {searchIndex,postalSearch,postalCoverage,providerLookup,latestOpening,manitobaNotice,comparisonDetails,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 try {
 const [config, words, initialCapture] = await Promise.all(
@@ -23,8 +25,9 @@ function selectValue(id, value) {
 const publishedNames = new Map(Array.from($('province').options, o => [o.value, o.textContent]));
 let localityKeys;
 const guideOptions = new Map(Array.from($('community').options).filter(o=>o.value).map(o=>[o.value,o]));
-let locations;
+let locations, index;
 const ageCoverage = new Map();
+const finder = setupFinder({showSheet, jumpToResults});
 function ensureTown(place) {
   if (!place || Array.from($('community').options).some(o=>o.value===place.key)) return;
   const group = el('optgroup');
@@ -77,12 +80,14 @@ function showLocalGuides(key) {
   box.hidden = !guide;
   fees.hidden = !guide?.dataset.fees;
   if (!guide) return;
-  const a = el('a',guide.textContent+' child care guide');
+  const a = el('a','Child care guide');
+  a.setAttribute('aria-label',guide.textContent+' child care guide');
   a.href = './records/'+key+'/';
   a.referrerPolicy = 'no-referrer';
   box.append(a);
   if (guide.dataset.fees) {
-    const fee = el('a','Compare fees in '+new URL(guide.dataset.fees, location.href).searchParams.get('region'));
+    const fee = el('a','Compare fees');
+    fee.setAttribute('aria-label','Compare fees in '+new URL(guide.dataset.fees, location.href).searchParams.get('region'));
     fee.href = './'+guide.dataset.fees;
     fee.referrerPolicy = 'no-referrer';
     fees.append(fee);
@@ -110,6 +115,8 @@ function updateCaptureCoverage() {
     ageCoverage.set(row.province, scope);
   }
   directoryRows = locations.directory.sort(compareProviders);
+  index = searchIndex(directoryRows);
+  finder.setPlaces(names, ageCoverage, locations.places, config.example_communities, data===initialCapture);
   cities = new Map(Object.values(config.community_guides).flatMap(regions =>
     Object.values(regions).flat().map(name => [name.toUpperCase(), name])));
   localityKeys = new Set(directoryRows.map(r => r.province.toLowerCase() + '-' + localityKey(r.city)));
@@ -142,7 +149,7 @@ function updateServiceCoverage() {
     if (select.selectedOptions[0]?.disabled) select.value = '';
     select.disabled = Array.from(select.options).every(option => !option.value || option.disabled);
     select.options[0].textContent = select.disabled ? 'Not supplied in this directory' :
-      {age:'Any age / unknown', program:'Any program', hours:'Any / unknown', vacancy:'Any / unknown'}[id];
+      {age:'Any age', program:'Any program', hours:'Any / unknown', vacancy:'Any / unknown'}[id];
   }
   const contact = $('contact');
   for (const [value, label, count] of [
@@ -363,9 +370,15 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
   node.append(contacts);
   if (data===initialCapture && hasPoint(row) && canFindStops(row)) node.append(busPanel(row));
   const button = el('button', saved[row.id] ? 'Remove from shortlist' : 'Add to shortlist', saved[row.id] ? 'quiet' : '');
+  button.setAttribute('aria-pressed',String(!!saved[row.id]));
   button.dataset.shortlist = row.id;
   button.addEventListener('click', () => {
-    if (saved[row.id]) delete saved[row.id];
+    if (saved[row.id]) {
+      const {note,status,reply,followUp} = saved[row.id];
+      if ((note || reply || followUp || status !== 'To contact') &&
+          !confirm('Remove '+presentText(row.name,words)+' and delete its notes and call history from this device?')) return;
+      delete saved[row.id];
+    }
     else saved[row.id] = {status:'To contact', note:'', updated:new Date().toISOString(),
       ...(data===initialCapture ? snapshot(row,data.sources.find(s=>s.id===row.source)) : {})};
     persist();
@@ -376,13 +389,8 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
   });
   node.append(button);
   if (data===initialCapture && saved[row.id]) {
-    const review=el('button','Compare saved listings','quiet');
-    review.addEventListener('click',()=>{
-      $('call-sheet').open=true;
-      renderSheet();
-      $('call-sheet').querySelector('summary').focus();
-      $('call-sheet').scrollIntoView({block:'start'});
-    });
+    const review=el('button', $('comparison').hidden ? 'Call plan and updates' : 'Compare saved listings','quiet');
+    review.addEventListener('click',()=>showSheet(row.id));
     node.append(document.createTextNode(' '),review);
   }
   if(saved[row.id]){const form=el('div',undefined,'plan');const label=el('label','Contact status'),select=el('select');for(const status of ['To contact','Contacted','Waitlisted','Visit booked','Place offered','Not a fit']){const o=el('option',status);o.value=status;select.append(o);}select.value=saved[row.id].status;label.append(select);const notes=el('label','Private contact notes'),textarea=el('textarea');textarea.value=saved[row.id].note;textarea.placeholder='Fees, next call, questions…';textarea.maxLength=3000;notes.append(textarea);for(const input of [select,textarea])input.addEventListener(input===textarea?'input':'change',()=>{Object.assign(saved[row.id],{status:select.value,note:textarea.value,updated:new Date().toISOString()});persist();if(input===select)renderSheet();});form.append(label,notes);node.append(form);}return node;
@@ -405,7 +413,9 @@ function renderCounts() {
     const button = $('quick-'+value);
     const active = $(id).value === value;
     const anyAge = value === 'reported' && !!$('age').value;
-    button.hidden = !active && (!counts[value] || !!$(id).value || anyAge);
+    // Avoid a no-op filter where every match already has that contact method.
+    const alreadyAll = value !== 'reported' && counts[value] === filtered.length && !!$('community').value;
+    button.hidden = !active && (!counts[value] || !!$(id).value || anyAge || alreadyAll);
     button.setAttribute('aria-pressed',String(active));
     button.textContent = (anyAge ? 'Reports for any age' : label)+' · '+counts[value].toLocaleString('en-CA')+(active?' ×':'');
     button.title = active ? 'Remove this filter' : 'Show only these listings';
@@ -526,10 +536,35 @@ function sheetEntry({row,ageFit,days},age,shared,rows) {
   if (row.ab_history) entry.append(inspectionPanel(row,source,link,data===initialCapture ? saved[row.id].baseline : undefined,data===initialCapture));
   const checked=source?.checked_at || data.checked_at;
   if(typeof checked==='string') entry.append(el('p','Directory check · '+checked.slice(0,10),'small'));
-  entry.append(responseFields(row,rows),
+  entry.append(responseFields(row,rows));
+  if (rows.length>1) {
+    const back = el('button','Back to comparison','quiet private back-to-compare');
+    back.type='button';
+    back.addEventListener('click',()=>{
+      const toggle = $('compare-toggle');
+      if (toggle.getAttribute('aria-expanded')==='false') toggle.click();
+      toggle.focus({preventScroll:true});
+      toggle.scrollIntoView({block:'start'});
+    });
+    entry.append(back);
+  }
+  entry.append(
     el('p','Start or waitlist ____________________','write-in'),el('p','Monthly cost ______________________','write-in'),
     el('p','Follow up _________________________','write-in'));
   return entry;
+}
+function showSheet(providerId) {
+  $('call-sheet').open=true;
+  renderSheet();
+  const toggle = $('compare-toggle');
+  if (toggle && toggle.getAttribute('aria-expanded')==='false') toggle.click();
+  const columns = Array.from($('comparison').querySelectorAll('select'));
+  if (providerId && columns.length===2 && !columns.some(column=>column.value===providerId)) {
+    columns[1].value=providerId;
+    columns[1].dispatchEvent(new Event('change'));
+  }
+  $('call-sheet').querySelector('summary').focus({preventScroll:true});
+  $('call-sheet').scrollIntoView({block:'start'});
 }
 function renderSheet() {
   const total = Object.keys(saved).length;
@@ -540,7 +575,11 @@ function renderSheet() {
   $('callback-list').replaceChildren();
   const counter=$('change-count');
   counter.hidden=true;
-  if (!total) return;
+  if (!total) {
+    $('call-sheet').open=false;
+    renderComparison($('comparison'),[],saved,words,cities);
+    return;
+  }
   const rows = directoryRows.filter(row => Object.hasOwn(saved,row.id));
   const entries=data===initialCapture ? reviewRows(rows,data.sources,saved) : [];
   const count=entries.filter(item=>item.attention).length;
@@ -548,7 +587,12 @@ function renderSheet() {
     counter.textContent=[count && count+' to review',total>rows.length && (total-rows.length)+' missing'].filter(Boolean).join(' · ');
     counter.hidden=false;
   }
-  if (!$('call-sheet').open) return;
+  if (!$('call-sheet').open) {
+    if (rows.length < 2) renderComparison($('comparison'),rows,saved,words,cities);
+    else $('comparison').hidden=false;
+    return;
+  }
+  renderComparison($('comparison'),rows,saved,words,cities);
   const age = preferredAge();
   if (entries.length) renderChanges($('changes'),entries,name=>presentText(name,words),(row,source)=>{
     const current=snapshot(row,source);
@@ -627,7 +671,7 @@ function showAgeResults(groups) {
   } else if (!listed.length) {
     message = 'No listing confirms this age. Try Providers to ask before ruling out this area.';
   } else {
-    message = ask.length ? ask.length.toLocaleString('en-CA')+(ask.length === 1 ? ' more listing lacks' : ' more listings lack')+' details for this age. Choose Providers to ask to check them separately.'
+    message = ask.length ? ask.length.toLocaleString('en-CA')+(ask.length === 1 ? ' listing has' : ' listings have')+' no details for this age. See Providers to ask.'
       : 'Call to confirm current openings for this age.';
   }
   if (ageView === 'listed' && openings.length)
@@ -651,7 +695,7 @@ function showPostalSearch(filters) {
   if (covered) message.push('Postal matches can include mailing addresses. Results are not ranked by distance.');
   box.append(el('p',message.join(' ')));
   if (code.length === 6) {
-    const wider = ageResults(directoryRows,{...filters,q:prefix})[ageView];
+    const wider = ageResults(directoryRows,{...filters,q:prefix},index)[ageView];
     if (wider.length > filtered.length) {
       const button = el('button','Search postal area '+prefix+' · '+wider.length.toLocaleString('en-CA'),'quiet');
       button.type = 'button';
@@ -686,7 +730,7 @@ function render() {
   const conflict = place && ((province && place.province !== province) || (community && place.key !== community));
   const filters = {q:place ? '' : q, province, community:place?.key || community, contact:$('contact').value, age:$('age').value, program:$('program').value, hours:$('hours').value,
     language:$('language').value, vacancy:$('vacancy').value, ...(usingShortlist ? {saved:Object.keys(saved)} : {})};
-  const groups = ageResults(active && !conflict ? directoryRows : [], filters);
+  const groups = ageResults(active && !conflict ? directoryRows : [], filters,index);
   filtered = groups[ageView];
   showPostalSearch(filters);
   const canShare = !usingShortlist && data===initialCapture;
@@ -696,7 +740,8 @@ function render() {
   showAgeResults(groups);
   const name = $('province').selectedOptions[0]?.textContent;
   $('browse-province').hidden = !province || !!q || !!community || hasServices || usingShortlist || browseProvince === province;
-  $('browse-province').textContent = 'Browse all '+name+' listings';
+  $('browse-province').textContent = 'Browse '+province;
+  $('browse-province').setAttribute('aria-label','Browse all '+name+' listings');
   const savedCount = Object.keys(saved).length;
   $('saved-count').textContent = savedCount.toLocaleString('en-CA');
   $('export').hidden = !savedCount;
@@ -704,8 +749,9 @@ function render() {
   const count = filtered.length.toLocaleString('en-CA');
   $('see-results').dataset.view = !filtered.length && ageView==='listed' && groups.ask.length ? 'ask' : ageView;
   $('see-results').textContent = $('see-results').dataset.view === 'ask' && ageView === 'listed'
-    ? 'See '+groups.ask.length.toLocaleString('en-CA')+' with age unconfirmed ↓'
-    : 'View '+count+(filtered.length === 1 ? ' result' : ' results')+' ↓';
+    ? groups.ask.length.toLocaleString('en-CA')+' age unconfirmed ↓'
+    : count+(filtered.length === 1 ? ' result' : ' results')+' ↓';
+  finder.update({active,province,community,q,savedCount,usingShortlist,serviceParams,empty:!filtered.length,conflict});
   renderCounts();
   renderSheet();
   const scope = $('scope-note');
@@ -793,9 +839,10 @@ function render() {
   $('results').replaceChildren(...filtered.slice(0,limit).map(card));
   const mapped = filtered.filter(hasPoint).length;
   $('show-map').hidden = !mapped;
+  $('show-map').setAttribute('aria-describedby','map-status');
   $('map-status').hidden = !filtered.length;
   $('map-status').textContent = mapped
-    ? mapped.toLocaleString()+' of '+filtered.length.toLocaleString()+' listings have map points. Select a point for contact details. Several providers can share one point.'
+    ? mapped.toLocaleString()+' of '+filtered.length.toLocaleString()+' listings have map points.'
     : 'No map points for these results. The directory has no usable public coordinates for these listings. Check the addresses and contacts below.';
   $('more').hidden = filtered.length <= limit;
   if (!active) {
@@ -805,7 +852,8 @@ function render() {
       : ageView === 'openings' ? (filtered.length === 1 ? ' dated opening report' : ' dated opening reports')
       : filtered.length === 1 ? ' matching facility' : ' matching facilities';
     const where = community ? ' in '+$('community').selectedOptions[0].textContent+', '+province
-      : place && !conflict ? ' in '+(guideOptions.get(place.key)?.textContent || presentText(place.city, words))+', '+place.province : '';
+      : place && !conflict ? ' in '+(guideOptions.get(place.key)?.textContent || presentText(place.city, words))+', '+place.province
+      : province ? ' in '+name : '';
     $('status').textContent = count+description+where+(savedCount ? ' · '+savedCount+' in your shortlist' : '');
     if (!filtered.length && !(groups.ask.length && ageView === 'listed')) $('results').append(el('p',conflict
       ? 'That community falls outside the selected location. Clear the community or region filter to search there.'
@@ -919,6 +967,9 @@ for (const id of ['query','province','community',...serviceParams,'saved-only'])
 }
 $('reset').addEventListener('click', () => {
   for (const id of ['query','province','community',...serviceParams]) $(id).value = '';
+  $('filter-panel').open = false;
+  $('filter-change').hidden = true;
+  ageView = 'listed';
   $('saved-only').checked = false;
   browseProvince = '';
   limit = config.page_size;
@@ -926,6 +977,7 @@ $('reset').addEventListener('click', () => {
   updateServiceCoverage();
   updatePublicLink();
   render();
+  $('query').focus();
 });
 $('more').addEventListener('click',()=>{limit+=config.page_size;render();});
 $('clear-saved').addEventListener('click',()=>{if(!Object.keys(saved).length || !confirm('Remove every saved provider and all private notes from this device?'))return;saved={};persist();render();});$('export').addEventListener('click',()=>{const blob=new Blob([csv(data.facilities,saved,data.sources)],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='carecompass-shortlist.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
@@ -1052,4 +1104,8 @@ $('open-capture').addEventListener('change',async()=>{
   }
 });
 
-} catch { $('status').textContent='The published directory could not load. Reload the page or open an official directory below.'; }
+} catch {
+  document.querySelector('main').classList.remove('awaiting-search');
+  $('browse-regions').hidden=true;
+  $('status').textContent='The published directory could not load. Reload the page or open an official directory below.';
+}

@@ -1,5 +1,6 @@
 {
   "page_size": 40,
+  "example_communities": ["bc-langley", "ab-calgary", "on-toronto", "ns-halifax"],
   "excluded_map_points": {
     "MB": [[-98.813876, 53.760861]]
   },

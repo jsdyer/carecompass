@@ -71,7 +71,8 @@ export function showTownLink(box,rows,query,selection) {
       const a=document.createElement('a');
       a.href='https://coolcode.ca/schoolcompass/?'+new URLSearchParams(target);
       a.referrerPolicy='no-referrer';
-      a.textContent=targets.length===1 ? 'Find schools in '+city+', '+target.province+' →' : city+', '+target.province+' →';
+      a.textContent=targets.length===1 ? 'Find schools →' : city+', '+target.province+' →';
+      if (targets.length===1) a.setAttribute('aria-label','Find schools in '+city+', '+target.province);
       return a;
     });
     box.replaceChildren();
