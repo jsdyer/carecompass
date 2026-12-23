@@ -1,0 +1,83 @@
+name: Verify independent source evidence
+on:
+  workflow_dispatch:
+    inputs:
+      receipt:
+        description: Compressed public evidence from the CoolCode collector
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: carecompass-independent-receipt
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: >-
+      github.repository == 'jsdyer/carecompass' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == 'jsdyer-coolcode-watchdog[bot]' &&
+      github.triggering_actor == 'jsdyer-coolcode-watchdog[bot]' &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      publication: ${{ steps.commit.outputs.publication }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Verify independent source evidence
+        run: python3 scripts/vps_receipt.py
+      - name: Validate updated public data
+        run: |
+          node --test tests/*.test.mjs
+          python3 -m unittest discover -s tests
+          python3 scripts/build.py
+      - name: Check the offline site in a browser
+        run: |
+          python3 -m pip install -r tests/browser-requirements.txt
+          CHROMIUM_PATH=/usr/bin/google-chrome python3 tests/browser_smoke.py
+      - name: Publish only validated changes
+        id: commit
+        run: |
+          git add -- web/data/latest.json web/data/status.json data/territory-checks/yt.json data/territory-checks/nu.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Confirm public sources from independent collection'
+          git push origin HEAD:main
+          echo "publication=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.commit.outputs.publication != ''
+        with:
+          path: dist
+  deploy:
+    needs: verify
+    if: needs.verify.outputs.publication != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Refuse to deploy over a newer main revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ needs.verify.outputs.publication }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$EXPECTED"
+      - uses: actions/deploy-pages@v5
+        id: publish

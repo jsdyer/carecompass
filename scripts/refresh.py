@@ -555,8 +555,8 @@ def seed_new_territories(previous, config):
     return prior
 
 
-def write_capture(data):
-    target = ROOT / 'web/data/latest.json'; target.parent.mkdir(exist_ok=True)
+def write_capture(data, *, root=None):
+    target = (root or ROOT) / 'web/data/latest.json'; target.parent.mkdir(exist_ok=True)
     temporary = target.with_suffix('.tmp')
     temporary.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n')
     temporary.replace(target)
@@ -567,7 +567,7 @@ def write_capture(data):
     status['sources'] = [{k: s[k] for k in ('id', 'record_count', 'checked_at', 'check_status', 'last_attempt_at', 'check_failed_at',
                               'check_error', 'finder_comparison', 'finder_groups', 'directory_comparison', 'directory_checked_at', 'directory_check_result',
                               'independent_checked_at', 'indexed_review_at', 'collection_method') if k in s} for s in data['sources']]
-    (ROOT / 'web/data/status.json').write_text(json.dumps(status, indent=2) + '\n')
+    target.with_name('status.json').write_text(json.dumps(status, indent=2) + '\n')
 
 
 if __name__ == '__main__':
