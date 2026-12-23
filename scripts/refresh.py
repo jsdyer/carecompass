@@ -396,8 +396,15 @@ def validate_records(rows, source):
 
 def retained_source(source, previous, error, attempted):
     old = next((s for s in (previous or {}).get('sources', []) if s['id'] == source['id']), None)
-    if old is None or any(old.get(k) != source.get(k) for k in ('endpoint', 'licence_url')):
+    if old is None:
         raise error
+    if any(old.get(k) != source.get(k) for k in ('endpoint', 'licence_url')):
+        # Only the reviewed GNWT cutover can retain a different source identity.
+        from territories import NT_LEGACY, NT_DIRECTORY, NT_TERMS
+        if (source['id'] != 'nt' or old.get('endpoint') != NT_LEGACY
+                or old.get('licence_url') != 'https://www.gov.nt.ca/terms'
+                or source['endpoint'] != NT_DIRECTORY or source['licence_url'] != NT_TERMS):
+            raise error
     rows = [r for r in previous['facilities'] if r.get('source') == source['id']]
     validate_records(rows, source)
     if len(rows) != old['record_count']:

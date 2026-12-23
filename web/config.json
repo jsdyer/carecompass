@@ -145,13 +145,13 @@
       "creator": "Government of the Northwest Territories",
       "province_name": "Northwest Territories",
       "name": "Northwest Territories licensed child-care directory",
-      "url": "https://www.ece.gov.nt.ca/en/childcare",
-      "endpoint": "https://www.ece.gov.nt.ca/en/childcare",
+      "url": "https://gnwt.ca/elcc/licensed-programs",
+      "endpoint": "https://gnwt.ca/elcc/licensed-programs",
       "minimum_records": 90,
-      "coverage": "Providers marked Open in the complete territorial directory, with public contact details and CCFR participation from the official profile. Open is a licensing status, not a vacancy. Unpublished home addresses and contacts remain absent. Ages, capacity and vacancies are not supplied.",
+      "coverage": "Providers marked Open in the complete territorial directory, with public contact details and CCFR participation from the official profile. Open is a licensing status, not a vacancy. Only the community and published contact channels are shown. No street address, age eligibility, capacity or vacancy is inferred.",
       "frequency": "Daily check of the territorial directory",
       "licence": "Non-commercial government copyright permission",
-      "licence_url": "https://www.gov.nt.ca/terms",
+      "licence_url": "https://gnwt.ca/terms-use",
       "attribution": "© Government of the Northwest Territories. Independent reproduction; not an official version."
     },
     {

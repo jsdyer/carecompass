@@ -22,7 +22,7 @@ def page_range(dom):
     return tuple(map(int, match.groups()))
 
 
-def collect_pages(url, expected, fetch, first=None):
+def collect_pages(url, expected, fetch, first=None, *, observe=None):
     """Follow only consecutive page numbers for this precise public filter."""
     found = []
     for page in range(40):
@@ -39,6 +39,8 @@ def collect_pages(url, expected, fetch, first=None):
             href = anchor.attrs.get('href', '')
             if not re.fullmatch(r'/childcare-establishment/[a-z0-9-]+|/node/[0-9]+', href):
                 raise ValueError('Unrecognized GNWT profile link')
+            if observe is not None:
+                observe(href, anchor.text(), row)
             found.append(href)
         more = [urljoin(url, a.attrs['href']) for a in dom.walk('a') if a.attrs.get('rel') == 'next']
         if end == total:
@@ -89,6 +91,9 @@ def review(fetch=download):
     data = json.loads((ROOT / 'web/data/latest.json').read_text())
     source = next(s for s in data['sources'] if s['id'] == 'nt')
     rows = [r for r in data['facilities'] if r['source'] == 'nt']
+    if source['endpoint'] == NT_DIRECTORY:
+        print('GNWT search comparison only', audit(fetch))
+        return
     if source['endpoint'] != NT_LEGACY or source['record_count'] != len(rows):
         raise ValueError('Expected the complete legacy GNWT capture')
     summary = audit(fetch)

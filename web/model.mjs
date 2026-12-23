@@ -257,7 +257,9 @@ export function comparisonDetails(source) {
     rows:['All results · ' + number(c.distinct) + ' distinct profile links in ' + number(c.reported) + ' rows',
       number(c.locations) + ' location searches · ' + number(c.location_distinct) + ' distinct links in ' + number(c.reported) + ' rows',
       number(c.shared) + ' links appeared in both searches'],
-    note:'Reviewed ' + c.reviewed_at.slice(0,10) + '. These counts describe links. The ' +
+    note:source.collection_method === 'gnwt' && source.check_status === 'verified'
+      ? 'Checked '+c.reviewed_at.slice(0,10)+'. After removing duplicates and checking any gaps by program type, we verified all '+number(c.reported)+' distinct profiles. '+number(source.record_count)+' were marked Open. This describes licensing status only.'
+      : 'Reviewed ' + c.reviewed_at.slice(0,10) + '. These counts describe links. The ' +
       number(source.record_count) + ' earlier listings keep their original verification date. Confirm operating status with the provider.'};
 }
 

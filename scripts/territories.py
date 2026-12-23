@@ -354,6 +354,9 @@ def collect_source(source):
         rows, details = yukon(raw, source)
         if yukon(download(source['endpoint']).decode(), source) != (rows, details):
             raise ValueError('Yukon directory changed during collection')
+    elif source['id'] == 'nt' and source['endpoint'] == NT_DIRECTORY:
+        from gnwt import northwest as verified_directory
+        rows, details = verified_directory(source, download)
     elif source['id'] == 'nt': rows, details = northwest(source)
     elif source['id'] == 'nu': rows, details = nunavut(source)
     else: raise ValueError('Unknown territorial adapter')

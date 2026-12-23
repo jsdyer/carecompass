@@ -806,7 +806,7 @@ function render() {
     if (s.check_status === 'retained') {
       const attempt = s.last_attempt_at ? ' on ' + s.last_attempt_at.slice(0,10) : '';
       notice = name + ' · The latest source check could not complete' + attempt + '. Showing the directory verified ' + date + '. ';
-      if (s.check_failed_at === 'directory_moved' || s.directory_comparison) notice += 'The NWT directory moved. Confirm listings and fees with the provider. ';
+      if (s.check_failed_at === 'directory_moved' || (s.directory_comparison && s.collection_method !== 'gnwt')) notice += 'The NWT directory moved. Confirm listings and fees with the provider. ';
       if (s.check_failed_at === 'interactive_registry') notice += 'Saskatchewan changed its search page. Check the official registry for current centres and contact details. ';
       if (s.check_failed_at === 'short_inventory') notice = name + ' · Showing the directory verified ' + date +
         '. We checked again' + attempt + '. ' + manitobaNotice(s) + ' ';
@@ -814,6 +814,8 @@ function render() {
         s.record_count.toLocaleString('en-CA') + ' listings and reuse terms on ' + s.independent_checked_at.slice(0,10) + '. ';
       if (s.indexed_review_at) notice += 'Indexed copies matched on review ' + s.indexed_review_at.slice(0,10) + '. ';
       if (s.check_failed_at === 'permission_page') notice += 'The automated check could not read the reuse terms. ';
+    } else if (s.id === 'nt' && s.collection_method === 'gnwt' && (province || active)) {
+      notice = 'Northwest Territories · Checked every linked program on '+date+'. New government profile IDs replaced the earlier directory. Recheck older shortlist entries before saving a current listing. ';
     } else if (s.refresh_method === 'browser_review') {
       notice = name + ' · Reviewed manually on ' + date + '. Later site builds do not update this date. ';
     } else continue;

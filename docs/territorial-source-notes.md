@@ -1,4 +1,4 @@
-# Territorial source review · November 29, 2026
+# Territorial source review
 
 Care Compass imports the public directories for Yukon, the Northwest Territories
 and Nunavut. Coverage means listed providers, not a census of every care arrangement
@@ -27,7 +27,13 @@ changed record layouts, duplicate identities or a newly marked closure require r
 
 ## Northwest Territories
 
-Source: [Licensed child-care directory](https://www.ece.gov.nt.ca/en/childcare).
+The [GNWT directory](https://gnwt.ca/elcc/licensed-programs) and [terms of use](https://gnwt.ca/terms-use) replaced the earlier site. The December 23, 2026 review found 121 rows but only 95 distinct links across the unfiltered pages. Location searches yielded 112 links. With 86 links shared across the two searches, the combined list contained 121 distinct profiles. Every location matched its reported count. The 121 separate government node IDs included one closed program. The other 120 profiles were marked open, including two without a published program type.
+
+Reconcile all pages twice and inspect the profile between passes. A repeated result must have identical listing fields. Supplemental public program-type filters can fill gaps. Every location and the territory must balance even after removing duplicates. Each profile must have a unique government node ID and match the directory name, community, program type and fee-reduction label. We use the node ID for the new record identifier. Check older shortlist entries manually to avoid moving private notes to a different provider. The new profiles supply a community for the address, and any listed program numbers and email. Personal contact names stay out of the capture. No child-care availability, street address, precise child age or capacity is inferred.
+
+### Earlier source reviewed November 29, 2026
+
+The original [licensed child-care directory](https://www.ece.gov.nt.ca/en/childcare) used a different table and profile layout.
 Read every offered page, verify page identity, size and unique provider profiles,
 then read public profiles for entries marked `Open`. This status is not a vacancy.
 Re-read the entire inventory after collection. The source advertises a government
@@ -41,7 +47,7 @@ otherwise unpublished contacts. No map coordinates, ages, capacity, vacancies or
 whole-directory edition date are inferred. Inspection-report dates do not date the
 provider profile or establish current availability.
 
-The current final page repeats Tetlitz Zheh Aboriginal Headstart with the same
+The earlier final page repeated Tetlitz Zheh Aboriginal Headstart with the same
 profile URL and conflicting CCFR values (`Yes` and `Free for families`). This one
 reviewed duplication is counted once, its subsidy value is left unconfirmed, and
 the result explains the conflict. Other duplicates, or changes to this pattern,
