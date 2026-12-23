@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "checked_at": "2026-12-14T07:42:45.504499+00:00",
-  "last_attempt_at": "2026-12-22T16:53:28.653517+00:00",
-  "record_count": 23001,
+  "last_attempt_at": "2026-12-23T08:16:40.726917+00:00",
+  "record_count": 22994,
   "retained_sources": [
     "yt",
     "nu",
-    "nt",
+    "ab",
     "mb"
   ],
   "automated_checked_at": "2026-12-14T07:42:45.504499+00:00",
@@ -19,7 +19,7 @@
       "record_count": 76,
       "checked_at": "2026-12-21T02:27:45.399968+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-22T16:53:28.653517+00:00",
+      "last_attempt_at": "2026-12-23T08:16:40.726917+00:00",
       "check_failed_at": "permission_page",
       "check_error": "Territorial source download failed: https://yukon.ca/en/copyright (HTTP Error 403: Forbidden)",
       "directory_check_result": "unavailable"
@@ -29,114 +29,115 @@
       "record_count": 55,
       "checked_at": "2026-12-21T02:28:09.847076+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-22T16:53:28.653517+00:00",
+      "last_attempt_at": "2026-12-23T08:16:40.726917+00:00",
       "check_failed_at": "permission_page",
       "check_error": "Territorial source download failed: https://www.gov.nu.ca/en/copyright (HTTP Error 403: Forbidden)"
     },
     {
       "id": "nt",
-      "record_count": 127,
-      "checked_at": "2026-12-17T17:41:21.710929+00:00",
-      "check_status": "retained",
-      "last_attempt_at": "2026-12-22T16:53:28.653517+00:00",
-      "check_failed_at": "directory_moved",
-      "check_error": "The NWT directory moved. New profile identities and pagination need review.",
+      "record_count": 120,
+      "checked_at": "2026-12-23T08:17:11.213379+00:00",
+      "check_status": "verified",
+      "last_attempt_at": "2026-12-23T08:16:40.726917+00:00",
       "directory_comparison": {
         "reported": 121,
-        "distinct": 85,
+        "distinct": 95,
         "locations": 21,
         "location_distinct": 112,
-        "shared": 76,
-        "reviewed_at": "2026-12-21T02:28:25.570708+00:00"
-      }
+        "shared": 86,
+        "supplemental": 0,
+        "reviewed_at": "2026-12-23T08:17:11.213313+00:00"
+      },
+      "collection_method": "gnwt"
     },
     {
       "id": "bc",
       "record_count": 6121,
-      "checked_at": "2026-12-22T16:55:19.268391+00:00",
+      "checked_at": "2026-12-23T08:17:27.931454+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-22T16:53:28.653517+00:00",
+      "last_attempt_at": "2026-12-23T08:16:40.726917+00:00",
       "collection_method": "arcgis"
     },
     {
       "id": "ns",
       "record_count": 338,
-      "checked_at": "2026-12-22T16:55:20.409417+00:00",
+      "checked_at": "2026-12-23T08:17:29.880330+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-22T16:53:28.653517+00:00"
+      "last_attempt_at": "2026-12-23T08:16:40.726917+00:00"
     },
     {
       "id": "nb",
       "record_count": 960,
-      "checked_at": "2026-12-22T16:55:22.296247+00:00",
+      "checked_at": "2026-12-23T08:17:36.112789+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-22T16:53:28.653517+00:00"
+      "last_attempt_at": "2026-12-23T08:16:40.726917+00:00"
     },
     {
       "id": "on",
       "record_count": 6368,
-      "checked_at": "2026-12-22T16:55:23.556547+00:00",
+      "checked_at": "2026-12-23T08:17:37.966979+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-22T16:53:28.653517+00:00"
+      "last_attempt_at": "2026-12-23T08:16:40.726917+00:00"
     },
     {
       "id": "ab",
       "record_count": 3087,
       "checked_at": "2026-12-22T16:55:25.278963+00:00",
-      "check_status": "verified",
-      "last_attempt_at": "2026-12-22T16:53:28.653517+00:00"
+      "check_status": "retained",
+      "last_attempt_at": "2026-12-23T08:16:40.726917+00:00",
+      "check_error": "HTTP Error 500: Internal Server Error"
     },
     {
       "id": "qc",
       "record_count": 3804,
-      "checked_at": "2026-12-22T16:55:26.333166+00:00",
+      "checked_at": "2026-12-23T08:17:46.481695+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-22T16:53:28.653517+00:00"
+      "last_attempt_at": "2026-12-23T08:16:40.726917+00:00"
     },
     {
       "id": "mb",
       "record_count": 1239,
       "checked_at": "2026-12-14T07:42:45.504499+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-22T16:53:28.653517+00:00",
+      "last_attempt_at": "2026-12-23T08:16:40.726917+00:00",
       "check_failed_at": "short_inventory",
-      "check_error": "Manitoba finder returned 544 records, below the required 900",
+      "check_error": "Manitoba finder returned 537 records, below the required 900",
       "finder_comparison": {
-        "reported": 544,
-        "open": 544,
-        "matched": 543
+        "reported": 537,
+        "open": 537,
+        "matched": 535
       },
       "finder_groups": [
         {
           "type": "Child care centre",
           "saved": 707,
-          "matched": 302
+          "matched": 296
         },
         {
           "type": "Family or group child care home",
           "saved": 437,
-          "matched": 191
+          "matched": 190
         },
         {
           "type": "Nursery school",
           "saved": 95,
-          "matched": 50
+          "matched": 49
         }
       ]
     },
     {
       "id": "nl",
       "record_count": 271,
-      "checked_at": "2026-12-22T16:55:44.704679+00:00",
+      "checked_at": "2026-12-23T08:18:14.796710+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-22T16:53:28.653517+00:00"
+      "last_attempt_at": "2026-12-23T08:16:40.726917+00:00"
     },
     {
       "id": "sk",
       "record_count": 440,
-      "checked_at": "2026-12-22T16:55:52.188730+00:00",
+      "checked_at": "2026-12-23T08:18:22.821713+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-22T16:53:28.653517+00:00",
+      "last_attempt_at": "2026-12-23T08:16:40.726917+00:00",
       "collection_method": "service_registry"
     },
     {
