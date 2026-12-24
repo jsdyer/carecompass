@@ -44,18 +44,59 @@ def validate(doc):
         codes.add(code)
 
 
+def read_table(archive, name, limit):
+    require(archive.namelist().count(name) == 1 and archive.getinfo(name).file_size < limit)
+    with archive.open(name) as f:
+        rows = csv.DictReader(io.TextIOWrapper(f, encoding='utf-8-sig', newline=''), strict=True)
+        require(rows.fieldnames and len(rows.fieldnames) == len(set(rows.fieldnames)))
+        for row in rows:
+            require(None not in row and None not in row.values())
+            yield row
+
+
+def require_service(archive, days):
+    weekdays = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
+    active = {day: set() for day in days}
+    if 'calendar.txt' in archive.namelist():
+        seen = set()
+        for row in read_table(archive, 'calendar.txt', 2_000_000):
+            key = row['service_id']
+            first, last = date.fromisoformat(row['start_date']), date.fromisoformat(row['end_date'])
+            require(key and key not in seen and first <= last and all(row[d] in ('0', '1') for d in weekdays))
+            seen.add(key)
+            for day in days:
+                if first <= day <= last and row[weekdays[day.weekday()]] == '1':
+                    active[day].add(key)
+    if 'calendar_dates.txt' in archive.namelist():
+        overrides = set()
+        for row in read_table(archive, 'calendar_dates.txt', 5_000_000):
+            key, day, kind = row['service_id'], date.fromisoformat(row['date']), row['exception_type']
+            require(key and kind in ('1', '2') and (key, day) not in overrides)
+            overrides.add((key, day))
+            if day in active:
+                if kind == '1':
+                    active[day].add(key)
+                else:
+                    active[day].discard(key)
+    require(all(active.values()))
+
+
 def compile_index(index, raw, now):
     require(index['source'] == SOURCE and index['source_notice'] == NOTICE
             and sha256(raw).hexdigest() == index['sha256'] and index['timezone'] in ('America/Vancouver', 'Etc/GMT+7'))
     with ZipFile(io.BytesIO(raw)) as z:
-        require(z.namelist().count('feed_info.txt') == 1 and z.getinfo('feed_info.txt').file_size < 10_000)
-        with z.open('feed_info.txt') as f:
-            feed, = csv.DictReader(io.TextIOWrapper(f, encoding='utf-8-sig', newline=''), strict=True)
         days = [date.fromisoformat(d) for d in index['days']]
-        require(index['version'] == feed['feed_version'] and days == sorted(set(days))
-                and now.astimezone(ZoneInfo(index['timezone'])).date() in days
-                and date.fromisoformat(feed['feed_start_date']) <= days[0] <= days[-1]
-                <= date.fromisoformat(feed['feed_end_date']))
+        require(days == sorted(set(days)) and now.astimezone(ZoneInfo(index['timezone'])).date() in days)
+        if 'feed_info.txt' in z.namelist():
+            feed, = read_table(z, 'feed_info.txt', 10_000)
+            require(index['version'] == feed['feed_version']
+                    and date.fromisoformat(feed['feed_start_date']) <= days[0] <= days[-1]
+                    <= date.fromisoformat(feed['feed_end_date']))
+        else:
+            # The hash still identifies the exact ZIP. Check the window independently
+            # against the service calendar, including holiday and signup exceptions.
+            require(index['version'] == 'unversioned')
+            require_service(z, days)
         require(z.namelist().count('stops.txt') == 1 and z.getinfo('stops.txt').file_size < 12_000_000)
         with z.open('stops.txt') as f:
             table = csv.DictReader(io.TextIOWrapper(f, encoding='utf-8-sig', newline=''), strict=True)
