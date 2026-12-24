@@ -25,17 +25,20 @@ def proof(source, rows):
 def collect():
     sources = configured()
     result = {}
+    last_error = None
     for code in CODES:
         try:
             # The normal adapter checks reproduction terms and repeated source
             # inventories. Nunavut also verifies all four reviewed PDF hashes.
             rows, detail = collect_source(sources[code])
         except (SourceUnavailable, OSError, ValueError) as error:
+            last_error = error
             print('Unable to confirm', code, type(error).__name__)
             continue
         result[code] = proof(detail, rows)
     if not result:
-        raise ValueError('No complete territorial checks')
+        # Expose the final failure to the local classifier only.
+        raise ValueError('No complete territorial checks') from last_error
     return result
 
 

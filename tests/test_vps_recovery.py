@@ -50,6 +50,13 @@ class TerritorialProofs(unittest.TestCase):
         with patch.object(vps,'collect_source',side_effect=ValueError('permission changed')):
             with self.assertRaises(ValueError):vps.collect()
 
+    def test_no_evidence_keeps_the_last_failure_for_local_diagnostics(self):
+        failure = vps.SourceUnavailable('private upstream detail')
+        with patch.object(vps, 'collect_source', side_effect=[ValueError('changed'), failure]), \
+                self.assertRaisesRegex(ValueError, '^No complete territorial checks$') as context:
+            vps.collect()
+        self.assertIs(context.exception.__cause__, failure)
+
     def test_exact_evidence_survives_later_automatic_failure(self):
         vps.apply({'yt':self.proofs['yt'],'nu':dict(self.proofs['nu'],count=2)},self.stamp)
         data=json.loads(self.path.read_text())
