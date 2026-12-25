@@ -230,3 +230,9 @@ with `reviewed_at` and a note describing the copies. See the Nunavut receipt.
 This adds context only. It never advances a full check date. Remove an obsolete
 review when replacing the edition. A changed document still requires the normal
 review and direct collection checks.
+
+## Browser download size
+
+The directory stores facilities in columns, preserving optional fields and their order for the history check. The complete public JSON keeps its address and is the fallback when streaming decompression or the smaller copy is unavailable. No new service is needed.
+
+Run `python3 scripts/build.py` to regenerate the browser copies. The build compares gzip sizes and warns if an optimized file exceeds 1,600,000 bytes. This is a project performance target. After building, run `node tests/check-downloads.mjs` to compare every decoded field with the original and exercise fallback responses.

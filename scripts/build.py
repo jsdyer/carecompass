@@ -172,6 +172,8 @@ def build(root=ROOT):
             datasets.append(dataset)
         page = add_search_metadata(page, tool, datasets=datasets)
         index.write_text(page, encoding="utf-8")
+        from browser_copy import publish
+        publish(stage)
         version_assets(stage)
         (stage / ".nojekyll").touch()
         if output.exists():

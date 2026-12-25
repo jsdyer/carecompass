@@ -33,6 +33,7 @@ def check_location_and_archive(browser,base):
   dict(row,id='bc-west',postal='V3A 4G2',city='Langley - BC',name='West',ages={'under36':False},vacancy=False,vacancy_updated='2025-02-01'),
   dict(row,id='bc-north',city='FORT LANGLEY',name='North',ages={'under36':True}),
   dict(row,id='bc-south',city='Surrey',address='1 Langley Street',name='South',ages={'under36':True})]))
+ page.route('**/data/latest.*.compact.gz', lambda route:route.fulfill(status=404))
  page.route('**/data/latest.json*',lambda route:route.fulfill(json=sample))
  page.goto(base)
  page.wait_for_function("document.querySelector('#status').textContent.includes('Search a community')")
@@ -164,6 +165,7 @@ def check_openings_and_stops(browser,base,current):
              coordinates=[lon/10**6,lat/10**6],ages={'under36':True},vacancy=False,
              vacancy_updated='2025-01-01',vacancy_by_age={'under36':False})
  sample=fixture_capture(dict(current,facilities=[centre,dict(centre,id='bc-west',name='West',address='2 Field Street')]))
+ page.route('**/data/latest.*.compact.gz', lambda route:route.fulfill(status=404))
  page.route('**/data/latest.json*',lambda route:route.fulfill(json=sample))
  board=dict(source=doc['source'],version=doc['version'],sha256=doc['sha256'],source_notice=doc['source_notice'],
             timezone='Etc/GMT+7',days=[doc['through']],routes={'99':'Test bus'},
@@ -261,6 +263,7 @@ def check_age_results(browser,base):
   dict(common,id='bc-other',name='Other',ages={'under36':False}),
   dict(common,id='bc-different',name='Different',vacancy_by_age={'preschool':True}),
   dict(common,id='bc-elsewhere',name='Elsewhere',city='Fort Langley')]
+ page.route('**/data/latest.*.compact.gz', lambda route:route.fulfill(status=404))
  page.route('**/data/latest.json*',lambda route:route.fulfill(json=fixture_capture(sample)))
  page.route('**/schoolcompass/data/communities.json', lambda route:route.fulfill(json=[['BC','Langley']]))
  page.goto(base+'?province=BC&community=Fort+Langley')
@@ -318,6 +321,7 @@ def check_call_plan(browser,base):
   dict(row,id='bc-alpha',name='Alpha',city='Langley',ages={'preschool':None},phone='604-555-0111',vacancy=None),
   dict(row,id='bc-beta',name='Beta',city='Langley',ages={'preschool':True},phone='1 604 555 0111',vacancy=True,vacancy_updated='2025-01-01'),
   dict(row,id='bc-gamma',name='Gamma',city='Langley',ages={'preschool':False},phone='604-555-0113')]
+ page.route('**/data/latest.*.compact.gz', lambda route:route.fulfill(status=404))
  page.route('**/data/latest.json*',lambda route:route.fulfill(json=fixture_capture(sample)))
  page.goto(base+'?province=BC&community=Langley')
  page.locator('.card').first.wait_for()
@@ -602,6 +606,7 @@ def main():
     page.locator('#source-dates > summary').click()
     assert page.locator('#sources').is_visible()
     assert '2025-01-01' in page.locator('#sources').inner_text()
+    page.route('**/data/latest.*.compact.gz', lambda route:route.fulfill(status=404))
     page.route('**/data/latest.json*',lambda route:route.fulfill(status=503,body='temporarily unavailable'))
     page.reload();page.wait_for_function("document.querySelector('#status').textContent.includes('could not load')")
     page.unroute('**/data/latest.json*');page.reload()

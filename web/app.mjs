@@ -1,3 +1,4 @@
+import {readSnapshot} from './compact.mjs';
 import {renderComparison} from './compare.mjs';
 import {setupFinder} from './finder.mjs';
 import {canFindStops,busPanel} from './nearby.mjs';
@@ -6,11 +7,9 @@ import {showTownLink,locationIndex,placeOptions} from './community.mjs';
 import {searchIndex,postalSearch,postalCoverage,providerLookup,latestOpening,manitobaNotice,comparisonDetails,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 try {
-const [config, words, initialCapture] = await Promise.all(
-  [fetch('./config.json'), fetch('./display-words.json'), fetch('./data/latest.json')].map(request => request.then(r => {
-    if (!r.ok) throw Error('Directory unavailable');
-    return r.json();
-  })));
+const [config, words, initialCapture] = await Promise.all([
+  readSnapshot('./config.json'), readSnapshot('./display-words.json'), readSnapshot('./data/latest.json')
+]);
 validateCapture(initialCapture);
 if (globalThis.crypto?.subtle) await verifyHistoryDigest(initialCapture);
 let data = initialCapture;
