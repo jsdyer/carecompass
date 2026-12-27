@@ -245,6 +245,10 @@ test('Ontario after-hours options intersect with licence type and keep missing o
   const centre = {...row, province:'ON', type:'Child Care Centre', operating:{overnight:true}};
   const agency = {...centre, type:'Home child care agency (office)', operating:{weekend:true,overnight:true}};
   const rows = [centre, agency, {...centre,province:'BC'}, {...centre,operating:{}}];
+  const others = [false, null, undefined].map(weekend=>({...centre, operating:{overnight:true,weekend}}));
+  others.push({...centre, operating:{weekend:true}},{...centre, operating:{both:true}});
+  assert.deepEqual(ageResults([...rows,...others],{hours:'both',province:'ON'}).listed,[agency]);
+  assert.deepEqual(ageResults(rows,{hours:'both',licence:'centre'}).listed,[]);
   assert.deepEqual(ageResults(rows,{hours:'overnight',licence:'centre'}).listed,[centre]);
   assert.deepEqual(ageResults(rows,{hours:'weekend',licence:'agency'}).listed,[agency]);
   assert.deepEqual(ageResults(rows,{hours:'weekend',licence:'centre'}).listed,[]);

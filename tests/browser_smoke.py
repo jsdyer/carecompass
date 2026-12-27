@@ -501,7 +501,7 @@ def check_shift_chart(browser,base,current):
  assert page.locator('#shift-card').is_visible()
  assert page.locator('[data-shift=weekend]').get_attribute('aria-pressed')=='true'
  assert page.locator('#shift-card details a').first.get_attribute('href')==source['resource_url']
- for width,hours in ((320,'weekend'),(1280,'overnight')):
+ for width,hours in ((320,'weekend'),(390,'both'),(1280,'overnight')):
   page.set_viewport_size({'width':width,'height':820})
   page.click(f'[data-shift={hours}]')
   assert 'shift='+hours in page.url
@@ -509,8 +509,12 @@ def check_shift_chart(browser,base,current):
   assert page.locator('#query').bounding_box()['y'] < 350
   chart=page.locator(f'[data-view={hours}]')
   assert chart.locator('h2').bounding_box()['y'] < 450
-  matching=[r for r in rows if r['operating'].get(hours) is True]
-  assert chart.locator('h2').inner_text().startswith(f'{len(matching):,} licence')
+  terms=('overnight','weekend') if hours=='both' else (hours,)
+  matching=[r for r in rows if all(r['operating'].get(k) is True for k in terms)]
+  assert page.inner_text(f'[data-shift={hours}] strong')==f'{len(matching):,}'
+  overnight=sum(r['operating'].get('overnight') is True for r in rows)
+  prefix=f'{len(matching):,} of {overnight:,} overnight' if hours=='both' and overnight>1 else f'{len(matching):,} licence'
+  assert chart.locator('h2').inner_text().startswith(prefix)
   for i,(slug,kind) in enumerate((('agency','Home child care agency (office)'),('centre','Child Care Centre'))):
    subset=[r for r in matching if r['type']==kind]
    assert chart.locator('.shift-row strong').nth(i).inner_text()==f'{len(subset):,}'
@@ -525,7 +529,7 @@ def check_shift_chart(browser,base,current):
    assert page.evaluate('document.activeElement.id')=='status'
    while page.locator('#more').is_visible():page.click('#more')
    notes=page.locator('.licence-note').all_inner_texts()
-   assert all(hours in note and source['coverage_date'] in note for note in notes)
+   assert all(all(k in note for k in terms) and source['coverage_date'] in note for note in notes)
    assert sorted(note.split()[1] for note in notes)==sorted(r['id'][3:] for r in subset)
    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
    page.click('#shift-return')
@@ -535,6 +539,10 @@ def check_shift_chart(browser,base,current):
    assert page.input_value('#licence')==''
    assert page.inner_text('#status').startswith(f'{len(matching):,} licence')
    page.click('#shift-return')
+ page.goto(base+'?province=ON&hours=both#status')
+ page.wait_for_function("document.querySelector('#status').textContent.includes('licence')")
+ assert page.input_value('#hours')=='both'
+ assert 'listing overnight and weekend care' in page.inner_text('#status')
  page.goto(base+'?province=ON&hours=overnight&licence=centre#status')
  page.wait_for_function("document.querySelector('#status').textContent.includes('licence')")
  assert page.input_value('#licence')=='centre'

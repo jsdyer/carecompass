@@ -6,8 +6,9 @@ import {snapshot,inspectionPanel,reviewRows,renderChanges,verifyHistoryDigest} f
 import {showTownLink,locationIndex,placeOptions} from './community.mjs';
 import {searchIndex,postalSearch,postalCoverage,providerLookup,latestOpening,manitobaNotice,comparisonDetails,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
-// The build supplies both charts. Switching them works while the larger finder loads.
+// The build supplies the charts. Switching them works while the larger finder loads.
 const shiftCard = $('shift-card');
+const shiftOptions = ['overnight', 'weekend', 'both'];
 if (shiftCard) {
   const buttons = [...shiftCard.querySelectorAll('[data-shift]')];
   function chooseShift(value) {
@@ -164,9 +165,11 @@ function updateServiceCoverage() {
         ? rows.some(r => option.value === 'unknown' ? r.vacancy == null : r.vacancy === (option.value === 'reported'))
         // A zero in the published Ontario chart must open an empty result,
         // never a broader list with the requested option silently removed.
-        : (id === 'hours' && province === 'ON' && ['overnight','weekend'].includes(option.value) &&
+        : (id === 'hours' && province === 'ON' && shiftOptions.includes(option.value) &&
            hasShiftChart())
-          || rows.some(r => r[field][option.value] != null);
+          || rows.some(r => id === 'hours' && option.value === 'both'
+            ? r.operating.overnight != null && r.operating.weekend != null
+            : r[field][option.value] != null);
       option.hidden = option.disabled = !supplied;
     }
     if (select.selectedOptions[0]?.disabled) select.value = '';
@@ -893,11 +896,11 @@ function render() {
     const where = community ? ' in '+$('community').selectedOptions[0].textContent+', '+province
       : place && !conflict ? ' in '+(guideOptions.get(place.key)?.textContent || presentText(place.city, words))+', '+place.province
       : province ? ' in '+name : '';
-    const shift = !conflict && province==='ON' && ['overnight','weekend'].includes(filters.hours) && hasShiftChart();
+    const shift = !conflict && province==='ON' && shiftOptions.includes(filters.hours) && hasShiftChart();
     if (shift) {
       const kind = filters.licence === 'agency' ? 'agency ' : filters.licence === 'centre' ? 'centre ' : '';
       $('status').textContent = count+' '+kind+(filtered.length===1 ? 'licence' : 'licences')+
-        ' listing '+filters.hours+' care'+where+(savedCount ? ' · '+savedCount+' in your shortlist' : '');
+        ' listing '+(filters.hours==='both' ? 'overnight and weekend' : filters.hours)+' care'+where+(savedCount ? ' · '+savedCount+' in your shortlist' : '');
       $('shift-return').hidden = false;
       $('shift-return').href = '?shift='+filters.hours+'#shift-card';
     } else {

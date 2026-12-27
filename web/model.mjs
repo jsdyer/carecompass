@@ -108,7 +108,9 @@ function providerFilter(filters, index) {
     return (!filters.language || offersLanguage(row,filters.language)) &&
       (!filters.age || row.ages[filters.age] === true) &&
       (!filters.program || row.programs[filters.program] === true) &&
-      (!filters.hours || row.operating[filters.hours] === true) &&
+      (!filters.hours || (filters.hours === 'both'
+        ? row.operating.overnight === true && row.operating.weekend === true
+        : row.operating[filters.hours] === true)) &&
       (!filters.vacancy || filters.vacancy==='reported' && row.vacancy===true ||
         filters.vacancy==='unmarked' && row.vacancy===false || filters.vacancy==='unknown' && row.vacancy==null);
   };

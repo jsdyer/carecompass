@@ -15,16 +15,17 @@
 }
 .shift-sky {padding-right:2rem;position:relative}
 .shift-sky::after {
-  content:"";position:absolute;right:0;top:0;width:2rem;height:2rem;
+  content:"";position:absolute;right:0;top:0;width:1.52rem;height:1.52rem;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23ffcc70' d='M25 2A21 21 0 1 0 46 25A17 17 0 0 1 25 2Z'/%3E%3Cpath fill='%23fff5c6' d='M37 2Q38 11 46 12Q38 13 37 22Q36 13 28 12Q36 11 37 2ZM5 0Q6 5 10 6Q6 7 5 12Q4 7 0 6Q4 5 5 0Z'/%3E%3C/svg%3E") center/contain no-repeat;
 }
 .shift-sky span {font-size:.85rem;font-weight:700;letter-spacing:.03em;color:#ffcf7b}
 #shift-bars h2 {padding-right:1.75rem;text-wrap:initial;margin:.2rem 0 .55rem;color:inherit;font-size:clamp(1.19rem,2.18vw,1.52rem)}
 .shift-picker {margin-top:.5rem;display:flex;background:#131836;border-radius:.8rem;padding:.18rem;margin-bottom:.35rem}
 .shift-picker button {
-  flex:1;padding:.4rem;font-size:.95rem;background:transparent;border:0;color:inherit;
-  display:flex;justify-content:center;align-items:center;gap:.42rem;
+  flex:1;min-width:0;padding:.4rem .12rem;font-size:.95rem;line-height:1.15;background:transparent;border:0;color:inherit;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.08rem;
 }
+.shift-picker strong {font:700 1.28rem/1.15 var(--display);color:inherit}
 .shift-picker button:hover {text-decoration:underline}
 .shift-picker [aria-pressed=true] {background:#ffcf7b;color:#2a2441}
 #shift-card :focus-visible {outline:3px solid white;outline-offset:2px}
@@ -72,8 +73,8 @@ a.shift-row::after {content:"→"}
   .search-cta {padding:0}
   .finder-tools {margin-top:.5rem;padding:0;row-gap:0}
   #shift-card {padding:.58rem .9rem .55rem}
-  .shift-sky::after {height:1.8rem;width:1.8rem}
   .shift-picker {margin-bottom:.15rem}
+  .shift-picker button {font-size:.87rem}
   #shift-bars h2 {padding-right:0;margin-block:.1rem .25rem}
   #shift-card .shift-all {font-size:1.14rem}
   .shift-row {font-size:.86rem;gap:.27rem}
@@ -82,7 +83,20 @@ a.shift-row::after {content:"→"}
   .welcome h1 {font-size:1.16rem}
   #shift-card {padding-inline:.72rem}
   .shift-row {font-size:.83rem}
+  .shift-picker button {font-size:.8rem}
   #shift-card .shift-all {font-size:1.04rem}
   #shift-bars h2 {font-size:1.14rem}
+}
+/* Keep the dated answer just below the search box on narrow screens. */
+@media (scripting:enabled) and (max-width:55rem) {
+  .start-care:has(#shift-card:not([hidden])) {
+    grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:.6rem;
+    reading-flow:grid-rows;
+  }
+  .start-care:has(#shift-card:not([hidden])) :is(#finder,.inputs) {display:contents}
+  .start-care:has(#shift-card:not([hidden])) :is(.location,.finder-tools,.age-notes,#regions,#applied-filters) {
+    grid-column:1/-1;
+  }
+  #shift-card {grid-column:1/-1;grid-row:2}
 }
 @media print {#shift-card {display:none}}

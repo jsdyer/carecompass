@@ -42,6 +42,21 @@ class ShiftTests(unittest.TestCase):
         self.assertIn("https://data.ontario.ca/table.xlsx", page)
         self.assertIn("Program Type Desc", page)
 
+    def test_both_requires_two_positive_options_on_the_same_licence(self):
+        rows = self.rows + [
+            dict(self.centre, id="on-E", operating={"weekend": True}),
+            dict(self.centre, id="on-F", operating={"weekend": False, "overnight": True}),
+            dict(self.centre, id="on-G", operating={"both": True}),
+        ]
+        self.assertEqual(licence_counts(rows, "both"), (1, {self.agency["type"]: 1}))
+        page = shift_card(source(rows), "both")
+        self.assertIn('data-view="both"><h2>', page)
+        self.assertIn("1 of 3 overnight licences also lists weekends", page)
+        self.assertIn("hours=both&amp;licence=agency#status", page)
+        self.assertNotIn("hours=both&amp;licence=centre", page)
+        self.assertNotIn("hours=both", shift_card(source(rows[1:]), "both"))
+        self.assertIn("1 licence lists overnight and weekend care", shift_card(source([self.agency]), "both"))
+
     def test_extra_licence_reordered_and_older_editions(self):
         extra = dict(self.centre, id="on-E", operating={"weekend": True})
         rows = self.rows + [extra]
