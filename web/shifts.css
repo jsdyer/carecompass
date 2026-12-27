@@ -1,0 +1,88 @@
+/* Make room for the first result alongside the search on wide screens. */
+.welcome {grid-template-columns:minmax(0,1fr) minmax(8rem,30%);padding-block:.85rem}
+.welcome-text {text-align:left}
+.brand {justify-content:start;font-size:1rem}
+.brand::before {width:1.22rem;height:1.4rem}
+.welcome h1 {font-size:clamp(1.6rem,4vw,3.15rem);margin:.32rem 0 .58rem;line-height:1.06}
+.welcome h1 span {display:inline-block}
+.welcome p {max-width:60ch;font-size:1rem;margin:0}
+.scene {width:100%}
+.start-care {display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:start}
+#shift-card {
+  position:relative;isolation:isolate;padding:1rem 1.2rem .7rem;
+  border-radius:1.3rem;overflow:hidden;color:#fff7e5;background:#232744;
+  box-shadow:0 4px 0 #d9ced1;line-height:1.35;
+}
+.shift-sky {padding-right:2rem;position:relative}
+.shift-sky::after {
+  content:"";position:absolute;right:0;top:0;width:2rem;height:2rem;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23ffcc70' d='M25 2A21 21 0 1 0 46 25A17 17 0 0 1 25 2Z'/%3E%3Cpath fill='%23fff5c6' d='M37 2Q38 11 46 12Q38 13 37 22Q36 13 28 12Q36 11 37 2ZM5 0Q6 5 10 6Q6 7 5 12Q4 7 0 6Q4 5 5 0Z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.shift-sky span {font-size:.85rem;font-weight:700;letter-spacing:.03em;color:#ffcf7b}
+#shift-bars h2 {padding-right:1.75rem;text-wrap:initial;margin:.2rem 0 .55rem;color:inherit;font-size:clamp(1.19rem,2.18vw,1.52rem)}
+.shift-picker {margin-top:.5rem;display:flex;background:#131836;border-radius:.8rem;padding:.18rem;margin-bottom:.35rem}
+.shift-picker button {
+  flex:1;padding:.4rem;font-size:.95rem;background:transparent;border:0;color:inherit;
+  display:flex;justify-content:center;align-items:center;gap:.42rem;
+}
+.shift-picker button:hover {text-decoration:underline}
+.shift-picker [aria-pressed=true] {background:#ffcf7b;color:#2a2441}
+#shift-card :focus-visible {outline:3px solid white;outline-offset:2px}
+#shift-card a,#shift-card details {color:#b7eae1}
+#shift-card .shift-all {display:block;padding:.2rem 0;font-weight:bold;color:white;text-decoration:none}
+.shift-row {display:grid;align-items:center;grid-template-columns:5.5em 1fr 2.5em 1em;gap:.4rem;
+  font-size:.94rem;min-height:2.7rem;font-weight:bold;color:#fff}
+a.shift-row {text-decoration:none}
+a.shift-row span:first-child {text-decoration:underline;text-underline-offset:.22rem}
+a.shift-row:hover span:first-child {text-decoration-thickness:2px}
+a.shift-row::after {content:"→"}
+.shift-row strong {font:700 1.24rem var(--display);text-align:right;color:#fff}
+.shift-track {height:.74rem;background:#414767;border-radius:.35rem}
+.shift-track i {display:block;background:#94deca;border-radius:inherit;height:100%}
+.shift-row+.shift-row i {background:#ffcf7b}
+#shift-card p {font-size:.9rem;color:#e4e4f6;margin:.48rem 0}
+#shift-card details {margin:0;font-size:.85rem}
+#shift-card summary {padding:.45rem 0}
+#shift-card details p {font-size:.85rem;line-height:1.5}
+#shift-card .shift-all:hover {text-decoration:underline}
+#shift-return {font-weight:700}
+.coverage {margin-block:.7rem}
+.coverage summary {min-height:2.4rem}
+.licence-note {font-weight:bold;color:var(--teal);font-size:.94rem}
+@media(min-width:55.01rem) {
+  .start-care:has(#shift-card:not([hidden])) {grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+  .start-care:has(#shift-card:not([hidden])) #finder {padding:1.1rem 1.25rem .5rem}
+  .start-care:has(#shift-card:not([hidden])) .inputs {row-gap:.6rem}
+  .start-care:has(#shift-card:not([hidden])) .inputs :is(select,input,button) {min-height:3rem}
+  .start-care:has(#shift-card:not([hidden])) .inputs {grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+  .start-care:has(#shift-card:not([hidden])) .location {grid-column:1/-1}
+  .start-care:has(#shift-card:not([hidden])) .search-cta {padding-top:0}
+}
+@media(max-width:55rem) {
+  .welcome {grid-template-columns:1fr min(26%,6.85rem);padding-block:.4rem}
+  .welcome p {display:none}
+  .welcome h1 {margin:.1rem 0 .25rem;font-size:clamp(1.15rem,5vw,2rem)}
+  .brand {font-size:.88rem}
+  .welcome .scene {width:100%;max-width:6.85rem}
+  .start-care {gap:.72rem}
+  #finder {padding:.65rem .72rem .25rem}
+  .inputs {align-items:end;gap:.54rem .66rem}
+  .inputs label,.location {gap:.2rem}
+  .inputs input,.inputs select,.search-cta button {min-height:2.75rem}
+  .search-cta {padding:0}
+  .finder-tools {margin-top:.5rem;padding:0;row-gap:0}
+  #shift-card {padding:.58rem .9rem .55rem}
+  .shift-sky::after {height:1.8rem;width:1.8rem}
+  .shift-picker {margin-bottom:.15rem}
+  #shift-bars h2 {padding-right:0;margin-block:.1rem .25rem}
+  #shift-card .shift-all {font-size:1.14rem}
+  .shift-row {font-size:.86rem;gap:.27rem}
+}
+@media(max-width:23rem) {
+  .welcome h1 {font-size:1.16rem}
+  #shift-card {padding-inline:.72rem}
+  .shift-row {font-size:.83rem}
+  #shift-card .shift-all {font-size:1.04rem}
+  #shift-bars h2 {font-size:1.14rem}
+}
+@media print {#shift-card {display:none}}

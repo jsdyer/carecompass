@@ -3,6 +3,8 @@
 [Use Care Compass](https://coolcode.ca/carecompass/) to look for child care near a community, street or postal code. The directory includes all ten provinces and three territories. Provider coverage and update methods vary; PEI uses a dated browser review of public centre profiles. The official-directory links cover all ten provinces and three territories.
 
 <!-- coolcode:guide -->
+Try Overnight and Weekend on the Ontario chart. Tap Centres or Agencies to see the exact licences behind each bar. Agency addresses are offices. Check with the provider about where care takes place, actual hours and openings.
+
 Choose Manitoba and expand **Compare earlier listings by type** when the latest directory is unusually short. See how many centre, nursery school and home IDs still match. In the Northwest Territories, expand **Check the new NWT directory counts** to see why repeated links can make a directory look complete. Check the date before calling. A missing listing alone cannot establish a closure.
 
 Type Langley. Choose Langley, BC to limit results to that published community. Pressing Enter instead searches provider names and addresses too, so you can also find places such as Fort Langley. You can narrow those wider results to just Langley. Free text stays on this device. Selecting a community adds its public name and province to the page address.
@@ -21,7 +23,7 @@ In Alberta, open Inspection history to see what prompted a visit and what the pr
 
 Use the counts above the results to narrow a search to phone numbers, email addresses or marked openings. Compare all saved providers in one call sheet, including those outside the current filters. Try saving several Langley listings and prioritizing your age group. Identical phones with the same extension appear together. Keep a separate reply and follow-up date per listing. Private notes, recorded outcomes and reminders stay off the printed sheet.
 
-Start with a community, a postal code or a provider name. Results update as you type. Press Enter or select the result count to jump to the matches. Open a community guide to see the published services near you. Save providers and contact notes privately on this device. A blank search opens on the search controls.
+Start with a community, a postal code or a provider name. Results update as you type. Press Enter or select the result count to jump to the matches. Open a community guide to see the published services near you. Save providers and contact notes privately on this device. A blank search shows the finder and Ontario’s after-hours licence chart.
 
 Need to call? Open the filters and choose Phone listed. Email listed is useful in Manitoba, where some providers publish only an email. Ontario’s licence list leaves out phones. We check the province’s separate finder and show numbers when the provider and location match uniquely. If a number is missing, search the official finder by name and check the street. Contact providers directly to ask about openings.
 
@@ -106,6 +108,16 @@ The [earlier provincial releases](https://open.canada.ca/data/en/dataset/79d7ca8
 - Read the June 2017 spreadsheet using the existing workbook parser. Swap the two mislabelled schedule and non-compliance columns in September 2020. Keep December 2020 review dates distinct from remedy dates. Normalize spreadsheet serial dates and older text dates to ISO. The archive omits addresses and phones.
 
 ## Expand or customize
+
+### Ontario after-hours care
+
+The [overnight chart](https://coolcode.ca/carecompass/?shift=overnight) and [weekend chart](https://coolcode.ca/carecompass/?shift=weekend) use the same monthly Ontario workbook as the finder. On 31 October 2026, 107 of 6,368 active licences listed Overnight. They split into 89 home child care agency offices and 18 centres. All 115 licences listing Weekend were agencies. The categories can overlap. A missing label leaves hours unknown. The counts describe licensing options and cannot confirm current service or vacancies.
+
+In **Source and licence counts**, open the linked workbook for that edition. Filter its single worksheet by **Licence Status** equal to Active and **Program Option** containing the selected word. Group by **Program Type Desc**. Each **Licence Number** contributes once to each applicable option. Each bar spans its share of matching active licences. Select a bar to see the matching provider records with their licence numbers. The headline opens both kinds together. For example, [overnight centres](https://coolcode.ca/carecompass/?province=ON&hours=overnight&licence=centre#status) chooses Ontario, Overnight and Child care centres. The extra licence-type filter clears outside Ontario. Use the compare link above the results to return to the chart.
+
+Set `default_shift` in `web/config.json` to `overnight` or `weekend` for the initial chart. Both remain selectable and the general finder stays unfiltered. To review another option, verify its exact wording in Ontario’s source workbook, then update `ontario_records` in `scripts/west_central.py`, `OPTIONS` in `scripts/shifts.py`, the hours selector and the corresponding labels and tests. The regular directory refresh supplies new editions. The offline build pre-renders both charts from that capture before the search data downloads. Reopened directories omit this example. Run the checks, rebuild and publish as described below. Keep the original edition dates and review newly encountered licence types before grouping them.
+
+### Search examples and saved lists
 
 The search page offers quick starts in `web/config.json` under `example_communities`. To add a town, add the province and slug from a built guide, for example `ns-dartmouth` for `records/ns-dartmouth/`, and run the build and tests below. A shortcut appears only when the published directory contains the community and there is a matching guide. Reopened captures omit the examples. **Find care** with an empty search lets you browse all represented regions with their actual counts. Typing a name, street or postal code searches the entire selected directory, including communities without guides. Use the down arrow to focus an exact community suggestion and Escape to dismiss it. **Search all regions** keeps the text and any applicable service filters.
 

@@ -94,6 +94,9 @@ function providerFilter(filters, index) {
   const saved = filters.saved && new Set(filters.saved);
   return row => {
     if (filters.province && row.province !== filters.province) return false;
+    if (filters.licence && (row.province !== 'ON' ||
+        !(filters.licence === 'agency' && row.type === 'Home child care agency (office)' ||
+          filters.licence === 'centre' && row.type === 'Child Care Centre'))) return false;
     if (saved && !saved.has(row.id)) return false;
     if (filters.contact === 'phone' && !row.phone?.trim()) return false;
     if (filters.contact === 'email' && !hasEmail(row)) return false;

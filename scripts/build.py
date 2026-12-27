@@ -10,6 +10,7 @@ import tempfile
 from urllib.parse import urlsplit
 
 import funding
+from shifts import shift_card
 import alberta_archive
 import alberta_inspections
 import boarding_stops
@@ -146,6 +147,7 @@ def build(root=ROOT):
              " · " + anchor(source["phone_terms"], "Phone source reuse terms") if source.get("phone_note") else "") +
             "</p>" for source in sources.values()))
         config = json.loads((stage / "config.json").read_text(encoding="utf-8"))
+        page = page.replace("{{SHIFT_CARD}}", shift_card(capture, config.get("default_shift", "overnight")))
         lists = []
         directories = config.get("official_directories", [])
         for covered, label in [(False, "Look up child care directly"), (True, "Confirm a listing with the province or territory")]:

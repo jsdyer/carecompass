@@ -240,3 +240,14 @@ test('a capture index preserves free-text, postal, community, age and shortlist 
   assert.deepEqual(rows,original);
   assert.deepEqual(ageResults([{...row,name:'Updated'}],{q:'Updated'},index).listed.map(x=>x.id),[row.id]);
 });
+
+test('Ontario after-hours options intersect with licence type and keep missing options unknown', () => {
+  const centre = {...row, province:'ON', type:'Child Care Centre', operating:{overnight:true}};
+  const agency = {...centre, type:'Home child care agency (office)', operating:{weekend:true,overnight:true}};
+  const rows = [centre, agency, {...centre,province:'BC'}, {...centre,operating:{}}];
+  assert.deepEqual(ageResults(rows,{hours:'overnight',licence:'centre'}).listed,[centre]);
+  assert.deepEqual(ageResults(rows,{hours:'weekend',licence:'agency'}).listed,[agency]);
+  assert.deepEqual(ageResults(rows,{hours:'weekend',licence:'centre'}).listed,[]);
+  assert.deepEqual(ageResults(rows,{hours:'overnight',province:'ON'}).listed,[centre,agency]);
+  assert.deepEqual(ageResults(rows,{hours:'overnight',licence:'other'}).listed,[]);
+});

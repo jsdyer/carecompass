@@ -488,6 +488,66 @@ def check_alberta_archive(browser,base):
   assert not errors, errors
   page.close()
 
+def check_shift_chart(browser,base,current):
+ source=next((s for s in current['sources'] if s['id']=='on'),None)
+ if not source or not source.get('resource_url') or not source.get('coverage_date'):return
+ rows=[r for r in current['facilities'] if r['source']=='on']
+ page=browser.new_page(viewport={'width':320,'height':640})
+ page.route('**/assets/tool-metrics.js',lambda route:route.fulfill(status=200,body=''))
+ errors=[]
+ page.on('pageerror',lambda e:errors.append(str(e)))
+ page.goto(base+'?shift=weekend')
+ page.wait_for_selector('#browse-regions:not([disabled])')
+ assert page.locator('#shift-card').is_visible()
+ assert page.locator('[data-shift=weekend]').get_attribute('aria-pressed')=='true'
+ assert page.locator('#shift-card details a').first.get_attribute('href')==source['resource_url']
+ for width,hours in ((320,'weekend'),(1280,'overnight')):
+  page.set_viewport_size({'width':width,'height':820})
+  page.click(f'[data-shift={hours}]')
+  assert 'shift='+hours in page.url
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  assert page.locator('#query').bounding_box()['y'] < 350
+  chart=page.locator(f'[data-view={hours}]')
+  assert chart.locator('h2').bounding_box()['y'] < 450
+  matching=[r for r in rows if r['operating'].get(hours) is True]
+  assert chart.locator('h2').inner_text().startswith(f'{len(matching):,} licence')
+  for i,(slug,kind) in enumerate((('agency','Home child care agency (office)'),('centre','Child Care Centre'))):
+   subset=[r for r in matching if r['type']==kind]
+   assert chart.locator('.shift-row strong').nth(i).inner_text()==f'{len(subset):,}'
+   if not subset:
+    assert chart.locator(f'[data-kind={slug}]').count()==0
+    continue
+   chart.locator(f'[data-kind={slug}]').click()
+   assert page.locator('#shift-card').is_hidden()
+   assert page.input_value('#licence')==slug and page.input_value('#province')=='ON'
+   assert page.input_value('#hours')==hours and f'licence={slug}' in page.url
+   assert page.inner_text('#status').startswith(f'{len(subset):,} {slug} licence')
+   assert page.evaluate('document.activeElement.id')=='status'
+   while page.locator('#more').is_visible():page.click('#more')
+   notes=page.locator('.licence-note').all_inner_texts()
+   assert all(hours in note and source['coverage_date'] in note for note in notes)
+   assert sorted(note.split()[1] for note in notes)==sorted(r['id'][3:] for r in subset)
+   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+   page.click('#shift-return')
+   assert page.input_value('#province')=='' and chart.is_visible()
+  if matching:
+   chart.locator('.shift-all').click()
+   assert page.input_value('#licence')==''
+   assert page.inner_text('#status').startswith(f'{len(matching):,} licence')
+   page.click('#shift-return')
+ page.goto(base+'?province=ON&hours=overnight&licence=centre#status')
+ page.wait_for_function("document.querySelector('#status').textContent.includes('licence')")
+ assert page.input_value('#licence')=='centre'
+ page.select_option('#province','NS')
+ assert not page.input_value('#licence') and page.is_hidden('#licence-field')
+ assert 'licence=' not in page.url
+ page.click('#reset')
+ page.fill('#query','private input')
+ assert page.is_hidden('#shift-card') and 'private' not in page.url
+ assert not errors,errors
+ page.close()
+
+
 def main():
  screenshots=ROOT/'browser-checks';screenshots.mkdir(exist_ok=True)
  with tempfile.TemporaryDirectory() as temp:
@@ -830,6 +890,7 @@ def main():
     page.goto(base+'bc-child-care-funding/')
     page.wait_for_selector('#lab')
     page.screenshot(path=str(screenshots/'funding.png'),full_page=True)
+    check_shift_chart(browser,base,current)
     check_alberta_archive(browser,base)
     check_location_and_archive(browser,base)
     check_age_results(browser,base)

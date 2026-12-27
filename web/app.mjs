@@ -6,6 +6,23 @@ import {snapshot,inspectionPanel,reviewRows,renderChanges,verifyHistoryDigest} f
 import {showTownLink,locationIndex,placeOptions} from './community.mjs';
 import {searchIndex,postalSearch,postalCoverage,providerLookup,latestOpening,manitobaNotice,comparisonDetails,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
+// The build supplies both charts. Switching them works while the larger finder loads.
+const shiftCard = $('shift-card');
+if (shiftCard) {
+  const buttons = [...shiftCard.querySelectorAll('[data-shift]')];
+  function chooseShift(value) {
+    for (const button of buttons) button.setAttribute('aria-pressed',String(value===button.dataset.shift));
+    for (const view of shiftCard.querySelectorAll('[data-view]')) view.hidden = value!==view.dataset.view;
+  }
+  const requested = new URLSearchParams(location.search).get('shift');
+  if (buttons.some(button=>button.dataset.shift===requested)) chooseShift(requested);
+  for (const button of buttons) button.addEventListener('click',()=>{
+    chooseShift(button.dataset.shift);
+    const url = new URL(location.href);
+    url.searchParams.set('shift',button.dataset.shift);
+    history.replaceState(null,'',url);
+  });
+}
 try {
 const [config, words, initialCapture] = await Promise.all([
   readSnapshot('./config.json'), readSnapshot('./display-words.json'), readSnapshot('./data/latest.json')
@@ -92,7 +109,7 @@ function showLocalGuides(key) {
     fees.append(fee);
   }
 }
-const serviceParams = ['contact', 'age', 'program', 'hours', 'language', 'vacancy'];
+const serviceParams = ['contact', 'age', 'program', 'hours', 'licence', 'language', 'vacancy'];
 function updateCaptureCoverage() {
   const selected = $('province').value;
   const codes = new Set(data.facilities.map(row => row.province));
@@ -132,6 +149,9 @@ function updateCommunities() {
   const selected = $('community').selectedOptions[0];
   if (selected?.disabled || selected?.parentElement.disabled) $('community').value = '';
 }
+function hasShiftChart() {
+  return data === initialCapture && shiftCard && shiftCard.dataset.capture === data.base_capture_sha256;
+}
 function updateServiceCoverage() {
   const selectedFilters = serviceParams.filter(id=>$(id).value).map(id=>[id,$(id).selectedOptions[0].textContent.split(' · ')[0]]);
   const province = $('province').value;
@@ -142,7 +162,11 @@ function updateServiceCoverage() {
       if (!option.value) continue;
       const supplied = id === 'vacancy'
         ? rows.some(r => option.value === 'unknown' ? r.vacancy == null : r.vacancy === (option.value === 'reported'))
-        : rows.some(r => r[field][option.value] != null);
+        // A zero in the published Ontario chart must open an empty result,
+        // never a broader list with the requested option silently removed.
+        : (id === 'hours' && province === 'ON' && ['overnight','weekend'].includes(option.value) &&
+           hasShiftChart())
+          || rows.some(r => r[field][option.value] != null);
       option.hidden = option.disabled = !supplied;
     }
     if (select.selectedOptions[0]?.disabled) select.value = '';
@@ -150,6 +174,9 @@ function updateServiceCoverage() {
     select.options[0].textContent = select.disabled ? 'Not supplied in this directory' :
       {age:'Any age', program:'Any program', hours:'Any / unknown', vacancy:'Any / unknown'}[id];
   }
+  const licence = $('licence');
+  $('licence-field').hidden = licence.disabled = province !== 'ON';
+  if (licence.disabled) licence.value = '';
   const contact = $('contact');
   for (const [value, label, count] of [
     ['phone', 'Phone listed', rows.filter(r => r.phone?.trim()).length],
@@ -220,6 +247,7 @@ function updatePublicLink() {
   if (!$('age').value) ageView = 'listed';
   if (data !== initialCapture) return;
   const current = new URL(location.href);
+  if (current.hash === '#status' || current.hash === '#shift-card') current.hash = '';
   for (const name of ['community', 'province', 'ageView', ...serviceParams]) current.searchParams.delete(name);
   const selected = $('community').selectedOptions[0];
   if ($('province').value && (browseProvince || selected?.value || serviceParams.some(name => $(name).value))) current.searchParams.set('province', $('province').value);
@@ -303,6 +331,14 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
       note.prepend(el('span',group ? 'Opening reported · '+group : 'Check which ages the opening covers','opening-group'));
     }
     node.append(note);
+  }
+  if (row.province === 'ON') {
+    const options = ['overnight','weekend'].filter(key=>row.operating[key] === true);
+    if (options.length) {
+      const edition = data.sources.find(s=>s.id==='on')?.coverage_date;
+      node.append(el('p','Licence '+row.id.slice(3)+(edition ? ' · '+edition : '')+' lists '+
+        options.join(' and ')+' care. Confirm hours and openings.','licence-note'));
+    }
   }
   if (row.province === 'ON' && /agency/i.test(row.type)) {
     node.append(el('p','Agency office. Contact it for participating child-care homes.','small'));
@@ -728,7 +764,7 @@ function render() {
   const place = locations.qualifiedPlace(q);
   const conflict = place && ((province && place.province !== province) || (community && place.key !== community));
   const filters = {q:place ? '' : q, province, community:place?.key || community, contact:$('contact').value, age:$('age').value, program:$('program').value, hours:$('hours').value,
-    language:$('language').value, vacancy:$('vacancy').value, ...(usingShortlist ? {saved:Object.keys(saved)} : {})};
+    language:$('language').value, licence:$('licence').value, vacancy:$('vacancy').value, ...(usingShortlist ? {saved:Object.keys(saved)} : {})};
   const groups = ageResults(active && !conflict ? directoryRows : [], filters,index);
   filtered = groups[ageView];
   showPostalSearch(filters);
@@ -750,6 +786,8 @@ function render() {
   $('see-results').textContent = $('see-results').dataset.view === 'ask' && ageView === 'listed'
     ? groups.ask.length.toLocaleString('en-CA')+' age unconfirmed ↓'
     : count+(filtered.length === 1 ? ' result' : ' results')+' ↓';
+  $('shift-return').hidden = true;
+  if (shiftCard) shiftCard.hidden = !!(active || province || !hasShiftChart());
   finder.update({active,province,community,q,savedCount,usingShortlist,serviceParams,empty:!filtered.length,conflict});
   renderCounts();
   renderSheet();
@@ -855,7 +893,16 @@ function render() {
     const where = community ? ' in '+$('community').selectedOptions[0].textContent+', '+province
       : place && !conflict ? ' in '+(guideOptions.get(place.key)?.textContent || presentText(place.city, words))+', '+place.province
       : province ? ' in '+name : '';
-    $('status').textContent = count+description+where+(savedCount ? ' · '+savedCount+' in your shortlist' : '');
+    const shift = !conflict && province==='ON' && ['overnight','weekend'].includes(filters.hours) && hasShiftChart();
+    if (shift) {
+      const kind = filters.licence === 'agency' ? 'agency ' : filters.licence === 'centre' ? 'centre ' : '';
+      $('status').textContent = count+' '+kind+(filtered.length===1 ? 'licence' : 'licences')+
+        ' listing '+filters.hours+' care'+where+(savedCount ? ' · '+savedCount+' in your shortlist' : '');
+      $('shift-return').hidden = false;
+      $('shift-return').href = '?shift='+filters.hours+'#shift-card';
+    } else {
+      $('status').textContent = count+description+where+(savedCount ? ' · '+savedCount+' in your shortlist' : '');
+    }
     if (!filtered.length && !(groups.ask.length && ageView === 'listed')) $('results').append(el('p',conflict
       ? 'That community falls outside the selected location. Clear the community or region filter to search there.'
       : usingShortlist && !Object.keys(saved).length
@@ -1057,6 +1104,32 @@ function renderSources() {
 }
 renderSources();
 render();
+if (location.hash === '#status' && !$('see-results').hidden) jumpToResults();
+$('shift-return').addEventListener('click',event=>{
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey ||
+      event.altKey || event.button !== 0) return;
+  event.preventDefault();
+  const hours = $('hours').value;
+  $('reset').click();
+  const button = shiftCard.querySelector('[data-shift="'+hours+'"]');
+  button.click();
+  button.focus({preventScroll:true});
+  shiftCard.scrollIntoView({block:'center'});
+});
+
+// Honour modified clicks. Ordinary taps can reuse the loaded finder.
+shiftCard?.addEventListener('click', event=>{
+  const target = event.target.closest('#shift-bars a');
+  if (!target || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey ||
+      event.altKey || event.button !== 0 || data !== initialCapture) return;
+  event.preventDefault();
+  const selection = new URL(target.href).searchParams;
+  $('province').value = 'ON';
+  $('hours').value = selection.get('hours');
+  $('licence').value = selection.get('licence') || '';
+  $('province').dispatchEvent(new Event('change'));
+  jumpToResults();
+});
 
 $('save-capture').addEventListener('click',()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),a=el('a');a.href=u;a.download='carecompass-directory-'+data.checked_at.slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
 function displayDirectory(next) {
