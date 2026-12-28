@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "checked_at": "2026-12-14T07:42:45.504499+00:00",
-  "last_attempt_at": "2026-12-28T12:37:51.284585+00:00",
+  "last_attempt_at": "2026-12-28T12:43:22.654707+00:00",
   "record_count": 22994,
   "retained_sources": [
     "yt",
@@ -18,7 +18,7 @@
       "record_count": 76,
       "checked_at": "2026-12-23T08:46:11Z",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-28T11:21:57.756407+00:00",
+      "last_attempt_at": "2026-12-28T12:43:22.654707+00:00",
       "check_failed_at": "permission_page",
       "check_error": "Territorial source download failed: https://yukon.ca/en/copyright (HTTP Error 403: Forbidden)",
       "directory_check_result": "unavailable",
@@ -29,7 +29,7 @@
       "record_count": 55,
       "checked_at": "2026-12-23T08:46:11Z",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-28T11:21:57.756407+00:00",
+      "last_attempt_at": "2026-12-28T12:43:22.654707+00:00",
       "check_failed_at": "permission_page",
       "check_error": "Territorial source download failed: https://www.gov.nu.ca/en/copyright (HTTP Error 403: Forbidden)",
       "independent_checked_at": "2026-12-23T08:46:11Z"
@@ -37,86 +37,86 @@
     {
       "id": "nt",
       "record_count": 120,
-      "checked_at": "2026-12-28T11:23:37.770250+00:00",
+      "checked_at": "2026-12-28T12:45:05.862964+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-28T11:21:57.756407+00:00",
+      "last_attempt_at": "2026-12-28T12:43:22.654707+00:00",
       "directory_comparison": {
         "reported": 121,
         "distinct": 92,
         "locations": 21,
-        "location_distinct": 112,
-        "shared": 92,
-        "supplemental": 9,
-        "reviewed_at": "2026-12-28T11:23:37.770171+00:00"
+        "location_distinct": 110,
+        "shared": 83,
+        "supplemental": 2,
+        "reviewed_at": "2026-12-28T12:45:05.862895+00:00"
       },
       "collection_method": "gnwt"
     },
     {
       "id": "bc",
       "record_count": 6121,
-      "checked_at": "2026-12-28T11:23:59.662006+00:00",
+      "checked_at": "2026-12-28T12:45:24.522079+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-28T11:21:57.756407+00:00",
+      "last_attempt_at": "2026-12-28T12:43:22.654707+00:00",
       "collection_method": "arcgis"
     },
     {
       "id": "ns",
       "record_count": 338,
-      "checked_at": "2026-12-28T11:24:02.650967+00:00",
+      "checked_at": "2026-12-28T12:45:26.571619+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-28T11:21:57.756407+00:00"
+      "last_attempt_at": "2026-12-28T12:43:22.654707+00:00"
     },
     {
       "id": "nb",
       "record_count": 960,
-      "checked_at": "2026-12-28T11:24:08.457069+00:00",
+      "checked_at": "2026-12-28T12:45:34.511503+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-28T11:21:57.756407+00:00"
+      "last_attempt_at": "2026-12-28T12:43:22.654707+00:00"
     },
     {
       "id": "on",
       "record_count": 6368,
-      "checked_at": "2026-12-28T11:24:10.102697+00:00",
+      "checked_at": "2026-12-28T12:45:36.227948+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-28T11:21:57.756407+00:00"
+      "last_attempt_at": "2026-12-28T12:43:22.654707+00:00"
     },
     {
       "id": "ab",
       "record_count": 3087,
-      "checked_at": "2026-12-28T12:38:02.107906+00:00",
+      "checked_at": "2026-12-28T12:45:38.184563+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-28T12:37:51.284585+00:00"
+      "last_attempt_at": "2026-12-28T12:43:22.654707+00:00"
     },
     {
       "id": "qc",
       "record_count": 3804,
-      "checked_at": "2026-12-28T11:24:18.414312+00:00",
+      "checked_at": "2026-12-28T12:45:40.257002+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-28T11:21:57.756407+00:00"
+      "last_attempt_at": "2026-12-28T12:43:22.654707+00:00"
     },
     {
       "id": "mb",
       "record_count": 1239,
       "checked_at": "2026-12-14T07:42:45.504499+00:00",
       "check_status": "retained",
-      "last_attempt_at": "2026-12-28T11:21:57.756407+00:00",
+      "last_attempt_at": "2026-12-28T12:43:22.654707+00:00",
       "check_failed_at": "short_inventory",
-      "check_error": "Manitoba finder returned 534 records, below the required 900",
+      "check_error": "Manitoba finder returned 532 records, below the required 900",
       "finder_comparison": {
-        "reported": 534,
-        "open": 534,
-        "matched": 532
+        "reported": 532,
+        "open": 532,
+        "matched": 530
       },
       "finder_groups": [
         {
           "type": "Child care centre",
           "saved": 707,
-          "matched": 296
+          "matched": 295
         },
         {
           "type": "Family or group child care home",
           "saved": 437,
-          "matched": 187
+          "matched": 186
         },
         {
           "type": "Nursery school",
@@ -128,16 +128,16 @@
     {
       "id": "nl",
       "record_count": 271,
-      "checked_at": "2026-12-28T11:24:39.103981+00:00",
+      "checked_at": "2026-12-28T12:46:06.799223+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-28T11:21:57.756407+00:00"
+      "last_attempt_at": "2026-12-28T12:43:22.654707+00:00"
     },
     {
       "id": "sk",
       "record_count": 440,
-      "checked_at": "2026-12-28T11:24:48.835958+00:00",
+      "checked_at": "2026-12-28T12:46:16.727629+00:00",
       "check_status": "verified",
-      "last_attempt_at": "2026-12-28T11:21:57.756407+00:00",
+      "last_attempt_at": "2026-12-28T12:43:22.654707+00:00",
       "collection_method": "service_registry"
     },
     {
