@@ -76,7 +76,7 @@ details[open]>summary {margin-bottom:.55rem}
 footer {font-size:.9rem}
 .community-guide main,.community-guide header,.community-guide footer {max-width:64rem;overflow-wrap:anywhere}
 .community-guide header nav {--mark:2.6rem;padding-block:1rem;font-weight:650}
-.community-guide header h1 {font-size:clamp(2.3rem,5vw,3.8rem);margin-top:1rem}
+.community-guide header h1 {font-size:clamp(1.65rem,4vw,2.8rem);margin:.45rem 0}
 .community-guide section {margin:1.65rem 0}
 .guide-actions,.guidelink {margin-bottom:1.25rem}
 .guide-actions a,.guidelink a {font-weight:700}
@@ -215,3 +215,15 @@ footer {font-size:.9rem}
 .region-alert summary {cursor:pointer;font-weight:650;text-decoration:underline;text-underline-offset:.2em}
 .region-alert details ul {margin:.5rem 0;padding-left:1.2rem}
 .region-alert details p {margin:.35rem 0}
+
+.community-guide header {padding-block:.5rem}
+.community-guide header nav {padding-block:.58rem}
+.community-guide main {padding-top:.25rem}
+.community-guide main>p:first-child {margin-top:0}
+.guide-limit {color:var(--muted);font-size:.93rem;margin:.3rem 0 .85rem}
+.guide-search {border:1px solid var(--line);background:white;border-radius:1rem;padding:.9rem;margin:.75rem 0}
+.guide-search label {font-weight:700;margin-bottom:.35rem}
+#guide-hits:not(:empty) {font-size:.92rem;margin-top:.6rem}
+#guide-matches:empty {display:none}
+#guide-matches {margin:0}
+.guide-search input {font-size:1rem}

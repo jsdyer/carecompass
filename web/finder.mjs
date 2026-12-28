@@ -25,7 +25,7 @@ export function setupFinder({showSheet, jumpToResults}) {
   function showRegions(open) {
     regions.hidden = !open;
     browse.setAttribute('aria-expanded',String(open));
-    browse.querySelector('span').textContent = open ? 'Close list' : 'Find care';
+    browse.querySelector('span').textContent = open ? 'Close list' : 'Browse regions';
   }
   browse.addEventListener('click',()=>{
     showRegions(regions.hidden);
@@ -108,7 +108,10 @@ export function setupFinder({showSheet, jumpToResults}) {
     showRegions(false);
     samples.hidden = !blank || !samples.childElementCount;
     $('reset').hidden = blank;
-    $('query').placeholder = community ? 'Provider, street or postal code' : 'Try Halifax, NS or V3A 4G4';
+    const activePlace = [community && $('community').selectedOptions[0]?.textContent, province,
+      $('age').value && $('age').selectedOptions[0]?.textContent].filter(Boolean);
+    $('place-choice').textContent = activePlace.join(' · ');
+    $('query').placeholder = community ? 'Provider, street or postal code' : 'Halifax or V3A 4G4';
     $('open-list').hidden = !savedCount;
     $('open-list').querySelector('span').textContent = (savedCount>1 ? 'Compare' : 'Shortlist')+' · '+savedCount;
     onResults = active && !empty;

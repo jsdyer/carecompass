@@ -2,6 +2,8 @@
 
 [Use Care Compass](https://coolcode.ca/carecompass/) to look for child care near a community, street or postal code. The directory includes all ten provinces and three territories. Provider coverage and update methods vary; PEI uses a dated browser review of public centre profiles. The official-directory links cover all ten provinces and three territories.
 
+The search field and result count stay together. Use **Location & age** for a province, community or age group. **More filters** adds service, contact and opening filters. The Ontario hours comparison follows the finder. Community guides search their own published providers by name or street without sending typed text. Their complete lists and shortlist links also work with that filter cleared.
+
 <!-- coolcode:guide -->
 In Ontario’s 31 October 2026 directory, 89 of 107 overnight licences also listed weekends. Choose **Both** to find those 89 licences, all home child care agencies. Switch to **Overnight** to see the 18 centres too. Tap a bar for the actual records. Agency addresses are offices. Ask about weekend nights, care locations and openings.
 

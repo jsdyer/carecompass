@@ -52,7 +52,7 @@ def render(stage, canonical_root, path, title, description, content, live):
     (folder / "index.html").write_text(f'''<!doctype html>
 <html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)} · Care Compass</title><meta name="description" content="{escape(description, quote=True)}">
-{canonical}<meta name="theme-color" content="#692143"><link rel="icon" type="image/svg+xml" href="{back}care-pin.svg"><link rel="stylesheet" href="{back}style.css">{meta}</head><body class="community-guide" data-tool-id="carecompass">
+{canonical}<meta name="theme-color" content="#692143"><link rel="icon" type="image/svg+xml" href="{back}care-pin.svg"><link rel="stylesheet" href="{back}style.css"><script defer src="{back}guide-search.js"></script>{meta}</head><body class="community-guide" data-tool-id="carecompass">
 <header><nav aria-label="Navigation">{anchor(back, "Care Compass")} · {directory}</nav><h1>{escape(title)}</h1></header>
 <main>{content}</main><footer>{anchor(back, "Search the full child-care directory")} {anchor("https://coolcode.ca/", "CoolCode.ca")}</footer></body></html>''', encoding="utf-8")
 
@@ -201,15 +201,14 @@ def place_links(places, prefix):
         for slug, city, rows in places) + "</ul>"
 
 
-def place_page(province, city, rows, source, checked, others, words, official):
+def place_page(province, city, rows, source, checked, others, words, official, fee_href=None):
     name = province_name(province, source)
     title = f"Licensed child care in {city}, {province}"
     query = "../../?" + urlencode({"province": province, "community": city})
     desc = (f"Explore {len(rows):,} child-care facility listings in {city}, {province}. "
             "Find providers in the official directory and build a contact shortlist.")
     count = len(rows)
-    summary = (f'<p>{count:,} facility listing{"s" if count != 1 else ""} in the {escape(name)} directory '
-               f'use{"s" if count == 1 else ""} {escape(city)} as the address locality.</p>')
+    summary = ""
     if province == "BC":
         types = Counter(r.get("type") for r in rows)
         summary += (f'<p>The directory identifies {types["Licensed Group"]:,} licensed group and '
@@ -239,7 +238,15 @@ def place_page(province, city, rows, source, checked, others, words, official):
         summary += "<p>Dartmouth, Bedford and other separately named communities in Halifax Regional Municipality have their own listings.</p>"
     elif (province, city) in {("QC", "Montréal"), ("ON", "Toronto"), ("ON", "Ottawa")}:
         summary += "<p>The province lists some neighbourhoods under their own locality names. The number above covers this address locality only.</p>"
-    body = summary + '<p class="guide-actions">' + anchor(query, f"Build a {city} contact shortlist", "guide-primary") + anchor("#providers", "Browse provider listings") + "</p>"
+    fees = anchor(fee_href, "Compare B.C. child care fees") if fee_href else ""
+    body = (f'<p>{count:,} listing{"s" if count != 1 else ""} · {escape(city)}, {escape(province)} · Checked {escape(checked[:10])}</p>'
+            '<p class="guide-limit">Listings do not guarantee openings. Confirm with the provider.</p>'
+            '<div class="guide-search" hidden><label for="guide-query">Find a provider in ' + escape(city)
+            + '</label><input id="guide-query" type="search" placeholder="Name or street" autocomplete="off">'
+            '<div id="guide-hits" role="status"></div><ul class="provider-list" id="guide-matches"></ul>'
+            '<button type="button" id="guide-more" hidden>Show more matches</button></div>'
+            '<p class="guide-actions">' + anchor(query, f"Build a {city} contact shortlist", "guide-primary")
+            + anchor("#providers", "Browse provider listings") + fees + "</p>" + summary)
     split_ages = any(r["ages"].get(k) is not None for r in rows for k in ("infant", "toddler"))
     age_labels = DETAILED_AGE_LABELS if split_ages else AGE_LABELS
     explain = ("The province lists infant and toddler care separately. A facility can serve both. "
@@ -434,10 +441,11 @@ def build_guides(stage, tool, live, extra_paths=()):
                     raise ValueError("Duplicate community slug: " + slug)
                 paths.append(path)
                 others = [place for place in places if place[0] != slug]
-                title, desc, body = place_page(province, city, records, sources[province], source.get("checked_at", data["checked_at"]), others, words, official.get(province))
+                fee_href = None
                 if province == "BC" and funding.PATH in extra_paths:
-                    href = fee_links.get(city.casefold(), "../../" + funding.PATH)
-                    body = '<p>' + anchor(href, "How much of a B.C. child care fee does the province cover?") + ' Compare regional examples and provider rules.</p>' + body
+                    fee_href = fee_links.get(city.casefold(), "../../" + funding.PATH)
+                title, desc, body = place_page(province, city, records, sources[province],
+                    source.get("checked_at", data["checked_at"]), others, words, official.get(province), fee_href)
                 render(stage, base, path, title, desc, body, live)
                 fee_path = fee_links.get(city.casefold()) if province == "BC" else None
                 fee_attr = f' data-fees="{escape(fee_path.removeprefix("../../"))}"' if fee_path else ""
@@ -448,7 +456,11 @@ def build_guides(stage, tool, live, extra_paths=()):
                 province_sections.insert(0, '<p>' + anchor("../"+funding.PATH, "B.C. child care funding calculator") + '</p>')
             sections.append(f'<h2 id="{province.lower()}">{escape(name)}</h2>' + "".join(province_sections))
             options.append(f'<optgroup label="{escape(name, quote=True)}">' + "".join(province_options) + "</optgroup>")
-    body = ("<p>Choose a community to explore its licensed child-care directory and make a contact shortlist. "
+    body = ('<div class="guide-search" hidden><label for="guide-query">Find a community</label>'
+            '<input id="guide-query" type="search" placeholder="Try Langley or Halifax" autocomplete="off">'
+            '<div id="guide-hits" role="status"></div><ul class="place-list" id="guide-matches"></ul>'
+            '<button type="button" id="guide-more" hidden>Show more matches</button></div>'
+            "<p>Choose a community to explore its licensed child-care directory and make a contact shortlist. "
             "The full directory also includes smaller communities beyond these guides.</p>"
             '<p class="guide-actions">' + "".join(navigation) + anchor("../", "Search all facilities") + '</p>' + "".join(sections))
     render(stage, base, "records/", "Find licensed child care by community",

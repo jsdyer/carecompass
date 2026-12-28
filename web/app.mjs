@@ -219,7 +219,14 @@ if (requestedTown && params.getAll('community').length === 1 && params.getAll('p
     $('province').value && params.get('province') === $('province').value) {
   const code = $('province').value;
   // Older links may include a repeated province from the original city field.
-  const region = locations.split(requestedTown);
+  // A full place name such as Fort Saskatchewan, AB takes precedence
+  // over treating the last word as a province on an older shared link.
+  // Compare the published name first. localityKey strips comma-separated
+  // province codes, including conflicting ones that must show a warning.
+  const requestedName = requestedTown.trim().normalize('NFC').toUpperCase();
+  const exact = locations.places.some(place => place.province === code &&
+    place.city.trim().normalize('NFC').toUpperCase() === requestedName);
+  const region = exact ? null : locations.split(requestedTown);
   const town = region ? (region.province === code ? region.city : '') : requestedTown;
   const key = code.toLowerCase() + '-' + localityKey(town);
   if (localityKeys.has(key) && !Array.from($('community').options).some(o => o.value === key)) {
@@ -245,6 +252,7 @@ if (requestedTown && !$('community').value) {
   }
 }
 let ageView = $('age').value && ['ask','openings'].includes(params.get('ageView')) ? params.get('ageView') : 'listed';
+if ($('province').value || $('age').value || $('community').value) $('place-panel').open = true;
 if (serviceParams.some(name => name !== 'age' && $(name).value)) $('filter-panel').open = true;
 function updatePublicLink() {
   if (!$('age').value) ageView = 'listed';
@@ -1019,6 +1027,7 @@ for (const id of ['query','province','community',...serviceParams,'saved-only'])
 $('reset').addEventListener('click', () => {
   for (const id of ['query','province','community',...serviceParams]) $(id).value = '';
   $('filter-panel').open = false;
+  $('place-panel').open = false;
   $('filter-change').hidden = true;
   ageView = 'listed';
   $('saved-only').checked = false;

@@ -11,6 +11,11 @@ ROOT=Path(__file__).resolve().parents[1]
 class QuietHandler(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
 
+def reveal_location(page):
+ panel=page.locator('#place-panel')
+ if panel.count() and not panel.evaluate("node=>node.open"):
+  panel.locator('summary').click()
+
 def fixture_capture(sample):
  # A small test directory needs its own totals and matching source metadata.
  counts={}
@@ -37,8 +42,13 @@ def check_location_and_archive(browser,base):
  page.route('**/data/latest.json*',lambda route:route.fulfill(json=sample))
  page.goto(base)
  page.wait_for_function("document.querySelector('#status').textContent.includes('Search a community')")
- assert page.is_visible('#age') and not page.evaluate('document.querySelector("#filter-panel").open')
+ assert not page.is_visible('#age') and not page.evaluate('document.querySelector("#filter-panel").open')
  assert page.locator('#query').bounding_box()['y'] < 600
+ field=page.locator('#query').bounding_box()
+ assert page.locator('#browse-regions').bounding_box()['y'] <= field['y']+field['height']+14
+ reveal_location(page)
+ assert page.is_visible('#age')
+ page.click('#place-panel summary')
  page.click('#browse-regions')
  assert page.locator('#regions button').count()==1 and '4' in page.inner_text('#regions button')
  page.click('#regions button')
@@ -74,9 +84,9 @@ def check_location_and_archive(browser,base):
   page.wait_for_selector('#school-link a')
   assert page.locator('#school-link a').get_attribute('href')=='https://coolcode.ca/schoolcompass/?province=BC&community=Langley'
   assert page.locator('#guide-link a').get_attribute('href')=='./records/bc-langley/'
- page.select_option('#age','under36')
+ reveal_location(page);page.select_option('#age','under36')
  assert page.locator('#results h2').all_inner_texts()==['East']
- page.select_option('#age','')
+ reveal_location(page);page.select_option('#age','')
  page.fill('#query','v3a4g4')
  assert 'mailing addresses' in page.inner_text('#postal-options')
  assert 'v3a' not in page.url.lower()
@@ -106,7 +116,7 @@ def check_location_and_archive(browser,base):
  assert page.input_value('#region')=='Fraser Valley'
  page.goto(base+'?province=BC&community=Langley')
  page.locator('.card').first.wait_for()
- page.select_option('#age','under36')
+ reveal_location(page);page.select_option('#age','under36')
  assert '2025' in page.inner_text('#age-explanation')
  page.click('[data-shortlist="bc-east"]')
  page.fill('.card textarea','private note')
@@ -144,7 +154,7 @@ def check_location_and_archive(browser,base):
   warning=page.get_by_text('Results cover a wider area',exact=False)
   warning.wait_for()
   assert not page.input_value('#community')
-  page.select_option('#community','bc-langley')
+  reveal_location(page);page.select_option('#community','bc-langley')
   assert not warning.count()
  assert not errors,errors
  page.close()
@@ -398,6 +408,22 @@ def check_call_plan(browser,base):
  page.close()
 
 def check_contacts(page,base):
+ page.goto(base+'records/')
+ page.fill('#guide-query','halifax')
+ page.locator('#guide-matches a[href="ns-halifax/"]').click()
+ assert page.url.endswith('/records/ns-halifax/')
+ page.fill('#guide-query','no-matches-should-exist-111')
+ assert 'No matches' in page.inner_text('#guide-hits')
+ first=page.locator('#providers .provider-list li span').first.evaluate('el=>el.firstChild.textContent')
+ page.fill('#guide-query',first)
+ assert first in page.inner_text('#guide-matches')
+ assert first not in page.url
+ page.fill('#guide-query','')
+ assert not page.locator('#guide-matches li').count()
+ page.goto(base+'?province=AB&community=Fort+Saskatchewan')
+ page.wait_for_selector('#results .card')
+ assert page.input_value('#community')=='ab-fort-saskatchewan'
+ assert page.locator('#place-panel').evaluate('p=>p.open')
  for province,city,contact,scheme in [('ON','toronto','phone','tel:'),('MB','winnipeg','email','mailto:')]:
   page.goto(base+'records/'+province.lower()+'-'+city+'/')
   assert page.locator('#providers a[href^="'+scheme+'"]').count()>0
@@ -508,7 +534,15 @@ def check_shift_chart(browser,base,current):
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   assert page.locator('#query').bounding_box()['y'] < 350
   chart=page.locator(f'[data-view={hours}]')
-  assert chart.locator('h2').bounding_box()['y'] < 450
+  # Keep the action next to the field on all screens. The optional Ontario
+  # chart follows the controls on phones and remains visible on arrival.
+  query=page.locator('#query').bounding_box()
+  action=page.locator('#browse-regions').bounding_box()
+  heading=chart.locator('h2').bounding_box()
+  assert action['y'] <= query['y'] + query['height'] + 15
+  if width < 600:
+   assert query['y'] < action['y'] < heading['y']
+  assert heading['y']+heading['height'] < 820, (width,heading)
   terms=('overnight','weekend') if hours=='both' else (hours,)
   matching=[r for r in rows if all(r['operating'].get(k) is True for k in terms)]
   assert page.inner_text(f'[data-shift={hours}] strong')==f'{len(matching):,}'
@@ -546,7 +580,7 @@ def check_shift_chart(browser,base,current):
  page.goto(base+'?province=ON&hours=overnight&licence=centre#status')
  page.wait_for_function("document.querySelector('#status').textContent.includes('licence')")
  assert page.input_value('#licence')=='centre'
- page.select_option('#province','NS')
+ reveal_location(page);page.select_option('#province','NS')
  assert not page.input_value('#licence') and page.is_hidden('#licence-field')
  assert 'licence=' not in page.url
  page.click('#reset')
@@ -574,7 +608,7 @@ def main():
      assert page.locator('#scope-note .region-alert').first.is_hidden()
      page.click('#scope-note summary')
      assert page.locator('#scope-note .region-alert').first.is_visible()
-    page.locator('#province').select_option('BC')
+    reveal_location(page);page.locator('#province').select_option('BC')
     assert page.locator('.card').count()==0 and 'provincial funding' in page.locator('#scope-note').inner_text()
     page.locator('#browse-province').click()
     assert page.locator('.card').count()>0 and 'province=BC' in page.url
@@ -620,7 +654,7 @@ def main():
     page.set_viewport_size({'width':1280,'height':1000})
     with page.expect_download() as download:page.locator('#export').click()
     assert download.value.suggested_filename=='carecompass-shortlist.csv'
-    page.locator('#reset').click();page.locator('#province').select_option('BC');page.locator('#query').fill('Surrey')
+    page.locator('#reset').click();reveal_location(page);page.locator('#province').select_option('BC');page.locator('#query').fill('Surrey')
     assert page.locator('.card').count()>0
     page.locator('#quick-phone').click()
     assert page.input_value('#contact')=='phone' and 'contact=phone' in page.url
@@ -666,7 +700,7 @@ def main():
     page.wait_for_function("document.querySelector('#storage-status').textContent.includes('2025-01-01')")
     page.locator('#reset').click()
     assert page.locator('.card').count()==0
-    page.locator('#province').select_option(previous['facilities'][0]['province']);page.locator('#browse-province').click()
+    reveal_location(page);page.locator('#province').select_option(previous['facilities'][0]['province']);page.locator('#browse-province').click()
     assert page.locator('.card').count()==1
     assert page.locator('#language-field').is_hidden()
     assert page.locator('#province option').count() == 2
@@ -696,13 +730,13 @@ def main():
     correct=sum(r['ages'].get('infant') is True for r in current['facilities'] if r['province']=='NS' and local_key(r['city'])=='halifax')
     if correct:
      page.locator('#filter-panel summary').click()
-     page.locator('#age').select_option('infant')
+     reveal_location(page);page.locator('#age').select_option('infant')
      assert page.locator('#status').inner_text().startswith(f'{correct:,} matching')
      page.reload();page.locator('.card').first.wait_for()
      assert page.locator('#age').input_value()=='infant' and page.locator('#community').input_value()=='ns-halifax'
     else:
      assert page.locator('#age-coverage').is_visible()
-    page.locator('#province').select_option('BC')
+    reveal_location(page);page.locator('#province').select_option('BC')
     assert page.locator('#community').input_value()=='' and 'community=' not in page.url
     bc = [r for r in current['facilities'] if r['province']=='BC']
     supplied = sum(any(v is True for v in r["ages"].values()) for r in bc)
@@ -723,7 +757,7 @@ def main():
       page.goto(base+'?province=NB&language=french'); page.locator('.card').first.wait_for()
       assert page.locator('#language').input_value()=='french'
       assert page.locator('#status').inner_text().startswith(f'{french:,} matching')
-      page.locator('#province').select_option('BC')
+      reveal_location(page);page.locator('#province').select_option('BC')
       assert page.locator('#language-field').is_hidden() and 'language=' not in page.url
     if {r['province'] for r in current['facilities']} >= {'ON', 'QC', 'AB'}:
      page.goto(base);page.wait_for_function("document.querySelector('#status').textContent.includes('Search a community')")
@@ -777,7 +811,7 @@ def main():
      assert 'named child-care centres' in page.locator('#scope-note').inner_text()
      assert page.locator('#hours').is_disabled() and page.locator('#program').is_disabled()
      assert page.locator('#age option[value="infant"]').evaluate('option => option.disabled && option.hidden')
-     page.locator('#filter-panel summary').click();page.locator('#age').select_option('under36')
+     page.locator('#filter-panel summary').click();reveal_location(page);page.locator('#age').select_option('under36')
      count = sum(r['age_months']['minimum'] < 36 for r in nl)
      assert page.locator('#status').inner_text().startswith(f'{count:,} matching')
      assert 'exact age range' in page.locator('#age-coverage').inner_text()
