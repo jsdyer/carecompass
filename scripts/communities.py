@@ -134,7 +134,9 @@ def listing_contacts(row):
     if not row.get("phone"):
         links.insert(0, "No matched phone. Search by name and street." if row.get("province") == "ON"
                      else "Phone not supplied. Try email." if email else "Phone not supplied")
-    return "<span>" + "<br>".join(links) + "</span>"
+    if row.get("id"):
+        links.append(anchor("../../?" + urlencode({"provider": row["id"]}) + "#status", "Provider details", "provider-link"))
+    return '<span class="provider-actions">' + "".join("<span>" + item + "</span>" for item in links) + "</span>"
 
 
 def listing_sort_key(name):
@@ -239,14 +241,16 @@ def place_page(province, city, rows, source, checked, others, words, official, f
     elif (province, city) in {("QC", "Montréal"), ("ON", "Toronto"), ("ON", "Ottawa")}:
         summary += "<p>The province lists some neighbourhoods under their own locality names. The number above covers this address locality only.</p>"
     fees = anchor(fee_href, "Compare B.C. child care fees") if fee_href else ""
-    body = (f'<p>{count:,} listing{"s" if count != 1 else ""} · {escape(city)}, {escape(province)} · Checked {escape(checked[:10])}</p>'
-            '<p class="guide-limit">Listings do not guarantee openings. Confirm with the provider.</p>'
-            '<div class="guide-search" hidden><label for="guide-query">Find a provider in ' + escape(city)
-            + '</label><input id="guide-query" type="search" placeholder="Name or street" autocomplete="off">'
+    body = (f'<p><strong>{count:,} listing{"s" if count != 1 else ""}</strong> · Checked {escape(checked[:10])}</p>'
+            '<p class="guide-limit">Call to confirm openings.</p>'
+            '<div class="guide-search" hidden><label for="guide-query">Find a provider</label>'
+            '<input id="guide-query" type="search" placeholder="Name or street" autocomplete="off">'
             '<div id="guide-hits" role="status"></div><ul class="provider-list" id="guide-matches"></ul>'
             '<button type="button" id="guide-more" hidden>Show more matches</button></div>'
-            '<p class="guide-actions">' + anchor(query, f"Build a {city} contact shortlist", "guide-primary")
-            + anchor("#providers", "Browse provider listings") + fees + "</p>" + summary)
+            '<p class="guide-actions">' + anchor("#providers", "Browse providers", "guide-primary")
+            + anchor(query, f"Build a {city} contact shortlist") + fees + "</p>"
+            + ('<details><summary>Directory coverage in ' + escape(city) + '</summary>' + summary + '</details>' if summary else "")
+            + '<details><summary>Ages and services</summary>')
     split_ages = any(r["ages"].get(k) is not None for r in rows for k in ("infant", "toddler"))
     age_labels = DETAILED_AGE_LABELS if split_ages else AGE_LABELS
     explain = ("The province lists infant and toddler care separately. A facility can serve both. "
@@ -306,6 +310,7 @@ def place_page(province, city, rows, source, checked, others, words, official, f
         if links:
             body += ("<section><h2>Language of service</h2><p>A listing that names both languages appears in the English and French counts.</p>"
                      '<ul class="facts">' + "".join(links) + "</ul></section>")
+    body += "</details>"
     if split_ages:
         infant_rows = [r for r in rows if r["ages"].get("infant") is True]
         if infant_rows:
@@ -333,7 +338,7 @@ def place_page(province, city, rows, source, checked, others, words, official, f
         body += "<p>This directory supplies no phone numbers for these listings. Use a provider’s name and address to find its contact details.</p>"
     mapped = sum(bool(r.get("coordinates")) and not r.get("location_withheld") for r in rows)
     if mapped:
-        body += f"<p>{mapped:,} of {len(rows):,} listings have map links. Open the search map for phone numbers where available.</p>"
+        body += f"<p>{mapped:,} of {len(rows):,} listings have map links.</p>"
     else:
         body += "<p>No map points are available for these listings. Check the address with the provider.</p>"
     if official and official.get("url"):
@@ -460,8 +465,7 @@ def build_guides(stage, tool, live, extra_paths=()):
             '<input id="guide-query" type="search" placeholder="Try Langley or Halifax" autocomplete="off">'
             '<div id="guide-hits" role="status"></div><ul class="place-list" id="guide-matches"></ul>'
             '<button type="button" id="guide-more" hidden>Show more matches</button></div>'
-            "<p>Choose a community to explore its licensed child-care directory and make a contact shortlist. "
-            "The full directory also includes smaller communities beyond these guides.</p>"
+            "<p>For smaller communities, search the full directory.</p>"
             '<p class="guide-actions">' + "".join(navigation) + anchor("../", "Search all facilities") + '</p>' + "".join(sections))
     render(stage, base, "records/", "Find licensed child care by community",
            "Explore provincial and territorial child-care directories by community. Find local providers, check which details are published and prepare a contact shortlist.", body, live)

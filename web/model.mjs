@@ -84,7 +84,9 @@ const communityKey = row => row.province.toLowerCase() + '-' + localityKey(row.c
 // and never reuse fields from another capture with the same provider IDs.
 export function searchIndex(rows) {
   const index = new WeakMap();
-  for (const row of rows) index.set(row,{text:searchText(row), key:communityKey(row), postal:postalSearch(row.postal)});
+  // Community, age and service searches don't require normalizing every
+  // provider name and address. Cache those only when a text search needs them.
+  for (const row of rows) index.set(row,{key:communityKey(row)});
   return index;
 }
 
@@ -102,8 +104,8 @@ function providerFilter(filters, index) {
     if (filters.contact === 'email' && !hasEmail(row)) return false;
     const entry = index?.get(row);
     // An area such as C1A can also occur inside an unrelated postal code.
-    if (postal && !(entry?.postal ?? postalSearch(row.postal)).startsWith(postal)) return false;
-    if (q && !(entry?.text ?? searchText(row)).includes(q)) return false;
+    if (postal && !(entry ? entry.postal ??= postalSearch(row.postal) : postalSearch(row.postal)).startsWith(postal)) return false;
+    if (q && !(entry ? entry.text ??= searchText(row) : searchText(row)).includes(q)) return false;
     if (filters.community && (entry?.key ?? communityKey(row)) !== filters.community) return false;
     return (!filters.language || offersLanguage(row,filters.language)) &&
       (!filters.age || row.ages[filters.age] === true) &&

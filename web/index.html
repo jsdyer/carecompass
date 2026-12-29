@@ -14,7 +14,7 @@
   <div class="welcome-text">
     <div class="brand">{{TITLE}}</div>
     <h1>Find child care <span>near you.</span></h1>
-    <p>Compare licensed providers across Canada and save a list of places to call.</p>
+    <p>Find licensed providers and save a call list.</p>
   </div>
   <div class="scene" aria-hidden="true"></div>
 </header>
@@ -36,6 +36,7 @@
   </div>
       <div id="place-options" role="group" aria-label="Search by exact community" hidden></div>
   <p id="location-hint" class="sr-only">Choose a suggestion for that community only. Press Enter to search addresses and names too. Search text stays on this device.</p>
+  <div id="examples" role="group" aria-label="Community shortcuts and listing counts" hidden></div>
   <div class="finder-tools">
     <details id="place-panel"><summary>Location &amp; age<span id="place-choice"></span></summary>
       <div class="service-filters">
@@ -58,7 +59,6 @@
   </div>
   <div id="regions" hidden><h2>Browse by province or territory</h2><div></div></div>
 <div class="hints">
-  <div id="examples" role="group" aria-label="Example community searches" hidden></div>
   <span class="privacy">Search text stays on this device</span>
 </div>
 </section>
@@ -93,7 +93,7 @@
 <div id="exact-options" hidden></div>
 <div id="postal-options" class="notice" hidden></div>
 <p id="filter-change" class="notice" hidden></p>
-<div class="place-links"><span id="guide-link" hidden></span><span id="fee-link" hidden></span><span id="school-link" hidden></span></div>
+<div class="place-links"><span id="all-in-town" hidden></span><span id="guide-link" hidden></span><span id="fee-link" hidden></span><span id="school-link" hidden></span></div>
 <section id="age-results" aria-labelledby="age-title" hidden>
 <h2 id="age-title"></h2>
 <div class="age-options" role="group" aria-labelledby="age-title">
@@ -129,5 +129,5 @@
 </div>
 <details id="official-directory-list" class="capture-tools"><summary>Official provincial and territorial child-care directories</summary><div id="official-directories">{{LOOKUP_LINKS}}</div></details><details class="capture-tools"><summary>Save or reopen a directory capture</summary><p class="small">Export the public directory to keep its dates and coverage. Reopen that JSON later to compare an earlier edition; your private shortlist is separate.</p><button id="save-capture" class="quiet">Download directory JSON</button><label>Open a saved directory JSON<input id="open-capture" type="file" accept="application/json,.json"></label><p id="capture-feedback" role="status"></p></details><section class="sources">
 <h2>About the child-care directories</h2><p>Each province or territory publishes different details. Vacancy reports can change at any time. Listings without an opening status need a call to confirm availability.</p><details class="source-details" id="source-dates"><summary>Source dates, coverage and licences</summary>
-<div id="sources">{{SOURCE_LINKS}}</div></details><p>Age filters use each source’s published groups. For Newfoundland and Labrador, Under 3 uses a published minimum age below 36 months; read the exact range before calling. Missing fields stay unknown. Licence capacity is not the number of open spaces.</p><details class="source-details"><summary>Privacy and saved information</summary><p>Search and filtering happen on this device. Choose “Add to shortlist” to save a provider. This browser stores your private notes, call outcomes and follow-up dates. The shortlist CSV includes these private details. For comparisons, the browser also stores the public listing name, address, capacity, dates and B.C. opening reports when available. To find nearby buses for eligible B.C. listings, this browser downloads public stop and timetable data from CoolCode. Only the route and stop go to Transit Receipt when you follow a link. The inquiry template stays in this tab unless you copy it. It does not sync across devices. Map tiles and links you open contact their providers. Do not add children’s names or sensitive details.</p><button id="clear-saved" class="quiet">Delete my shortlist</button></details></section></main>
+<div id="sources">{{SOURCE_LINKS}}</div></details><p>Age filters use each source’s published groups. For Newfoundland and Labrador, Under 3 uses a published minimum age below 36 months; read the exact range before calling. Missing fields stay unknown. Licence capacity is not the number of open spaces.</p><details class="source-details"><summary>Privacy and saved information</summary><p>Search and filtering happen on this device. Opening a provider link sends its public listing ID to CoolCode. Choose “Add to shortlist” to save a provider. This browser stores your private notes, call outcomes and follow-up dates. The shortlist CSV includes these private details. For comparisons, the browser also stores the public listing name, address, capacity, dates and B.C. opening reports when available. To find nearby buses for eligible B.C. listings, this browser downloads public stop and timetable data from CoolCode. Only the route and stop go to Transit Receipt when you follow a link. The inquiry template stays in this tab unless you copy it. It does not sync across devices. Map tiles and links you open contact their providers. Do not add children’s names or sensitive details.</p><button id="clear-saved" class="quiet">Delete my shortlist</button></details></section></main>
 <footer><a href="https://coolcode.ca/">CoolCode</a><a href="{{SOURCE_URL}}">Source code</a><span>{{ISSUE_LINK}}</span><span>Independent of government.</span></footer><script src="./vendor/leaflet.js"></script><script type="module" src="./app.mjs"></script></body></html>

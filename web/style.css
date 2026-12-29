@@ -227,3 +227,21 @@ footer {font-size:.9rem}
 #guide-matches:empty {display:none}
 #guide-matches {margin:0}
 .guide-search input {font-size:1rem}
+
+/* Keep every contact actionable in both the guide and its search matches. */
+.provider-list li > span:first-child {font-weight:700;min-width:0;flex:1 1 20rem}
+.provider-list small {font-weight:400;margin-top:.16rem}
+.provider-actions {display:flex;align-items:center;gap:.25rem .8rem;flex-wrap:wrap;flex:1 1 18rem;min-width:0}
+.provider-actions span {min-width:0}
+.provider-actions a {display:inline-block;padding:.47rem 0}
+.provider-actions a[href^="tel:"] {font-weight:700;background:#e6f2eb;color:#235951;border-radius:.5rem;padding:.5rem .7rem}
+.provider-actions .provider-link {font-weight:700}
+.community-guide main > details {border-top:1px solid var(--line);margin:0}
+#providers {scroll-margin-top:1rem}
+#providers p {font-size:.94rem;margin:.25rem 0}
+@media(max-width:40rem) {
+  .community-guide .guide-actions {gap:.4rem .85rem;margin:.7rem 0}
+  .community-guide header h1 {margin:.12rem 0}
+  .community-guide .guide-search {padding:.72rem}
+  .community-guide main > p:first-child {margin-bottom:.25rem}
+}

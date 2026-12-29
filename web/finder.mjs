@@ -69,7 +69,7 @@ export function setupFinder({showSheet, jumpToResults}) {
   }
   window.addEventListener('scroll',returnActions,{passive:true});
   window.addEventListener('resize',returnActions);
-  function setPlaces(names, coverage, places, shortcuts = [], published) {
+  function setPlaces(names, coverage, places, shortcuts, published, byCommunity) {
     const list = regions.querySelector('div');
     list.replaceChildren();
     for (const [code, label] of names.slice().sort((a,b)=>a[1].localeCompare(b[1],'en-CA'))) {
@@ -92,11 +92,15 @@ export function setupFinder({showSheet, jumpToResults}) {
         choose('community',key);
         jumpToResults();
       });
+      const count = document.createElement('small');
+      count.textContent = byCommunity.get(key).length.toLocaleString('en-CA');
+      button.setAttribute('aria-label',button.textContent+' · '+count.textContent+' listings');
+      button.append(count);
       samples.append(button);
     }
     if (samples.childElementCount) {
       const intro=document.createElement('span');
-      intro.textContent='Try';
+      intro.textContent='Listings by community';
       samples.prepend(intro);
     }
   }
@@ -108,6 +112,7 @@ export function setupFinder({showSheet, jumpToResults}) {
     showRegions(false);
     samples.hidden = !blank || !samples.childElementCount;
     $('reset').hidden = blank;
+    $('saved-only').closest('label').hidden = !savedCount && !usingShortlist && blank;
     const activePlace = [community && $('community').selectedOptions[0]?.textContent, province,
       $('age').value && $('age').selectedOptions[0]?.textContent].filter(Boolean);
     $('place-choice').textContent = activePlace.join(' · ');

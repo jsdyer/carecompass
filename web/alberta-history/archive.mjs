@@ -280,9 +280,12 @@ async function showProfile(p) {
   const snapshots=[...p.snapshots.values()];
   const caps=snapshots.map(r=>r.places).filter(n=>n>0);
   const range=caps.length?num(Math.min(...caps))+(Math.min(...caps)!==Math.max(...caps)?' to '+num(Math.max(...caps)):'')+' licensed places in positive reports':'No comparable capacity';
-  profile.append(node('p',snapshots.length+' matching editions · '+range+'. The table covers all matching types in this period. Missing matches cannot establish closures.'));
+  profile.append(node('p',snapshots.length+' matching editions · '+range+'. Missing matches cannot establish closures.'));
+  const editions=node('details');
+  editions.append(node('summary','Licensed places by edition'),node('p','Includes all matching types in this period.'));
   if (snapshots.some(r=>r.places===0)) profile.append(node('p','A source lists zero capacity. We show the zero in the table but omit it from the range. Confirm any change with Alberta.'));
-  profile.append(table(p));
+  editions.append(table(p));
+  profile.append(editions);
   profile.hidden=false;
   profile.focus({preventScroll:true});
   profile.scrollIntoView({block:'start'});
@@ -299,9 +302,12 @@ async function showProfile(p) {
     if (!block[p.key]&&snapshots.some(r=>r.dated)) throw new Error('Incomplete timeline');
     const entries=timeline(block[p.key]||[],meta.labels);
     const changed=entries.filter(e=>e.changed);
-    status.textContent=num(entries.length)+' distinct dates · '+num(changed.length)+' with revised entries. Each date appears once. Expand it to compare the editions that report it. A date missing from a later file may have aged out of its window.';
+    status.textContent=num(entries.length)+' distinct dates · '+num(changed.length)+' with revised entries. Expand a date to compare editions.';
     if (!entries.length) { status.append(' No dated entries were supplied for this history.'); return; }
-    profile.append(node('p','The heading uses the latest entry for each date. A complaint investigation alone does not establish a finding. A remedy date cannot confirm current status. Home agency records may cover several providers.','hint'));
+    profile.append(node('p','A complaint investigation alone does not establish a finding. A remedy date cannot confirm current status. Home agency records may cover several providers.','hint'));
+    const note=node('details');
+    note.append(node('summary','How dates are counted'),node('p','Each date appears once, with the latest entry as its heading. A date missing from a later file may have aged out of its window.'));
+    profile.append(note);
     const list=node('div','','days');
     if (changed.length) {
       const toggle=node('input');

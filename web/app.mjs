@@ -40,7 +40,7 @@ function selectValue(id, value) {
   if (value && Array.from(select.options).some(option => option.value === value)) select.value = value;
 }
 const publishedNames = new Map(Array.from($('province').options, o => [o.value, o.textContent]));
-let localityKeys;
+let byCommunity;
 const guideOptions = new Map(Array.from($('community').options).filter(o=>o.value).map(o=>[o.value,o]));
 let locations, index;
 const ageCoverage = new Map();
@@ -133,16 +133,23 @@ function updateCaptureCoverage() {
   }
   directoryRows = locations.directory.sort(compareProviders);
   index = searchIndex(directoryRows);
-  finder.setPlaces(names, ageCoverage, locations.places, config.example_communities, data===initialCapture);
+  // Bucket the already sorted entries once per capture, with exactly the
+  // same locality key as the general search. Reuse these for shortcut counts.
+  byCommunity = new Map();
+  for (const row of directoryRows) {
+    const {key} = index.get(row);
+    if (!byCommunity.has(key)) byCommunity.set(key,[]);
+    byCommunity.get(key).push(row);
+  }
+  finder.setPlaces(names, ageCoverage, locations.places, config.example_communities || [], data===initialCapture, byCommunity);
   cities = new Map(Object.values(config.community_guides).flatMap(regions =>
     Object.values(regions).flat().map(name => [name.toUpperCase(), name])));
-  localityKeys = new Set(directoryRows.map(r => r.province.toLowerCase() + '-' + localityKey(r.city)));
 }
 function updateCommunities() {
   const province = $('province').value;
   for (const group of $('community').querySelectorAll('optgroup')) {
     for (const option of group.children) {
-      option.hidden = option.disabled = !localityKeys.has(option.value);
+      option.hidden = option.disabled = !byCommunity.has(option.value);
     }
     group.hidden = group.disabled = (!!province && group.firstElementChild?.dataset.province !== province)
       || Array.from(group.children).every(option => option.disabled);
@@ -210,7 +217,13 @@ function updateServiceCoverage() {
   $('filter-change').hidden = !removed.length;
 }
 updateCaptureCoverage();
-selectValue('province', config.default_province);
+// Only published IDs can open a single record. Existing place, age and
+// service links keep their usual behaviour even with an extra parameter.
+let recordMode = params.has('provider') &&
+  !['province','community','ageView','shift',...serviceParams].some(key=>params.has(key));
+const record = recordMode && params.getAll('provider').length===1
+  ? directoryRows.find(row=>row.id===params.get('provider')) : undefined;
+if (!recordMode) selectValue('province', config.default_province);
 selectValue('province', params.get('province'));
 if (params.get('province') === $('province').value) browseProvince = $('province').value;
 // A shared town can be smaller than the communities with dedicated guides.
@@ -229,7 +242,7 @@ if (requestedTown && params.getAll('community').length === 1 && params.getAll('p
   const region = exact ? null : locations.split(requestedTown);
   const town = region ? (region.province === code ? region.city : '') : requestedTown;
   const key = code.toLowerCase() + '-' + localityKey(town);
-  if (localityKeys.has(key) && !Array.from($('community').options).some(o => o.value === key)) {
+  if (byCommunity.has(key) && !Array.from($('community').options).some(o => o.value === key)) {
     // A school directory may use title case where a provincial feed uses capitals.
     // Match the full locality in this province. Display only the published label.
     const name = town.trim().normalize('NFC').toUpperCase();
@@ -259,7 +272,7 @@ function updatePublicLink() {
   if (data !== initialCapture) return;
   const current = new URL(location.href);
   if (current.hash === '#status' || current.hash === '#shift-card') current.hash = '';
-  for (const name of ['community', 'province', 'ageView', ...serviceParams]) current.searchParams.delete(name);
+  for (const name of ['community', 'province', 'ageView', 'provider', ...serviceParams]) current.searchParams.delete(name);
   const selected = $('community').selectedOptions[0];
   if ($('province').value && (browseProvince || selected?.value || serviceParams.some(name => $(name).value))) current.searchParams.set('province', $('province').value);
   if (selected?.value) current.searchParams.set('community', selected.textContent);
@@ -323,7 +336,19 @@ function hasPoint(row) {
 function reportAge(days) {
   return days === 0 ? 'Report dated today' : days === 1 ? 'Report dated yesterday' : days+' days since the vacancy report';
 }
-function card(row){const node=el('article',undefined,'card');node.append(el('span',[row.province,row.type].filter(Boolean).join(' · '),'eyebrow'),el('h2',presentText(row.name, words)),el('p',presentAddress(row.address, cities, words),'address'));
+function card(row) {
+  const node=el('article',undefined,'card');
+  const name = presentText(row.name, words);
+  const title = el('h2',name);
+  if (data===initialCapture && !recordMode) {
+    const a = el('a',name);
+    a.href = '?'+new URLSearchParams({provider:row.id})+'#status';
+    a.referrerPolicy = 'no-referrer';
+    title.replaceChildren(a);
+  }
+  const address = el('p',presentAddress(row.address,cities,words),'address');
+  const verified = recordMode && (data.sources.find(source=>source.id===row.source)?.checked_at || data.checked_at);
+  node.append(el('span',[row.province,row.type,verified && 'Checked '+verified.slice(0,10)].filter(Boolean).join(' · '),'eyebrow'),title,address);
   if (ageView === 'ask') node.append(el('p',askLabel(),'age-question'));
   const badges=el('div',undefined,'badges');
   const youngAges = row.ages.infant != null || row.ages.toddler != null
@@ -413,7 +438,7 @@ function card(row){const node=el('article',undefined,'card');node.append(el('spa
   } else contacts.append(el('span',excludedPoint(row)
     ? 'Map omitted. The directory uses this point for different communities. Confirm the street address with the provider.'
     : 'No map point in this directory.','small'));
-  node.append(contacts);
+  address.after(contacts);
   if (data===initialCapture && hasPoint(row) && canFindStops(row)) node.append(busPanel(row));
   const button = el('button', saved[row.id] ? 'Remove from shortlist' : 'Add to shortlist', saved[row.id] ? 'quiet' : '');
   button.setAttribute('aria-pressed',String(!!saved[row.id]));
@@ -769,19 +794,33 @@ function render() {
   const community = $('community').value;
   const usingShortlist = $('saved-only').checked;
   const hasServices = serviceParams.some(id => $(id).value);
-  const active = !!(q || community || (province && browseProvince === province) || hasServices || usingShortlist);
+  const active = recordMode || !!(q || community || (province && browseProvince === province) || hasServices || usingShortlist);
   // A city paired with a province is an exact directory search. Typing alone
   // never sets the shareable URL. Do not override a conflicting selected filter.
   const place = locations.qualifiedPlace(q);
   const conflict = place && ((province && place.province !== province) || (community && place.key !== community));
   const filters = {q:place ? '' : q, province, community:place?.key || community, contact:$('contact').value, age:$('age').value, program:$('program').value, hours:$('hours').value,
     language:$('language').value, licence:$('licence').value, vacancy:$('vacancy').value, ...(usingShortlist ? {saved:Object.keys(saved)} : {})};
-  const groups = ageResults(active && !conflict ? directoryRows : [], filters,index);
+  const candidates = recordMode ? (record ? [record] : [])
+    : filters.community ? byCommunity.get(filters.community) || [] : directoryRows;
+  const groups = ageResults(active && !conflict ? candidates : [], filters,index);
   filtered = groups[ageView];
   showPostalSearch(filters);
   const canShare = !usingShortlist && data===initialCapture;
   showPlaceOptions(q, province, canShare && !community && !conflict, place);
-  showLocalGuides(canShare && !conflict && (place || !q) ? filters.community : '');
+  const recordKey = recordMode && record ? index.get(record).key : '';
+  showLocalGuides(canShare && !conflict && (place || !q) ? recordKey || filters.community : '');
+  const town = $('all-in-town');
+  town.replaceChildren();
+  town.hidden = !recordKey || !guideOptions.has(recordKey);
+  if (!town.hidden) {
+    const city = guideOptions.get(recordKey).textContent;
+    const a = el('a','All in '+city);
+    a.href = '?'+new URLSearchParams({province:record.province,community:city})+'#status';
+    a.referrerPolicy = 'no-referrer';
+    town.append(a);
+  }
+  $('results').classList.toggle('single-record',recordMode);
   showTownLink($('school-link'),canShare ? filtered : [],q,filters.community);
   showAgeResults(groups);
   const name = $('province').selectedOptions[0]?.textContent;
@@ -801,6 +840,7 @@ function render() {
   if (shiftCard) shiftCard.hidden = !!(active || province || !hasShiftChart());
   finder.update({active,province,community,q,savedCount,usingShortlist,serviceParams,empty:!filtered.length,conflict});
   renderCounts();
+  if (recordMode) $('narrow').hidden = true;
   renderSheet();
   const scope = $('scope-note');
   const messages = {
@@ -819,7 +859,7 @@ function render() {
   };
   // Keep the warning next to the affected results, including cross-province searches.
   const visible = new Set(filtered.map(row => row.source));
-  const region = province || place?.province;
+  const region = recordMode ? record?.province : province || place?.province;
   const ageScope = region || (visible.size === 1 ? filtered[0]?.province : '');
   const coverage = ageCoverage.get(ageScope);
   const ageNote = $('age-supplied');
@@ -890,12 +930,19 @@ function render() {
   const mapped = filtered.filter(hasPoint).length;
   $('show-map').hidden = !mapped;
   $('show-map').setAttribute('aria-describedby','map-status');
-  $('map-status').hidden = !filtered.length;
+  $('map-status').hidden = !filtered.length || recordMode;
   $('map-status').textContent = mapped
     ? mapped.toLocaleString()+' of '+filtered.length.toLocaleString()+' listings have map points.'
     : 'No map points for these results. The directory has no usable public coordinates for these listings. Check the addresses and contacts below.';
   $('more').hidden = filtered.length <= limit;
-  if (!active) {
+  if (recordMode) {
+    $('status').textContent = record ? 'Provider details' : 'Listing unavailable';
+    if (!record) {
+      const retry = el('button','Search the directory');
+      retry.addEventListener('click',()=>$('reset').click());
+      $('results').append(el('p','This link does not match a provider in the current directory.','notice'),retry);
+    }
+  } else if (!active) {
     $('status').textContent = province ? 'Search a community or browse all listings in '+name+'.' : 'Search a community, postal code or provider name to see matching facilities.';
   } else {
     const description = ageView === 'ask' ? ' with age unconfirmed'
@@ -1013,18 +1060,21 @@ $('query').addEventListener('keydown',event => {
 $('show-map').addEventListener('click',()=>toggleMap($('map-panel').hidden));
 for (const id of ['query','province','community',...serviceParams,'saved-only']) {
   $(id).addEventListener(id === 'query' ? 'input' : 'change', () => {
+    const leavingRecord = recordMode;
+    recordMode = false;
     if (serviceParams.includes(id)) $('filter-change').hidden = true;
     if (id === 'community' && $('community').value) $('province').value = $('community').selectedOptions[0].dataset.province;
     if (id === 'province') browseProvince = '';
     if (['province','community','age'].includes(id)) ageView = 'listed';
     if (serviceParams.includes(id) && $(id).value && $('province').value) browseProvince = $('province').value;
     if (id === 'province' || id === 'community' || id === 'language') { updateCommunities(); updateServiceCoverage(); }
-    if (['province','community', ...serviceParams].includes(id)) updatePublicLink();
+    if (leavingRecord || ['province','community', ...serviceParams].includes(id)) updatePublicLink();
     limit = config.page_size;
     render();
   });
 }
 $('reset').addEventListener('click', () => {
+  recordMode = false;
   for (const id of ['query','province','community',...serviceParams]) $(id).value = '';
   $('filter-panel').open = false;
   $('place-panel').open = false;
@@ -1116,7 +1166,7 @@ function renderSources() {
 }
 renderSources();
 render();
-if (location.hash === '#status' && !$('see-results').hidden) jumpToResults();
+if ((location.hash === '#status' || (!location.hash && recordMode)) && !$('see-results').hidden) jumpToResults();
 $('shift-return').addEventListener('click',event=>{
   if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey ||
       event.altKey || event.button !== 0) return;
@@ -1145,6 +1195,10 @@ shiftCard?.addEventListener('click', event=>{
 
 $('save-capture').addEventListener('click',()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),a=el('a');a.href=u;a.download='carecompass-directory-'+data.checked_at.slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
 function displayDirectory(next) {
+  if (recordMode) {
+    recordMode = false;
+    updatePublicLink();
+  }
   data = next;
   limit = config.page_size;
   updateCaptureCoverage();

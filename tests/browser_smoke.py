@@ -55,6 +55,26 @@ def check_location_and_archive(browser,base):
  assert page.locator('#results h2').count()==4 and page.is_hidden('#regions')
  page.click('#reset')
  assert page.locator('#examples button').count()==1
+ assert page.inner_text('#examples button small')=='2'
+ assert page.is_hidden('#saved-only')
+ page.click('#examples button')
+ assert page.locator('#results h2 a').first.get_attribute('href')=='?provider=bc-east#status'
+ page.locator('#results h2 a').first.click()
+ page.wait_for_selector('.single-record .card')
+ assert page.locator('#results h2').all_inner_texts()==['East']
+ assert page.is_visible('[data-shortlist="bc-east"]') and page.is_hidden('#narrow')
+ assert page.evaluate("document.activeElement.id=='status' && document.documentElement.scrollWidth<=innerWidth")
+ page.click('#all-in-town a')
+ page.wait_for_selector('#results .card')
+ assert page.locator('#results h2').all_inner_texts()==['East','West']
+ for bad in ('bc-e','bc-east&provider=bc-west'):
+  page.goto(base+'?provider='+bad+'#status')
+  page.wait_for_selector('.single-record .notice')
+  assert page.locator('#results .card').count()==0 and 'unavailable' in page.inner_text('#status')
+ page.fill('#query','Surrey')
+ assert 'provider=' not in page.url and 'Surrey' not in page.url
+ assert page.locator('#results h2').all_inner_texts()==['South']
+ page.click('#reset')
  page.click('#examples button')
  assert page.input_value('#community')=='bc-langley'
  page.fill('#query','Surrey')
@@ -129,6 +149,7 @@ def check_location_and_archive(browser,base):
  assert page.is_hidden('#archive') and page.input_value('.card textarea')=='private note'
  load_capture(fixture_capture(dict(sample,facilities=sample['facilities'][2:])))
  page.wait_for_selector('#archive')
+ assert not page.locator('#results h2 a, #examples button').count()
  assert page.is_hidden('#guide-link') and page.is_hidden('#school-link') and page.is_hidden('#fee-link')
  page.click('#restore-directory')
  assert page.is_hidden('#archive') and page.locator('#coverage-count').inner_text().startswith('4 listings')
@@ -418,6 +439,9 @@ def check_contacts(page,base):
  page.fill('#guide-query',first)
  assert first in page.inner_text('#guide-matches')
  assert first not in page.url
+ provider=page.locator('#guide-matches .provider-link').first
+ assert provider.get_attribute('href').startswith('../../?provider=')
+ assert provider.get_attribute('href').endswith('#status')
  page.fill('#guide-query','')
  assert not page.locator('#guide-matches li').count()
  page.goto(base+'?province=AB&community=Fort+Saskatchewan')
@@ -500,6 +524,9 @@ def check_alberta_archive(browser,base):
   page.goto(base+'alberta-history/?period=1#listing=a88e160202bdfbcf')
   page.locator('#profile .days details').first.wait_for()
   assert page.locator('#profile .days details').count()==23
+  assert page.locator('#profile table').is_hidden()
+  page.get_by_text('Licensed places by edition',exact=True).click()
+  assert page.locator('#profile table').is_visible()
   page.check('#profile input')
   assert page.locator('#profile .days details').count()==7
   page.locator('#profile .days summary').first.click()

@@ -335,3 +335,34 @@ body:has(:is(input,select,textarea):focus) .finder-return {display:none}
   #examples button {font-size:.88rem;min-height:2.75rem;justify-content:center;line-height:1.25;text-decoration:underline;text-underline-offset:.22rem;text-decoration-color:#d4a8b3}
   .privacy {margin-inline:auto}
 }
+
+/* Community totals belong beside the search, before optional filters. */
+#examples {margin-top:.6rem;gap:.2rem .6rem;font-size:.9rem}
+#examples span {display:block;width:100%;font-size:.85rem;color:var(--muted)}
+#examples button {gap:.4rem;justify-content:space-between;padding-inline:.55rem;background:#f8f4ef;border-radius:.65rem;text-decoration:none}
+#examples button:hover {background:#f3e6e5;text-decoration:underline}
+#examples button small {font-size:.86rem;color:var(--teal);font-variant-numeric:tabular-nums}
+.card h2 a {color:inherit;text-decoration-thickness:1px;text-underline-offset:.18em}
+.card .actions {margin:.55rem 0;padding:0;border:none}
+.cards.single-record {grid-template-columns:minmax(0,1fr);max-width:48rem}
+/* The card already offers a precise map jump. Keep the close control when open. */
+main:has(.single-record) #show-map[aria-expanded="false"] {display:none}
+@media(max-width:42rem) {
+  #examples {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.28rem}
+  #examples span {display:block;grid-column:1/-1}
+  #examples button {font-size:.86rem;min-height:2.75rem;line-height:1.2}
+  .toolbar {gap:.3rem .6rem;margin:.75rem 0 .15rem}
+  #status {flex:1 1 10rem;font-size:1.22rem}
+  #show-map {padding-inline:.6rem}
+  #narrow {margin:.3rem 0}
+  #scope-note {margin:.45rem 0;font-size:.86rem;padding:.48rem .65rem}
+  #map-status {margin:.32rem 0}
+  #results {margin:.62rem 0}
+  .card h2 {margin:.28rem 0}
+  .card .address {margin:.35rem 0}
+  .quick-filters {gap:.32rem}
+}
+@media(max-width:22rem) {
+  #examples button {padding-inline:.32rem;font-size:.8rem;gap:.2rem}
+  #examples button small {font-size:.78rem}
+}
