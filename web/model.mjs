@@ -1,9 +1,17 @@
 export {validDay,openingGroup};
 import {readSnapshot,validateHistories,validDay,openingGroup} from './changes.mjs';
 export const STORAGE_KEY='coolcode:carecompass:shortlist';
+// Ontario only offers a general search. Never include a saved name or address in this URL.
+const ONTARIO_FINDER='https://www.earlyyears.edu.gov.on.ca/LCCWWeb/childcare/search.xhtml?lang=en&redirect=false';
+export function ontarioCapacityLookup(row) {
+  return row.province==='ON' && row.type==='Child Care Centre' && row.capacity==null ? ONTARIO_FINDER : '';
+}
+export const ONTARIO_ROOM_NOTE='A room’s primary and alternate capacities cover different age groups. Don’t add the two limits. Ask the centre which group uses the room now and whether it has openings.';
+
 // Legacy NWT profiles now redirect to the education homepage. Keep the old
 // evidence and identifiers intact, but send readers to the current directory.
 export function providerLookup(row) {
+  if (row.province==='ON') return ONTARIO_FINDER;
   const url=safeURL(row.official_url);
   return row.province==='NT' && url?.startsWith('https://www.ece.gov.nt.ca/en/')
     ? 'https://gnwt.ca/elcc/licensed-programs' : url;

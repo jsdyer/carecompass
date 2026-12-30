@@ -341,7 +341,14 @@ def place_page(province, city, rows, source, checked, others, words, official, f
         body += f"<p>{mapped:,} of {len(rows):,} listings have map links.</p>"
     else:
         body += "<p>No map points are available for these listings. Check the address with the provider.</p>"
-    if official and official.get("url"):
+    if province == "ON" and source.get("phone_url"):
+        lookup = anchor(source["phone_url"], "Search Ontario’s finder")
+        body += (f"<p>Ontario’s spreadsheet omits phone numbers and licensed capacity. {lookup} "
+                 "by provider name and match the street address to check the listing.</p>")
+        if any(row.get("type") == "Child Care Centre" for row in rows):
+            body += ("<p>A centre can use a room for either its primary or alternate age group. "
+                     "Don’t add the two limits. Ask which age group uses the room now.</p>")
+    elif official and official.get("url"):
         body += "<p>" + anchor(official["url"], f"Open the official {name} child-care lookup") + "</p>"
     if province != "BC":
         body += "<p>The directory does not report current openings. Ask about available places, fees, schedules and waitlists.</p>"

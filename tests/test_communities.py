@@ -124,6 +124,13 @@ class CommunityTests(unittest.TestCase):
                         "language=bilingual", "program=full_day", "hours=weekend"):
             self.assertIn(visible, page)
         self.assertNotIn("tel:", page)
+        self.assertNotIn("primary or alternate", page)
+        _, _, page = place_page("ON", "Ottawa", [dict(on, type="Child Care Centre")],
+                                {**source, "province_name": "Ontario", "phone_url": "https://example.ca/finder"},
+                                "2026-11-28", [], {}, official)
+        self.assertIn('href="https://example.ca/finder"', page)
+        self.assertIn("primary or alternate", page)
+        self.assertIn("Don’t add the two limits", page)
         _, _, page = place_page("AB", "Edmonton", [dict(base, province="AB", type="Facility-based program",
                                    phone="7805550100", programs={"preschool": True})],
                                 {**source, "province_name": "Alberta"}, "2026-11-28", [], {}, official)

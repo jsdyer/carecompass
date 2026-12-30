@@ -4,7 +4,7 @@ import {setupFinder} from './finder.mjs';
 import {canFindStops,busPanel} from './nearby.mjs';
 import {snapshot,inspectionPanel,reviewRows,renderChanges,verifyHistoryDigest} from './changes.mjs';
 import {showTownLink,locationIndex,placeOptions} from './community.mjs';
-import {searchIndex,postalSearch,postalCoverage,providerLookup,latestOpening,manitobaNotice,comparisonDetails,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
+import {searchIndex,postalSearch,postalCoverage,providerLookup,ontarioCapacityLookup,ONTARIO_ROOM_NOTE,latestOpening,manitobaNotice,comparisonDetails,validateCapture,ageResults,openingGroup,callGroups,followUps,inquiry,replyOptions,localDay,validDay,vacancyDays,contactCounts,localityKey,compareProviders,presentText,presentAddress,phoneParts,hasEmail,offersLanguage,loadSaved,saveEntries,safeURL,csv,vacancyLabel} from './model.mjs';
 const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 // The build supplies the charts. Switching them works while the larger finder loads.
 const shiftCard = $('shift-card');
@@ -291,7 +291,7 @@ function link(text,url){const a=el('a',text);a.href=safeURL(url)||'#';a.target='
 function phoneLine(row) {
   const phones = el('span');
   const parts = phoneParts(row.phone);
-  if (!parts.length) return el('span', row.province === 'ON' && row.official_url
+  if (!parts.length) return el('span', row.province === 'ON'
     ? 'No matched phone. Search Ontario by provider name and check the street.'
     : hasEmail(row) ? 'Phone not supplied. You can email this provider.' : 'Phone not supplied in this directory.', 'small');
   for (const part of parts) {
@@ -314,6 +314,7 @@ function contactLinks(row,shared=false) {
   const lookup = providerLookup(row);
   if (lookup) {
     const label = lookup !== row.official_url && row.province === 'NT' ? 'Search the NWT directory ↗'
+      : ontarioCapacityLookup(row) ? 'Check phone and capacity in Ontario’s finder ↗'
       : row.province === 'ON' ? 'Search Ontario’s finder ↗' : 'Official provider listing';
     contacts.append(link(label,lookup));
   }
@@ -390,7 +391,12 @@ function card(row) {
   }
   if (row.ab_history) node.append(inspectionPanel(row,data.sources.find(s=>s.id==='ab'),link,undefined,data===initialCapture));
   const details = el('details');
-  details.append(el('summary','Directory details'));
+  const checkCapacity = ontarioCapacityLookup(row);
+  details.append(el('summary',checkCapacity ? 'Directory details and licensed capacity' : 'Directory details'));
+  if (checkCapacity) {
+    details.append(el('p','Ontario’s spreadsheet omits phone numbers and capacity. Search the provincial finder by centre name and match the street address.'));
+    details.append(el('p',ONTARIO_ROOM_NOTE));
+  }
   if (row.province === 'NT' && row.ccfr) {
     details.append(el('p','Child Care Fee Reduction (CCFR) subsidy: '+row.ccfr+' in the territorial listing. Confirm current participation and fees with the provider.'));
   }

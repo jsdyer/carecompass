@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 from communities import local_key
+from ontario_phones import FINDER as ONTARIO_FINDER
 ROOT=Path(__file__).resolve().parents[1]
 class QuietHandler(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
@@ -451,6 +452,8 @@ def check_contacts(page,base):
  for province,city,contact,scheme in [('ON','toronto','phone','tel:'),('MB','winnipeg','email','mailto:')]:
   page.goto(base+'records/'+province.lower()+'-'+city+'/')
   assert page.locator('#providers a[href^="'+scheme+'"]').count()>0
+  if province=='ON':
+   assert 'Don’t add the two limits' in page.inner_text('#providers')
   page.locator('#providers a[href*="contact='+contact+'"]').first.click()
   card=page.locator('.card').first
   card.wait_for()
@@ -800,6 +803,25 @@ def main():
      on=next(r for r in current['facilities'] if r['province']=='ON' and 'agency' in r['type'].lower())
      page.goto(base+'?province=ON');page.locator('.card').first.wait_for();page.locator('#query').fill(on['name'])
      assert 'Agency office.' in page.locator('#results').inner_text()
+     verify=browser.new_page(viewport={'width':320,'height':800})
+     verify.route('**/assets/tool-metrics.js',lambda route:route.fulfill(status=200,body=''))
+     verify.goto(base+'?province=ON&community=Toronto')
+     centres=verify.locator('#results .card').filter(has_text='Directory details and licensed capacity')
+     centres.first.wait_for()
+     centres.first.locator('summary').first.click()
+     assert 'Don’t add the two limits' in centres.first.inner_text()
+     for i in range(2):
+      card=centres.nth(i)
+      assert card.get_by_role('link',name='Check phone and capacity').get_attribute('href')==ONTARIO_FINDER
+      card.locator('[data-shortlist]').click()
+     verify.locator('#call-sheet summary').click()
+     verify.click('#compare-toggle')
+     links=verify.locator('#compare-pair tbody a')
+     assert links.count()==2 and links.first.get_attribute('href')==ONTARIO_FINDER
+     assert 'noreferrer' in links.first.get_attribute('rel')
+     assert 'Don’t add the two limits' in verify.inner_text('#compare-pair')
+     assert verify.evaluate('document.documentElement.scrollWidth<=innerWidth')
+     verify.close()
      ab=next(r for r in current['facilities'] if r['province']=='AB' and 'home' in r['type'].lower())
      page.goto(base+'?province=AB');page.locator('.card').first.wait_for();page.locator('#query').fill(ab['name'])
      assert 'may be an agency office' in page.locator('#results').inner_text()

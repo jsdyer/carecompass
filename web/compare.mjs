@@ -1,4 +1,4 @@
-import {presentText, presentAddress, openingGroup, vacancyDays, localDay} from './model.mjs';
+import {presentText, presentAddress, openingGroup, vacancyDays, localDay, ontarioCapacityLookup, ONTARIO_ROOM_NOTE} from './model.mjs';
 
 const labels = (flags, names) => Object.entries(names)
   .filter(([key]) => flags[key] === true).map(([,name]) => name).join(' · ');
@@ -75,7 +75,7 @@ export function renderComparison(container, rows, saved, words, cities) {
   selectors.className = 'compare-selectors';
   const table = el('table');
   table.setAttribute('aria-label','Saved providers side by side');
-  const note = el('p','Licensed capacity counts authorized places. Confirm current openings, ages, fees and the care location with each provider.');
+  const note = el('p');
   const announcement = el('span');
   announcement.setAttribute('role','status');
   announcement.className = 'compare-announcement';
@@ -112,8 +112,14 @@ export function renderComparison(container, rows, saved, words, cities) {
       titles.append(cell);
     });
     const facts = pair.map(row => ({...comparisonFacts(row),'My contact status':saved[row.id].status}));
+    const lookups = pair.map(ontarioCapacityLookup);
+    note.textContent = lookups.some(Boolean)
+      ? 'In Ontario’s finder, search by name and check the address. '+ONTARIO_ROOM_NOTE
+      : 'Licensed capacity counts authorized places. Confirm current openings, ages, fees and the care location with each provider.';
     for (const key of Object.keys(facts[0])) {
-      if (!facts.some(info => info[key]) && !['Ages listed','Past opening report'].includes(key)) continue;
+      const capacity = key === 'Licensed capacity';
+      if (!facts.some(info => info[key]) && !(capacity && lookups.some(Boolean)) &&
+          !['Ages listed','Past opening report'].includes(key)) continue;
       const group = table.createTBody();
       const title = el('th',key);
       title.colSpan = 2;
@@ -124,6 +130,14 @@ export function renderComparison(container, rows, saved, words, cities) {
       facts.forEach((info, i) => {
         const cell = values.insertCell();
         cell.headers = title.id+' compare-name-'+i;
+        if (capacity && lookups[i]) {
+          const lookup = el('a','Check Ontario’s finder ↗');
+          lookup.href = lookups[i];
+          lookup.target = '_blank';
+          lookup.rel = 'noopener noreferrer';
+          cell.append(lookup);
+          return;
+        }
         cell.textContent = info[key] || 'Not supplied';
         if (!info[key]) cell.className = 'compare-unknown';
       });

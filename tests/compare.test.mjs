@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {ontarioCapacityLookup, providerLookup} from '../web/model.mjs';
 import {comparisonFacts} from '../web/compare.mjs';
 
 const row = {province:'BC',ages:{},programs:{},operating:{},hours:'Not supplied'};
@@ -30,4 +31,19 @@ test('capacity, scheduled hours and programs stay separate from opening reports'
   assert.equal(facts['Hours or days'], 'Weekends');
   assert.equal(facts.Programs, 'Full day');
   assert.equal(facts['Past opening report'], '');
+});
+
+test('Ontario centre capacity lookup preserves unknowns, supplied numbers and office distinctions', () => {
+  const centre = {...row, province:'ON', type:'Child Care Centre', capacity:null,
+    official_url:'https://example.org/?search=private'};
+  const finder = 'https://www.earlyyears.edu.gov.on.ca/LCCWWeb/childcare/search.xhtml?lang=en&redirect=false';
+  assert.equal(providerLookup(centre), finder);
+  assert.equal(ontarioCapacityLookup(centre), finder);
+  assert.equal(comparisonFacts(centre)['Licensed capacity'], '');
+  for (const capacity of [0,12]) {
+    assert.equal(comparisonFacts({...centre,capacity})['Licensed capacity'], String(capacity));
+    assert.equal(ontarioCapacityLookup({...centre,capacity}), '');
+  }
+  assert.equal(ontarioCapacityLookup({...centre,type:'Home child care agency (office)'}), '');
+  assert.equal(ontarioCapacityLookup({...centre,province:'AB'}), '');
 });
